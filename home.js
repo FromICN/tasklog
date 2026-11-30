@@ -1569,7 +1569,7 @@ function fmtKey(d) {
 //  --------------------------------------------
 //  위젯마다 { c, r, w, h } (왼쪽 열 · 윗 행 · 가로 칸수 · 세로 칸수)를 갖는다.
 //  · 머리글을 끌어 다른 칸으로 옮긴다. 빈자리면 그냥 가고,
-//    크기가 같은 위젯이 있으면 서로 자리를 바꾼다. 겹치는 배치는 만들지 않는다.
+//    다른 위젯 위에 놓으면 크기가 달라도 서로 자리(칸 · 크기)를 맞바꾼다(2026-11-30). 겹치는 배치는 만들지 않는다.
 //  · 오른쪽 아래 손잡이를 끌어 칸 단위로 크기를 바꾼다.
 //    작게 줄여 빈칸(여백)을 남겨 두는 것도 배치의 하나로 본다.
 //  · 어떤 위젯을 띄울지는 설정 > 메뉴에서 고른다.
@@ -2073,17 +2073,32 @@ function hwTargetPlace(grid, id, x, y) {
   return p;
 }
 
+// 놓을 곳 정하기 (2026-11-30, 사용자 요청 'Recap 도 Home 처럼 배치 수정'):
+//  · 손이 다른 위젯 위에 있으면 → 두 위젯이 자리(칸 · 크기)를 통째로 맞바꾼다. 크기가 달라도 된다.
+//    예전엔 크기가 같을 때만 바꿨다 — Recap 은 30칸이 꽉 차 있고 세 위젯 크기가 모두 달라 아무것도 옮길 수 없었다.
+//  · 빈 칸 위면 → 크기 그대로 그 칸으로 옮긴다(남과 겹치면 못 놓는다 — 빨간 미리보기).
+function hwDropPlan(grid, id, x, y) {
+  var cell = hwCellAt(grid, x, y);
+  var other = hwAt(cell.c, cell.r, id);
+  if (other) return { swap: other, p: hwPlace(other), ok: true };
+  var p = hwTargetPlace(grid, id, x, y);
+  return { swap: null, p: p, ok: hwAreaFree(p, id) };
+}
+
 function hwAddGridDrop(grid) {
   grid.addEventListener('dragover', function (e) {
     if (!_hwDrag) return;
     e.preventDefault();
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-    var p = hwTargetPlace(grid, _hwDrag.id, e.clientX, e.clientY);
-    var ok = hwAreaFree(p, _hwDrag.id) || !!hwSwapTarget(_hwDrag.id, p);
+    var plan = hwDropPlan(grid, _hwDrag.id, e.clientX, e.clientY);
     var g = hwGhost(grid);
-    hwApplyPlace(g, p);
-    g.classList.toggle('is-bad', !ok);
-    hwGhostLabel(g, p, ok);
+    hwApplyPlace(g, plan.p);
+    g.classList.toggle('is-bad', !plan.ok);
+    g.classList.toggle('is-swap', !!plan.swap);
+    if (plan.swap) {
+      var od = hwDef(plan.swap);
+      g.textContent = (od ? od.title : '') + ' 와 자리 바꾸기 · ' + plan.p.w + ' × ' + plan.p.h + ' 칸';
+    } else hwGhostLabel(g, plan.p, plan.ok);
   });
   grid.addEventListener('drop', function (e) {
     if (!_hwDrag) return;
@@ -2092,30 +2107,26 @@ function hwAddGridDrop(grid) {
     _hwEditing = false;
     hwClearGhost();
     hwGuideRest();
-    var p = hwTargetPlace(grid, id, e.clientX, e.clientY);
-    hwMoveTo(id, p);
+    var plan = hwDropPlan(grid, id, e.clientX, e.clientY);
+    if (plan.swap) hwSwapWith(id, plan.swap);
+    else if (plan.ok) hwMoveTo(id, plan.p);
   });
 }
 
-// 목적지에 있는 '크기가 같은' 위젯 — 있으면 서로 자리를 바꾼다
-function hwSwapTarget(id, p) {
-  var other = hwAt(p.c, p.r, id);
-  if (!other) return null;
-  var op = hwPlace(other);
-  return (op.w === p.w && op.h === p.h) ? other : null;
+// 두 위젯의 자리를 통째로 맞바꾼다 — 두 직사각형을 서로 바꾸는 것이라 다른 위젯과 겹칠 일이 없다
+function hwSwapWith(id, other) {
+  if (!other || other === id) return;
+  var a = hwPlace(id), b = hwPlace(other);
+  hwSetPlace(id, b);
+  hwSetPlace(other, a);
+  hwRenderBoard();
 }
 
 function hwMoveTo(id, p) {
   var cur = hwPlace(id);
   if (cur.c === p.c && cur.r === p.r) return;
-  if (hwAreaFree(p, id)) {
-    hwSetPlace(id, p);
-  } else {
-    var other = hwSwapTarget(id, p);
-    if (!other) return;             // 겹치는 배치는 만들지 않는다
-    hwSetPlace(other, { c: cur.c, r: cur.r, w: p.w, h: p.h });
-    hwSetPlace(id, p);
-  }
+  if (!hwAreaFree(p, id)) return;   // 겹치는 배치는 만들지 않는다
+  hwSetPlace(id, p);
   hwRenderBoard();
 }
 

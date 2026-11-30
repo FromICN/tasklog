@@ -472,7 +472,8 @@ function calYearStep(dir) {
 }
 
 // ── To Do 수행 시간 블록 (2026-11-27, Work Diary 시간표를 주 보기로 옮겼다) ──
-//  · 수행 시간(step.slots) 한 줄 = 블록 하나. 끌면 옮기고, 아래 끝을 끌면 길이가 바뀐다. Ctrl(⌘)을 누른 채 놓으면 복사.
+//  · 수행 시간(step.slots) 한 줄 = 블록 하나. 끌면 옮기고, 아래 끝을 끌면 길이가 바뀐다. Ctrl(⌘)을 누른 채 놓으면 복사
+//    (끝낸 To Do 면 완료일이 마지막 수행 시간으로 바뀐다 — 아래 'Ctrl(⌘)+끌기' 절, 2026-11-30).
 //  · 수행 시간이 없는 '완료된' To Do 는 예전 Work Diary 처럼 완료 시각에 점선 블록(길이 wdDurMin, 없으면 60분).
 //    이 블록을 끌거나 늘리면 그 자리로 수행 시간 한 줄이 생기고 wd* 값은 지운다. 완료일([YYMMDD]) · completedAt 은 바꾸지 않는다.
 //  · 주 보기(시간 칸)에만 그린다. 월 보기에는 마감일(끝난 것은 완료일) 줄만 있다.
@@ -534,7 +535,7 @@ function calMoveWork(info) {
   if (!s || ev.allDay || !ev.start) { info.revert(); return; }
   var a = ev.start, b = ev.end || new Date(a.getTime() + 3600000);
   if (b - a < CAL_WORK_MIN * 60000) b = new Date(a.getTime() + CAL_WORK_MIN * 60000);
-  var je = info.jsEvent, copy = !!(info.oldEvent && info.delta && je && (je.ctrlKey || je.metaKey));
+  var copy = !!(info.oldEvent && info.delta && _calCopyKey(info.jsEvent)), msg = '';
   if (!Array.isArray(s.slots)) s.slots = [];
   var id0 = (typeof newSlotId === 'function') ? newSlotId() : Date.now();
   if (copy) {
@@ -544,6 +545,9 @@ function calMoveWork(info) {
       s.slots.push({ id: id0, start: slotLocal(oa), end: slotLocal(ob) });
     }
     s.slots.push({ id: id0 + 1, start: slotLocal(a), end: slotLocal(b) });
+    msg = '수행 시간 복사 · ' + _calSpanText(a, b);
+    // 끝낸 To Do 는 완료일 = 마지막 수행 시간의 끝 (2026-11-30 사용자 요청)
+    if (s.completed) msg += _calDoneToLastSlot(s);
   } else if (p.slotId != null) {
     var sl = s.slots.find(function (x) { return String(x.id) === String(p.slotId); });
     if (!sl) { info.revert(); return; }
@@ -554,6 +558,96 @@ function calMoveWork(info) {
   if (p.slotId == null) { delete s.wdTimed; delete s.wdLogAt; delete s.wdDurMin; }   // 이제 수행 시간으로 그린다
   if (copy) info.revert();
   _calAfterMove();
+  if (msg) _calToast(msg);
+}
+
+// ── Ctrl(⌘)+끌기 — 수행 시간 복사 · 더하기 (2026-11-30, 사용자 요청) ──
+//  · 수행 시간 블록: Ctrl 을 누른 채 놓으면 복사(원래 블록은 그대로). 끝낸 To Do 면 완료일이 마지막 수행 시간의 끝으로 바뀐다.
+//  · To Do 줄(마감일 줄): Ctrl 을 누른 채 주 보기의 시간 칸에 놓으면 그 자리에 수행 시간 1시간을 더한다. 마감일은 그대로.
+//    종일 칸 · 월 보기에 놓으면 아무것도 바꾸지 않고 알린다(마감일이 옮겨지면 안 된다).
+//  · 복사인지는 '놓을 때' Ctrl 상태로 정한다 — 끄는 중에 Ctrl 을 떼면 그냥 옮기기, 끄는 중에 눌러도 복사.
+//  ⚠️ FullCalendar 는 Ctrl 을 누른 채 누른 마우스를 끌기로 받지 않는다(맥의 Ctrl+클릭 = 우클릭 때문,
+//     fullcalendar.min.js `0===e.button&&!e.ctrlKey`). 예전엔 그래서 Ctrl 을 먼저 누르면 끌기가 아예 시작되지 않았다.
+//     To Do 줄 · 수행 시간 블록 위의 Ctrl+누르기를 가로채 Ctrl 없는 누르기로 다시 보내 끌기를 시작시킨다. Task 는 그대로 둔다.
+function _calCopyKey(je) { return !!(je && (je.ctrlKey || je.metaKey)); }
+function _calSpanText(a, b) { return (a.getMonth() + 1) + '/' + a.getDate() + ' ' + _calHm(a) + '–' + _calHm(b); }
+function _calToast(msg) { if (typeof showNbToast === 'function') showNbToast(msg); }
+// 끝낸 To Do 의 완료일([YYMMDD] · completedAt) = 마지막 수행 시간의 끝. 알림 글에 붙일 꼬리를 돌려준다
+function _calDoneToLastSlot(s) {
+  var last = null;
+  stepSlots(s).forEach(function (sl) {
+    var a = slotDate(sl.start), b = slotDate(sl.end), t = (b && (!a || b > a)) ? b : a;
+    if (t && (!last || t > last)) last = t;
+  });
+  if (!last) return '';
+  var p6 = String(last.getFullYear()).slice(2) + _calPad(last.getMonth() + 1) + _calPad(last.getDate());
+  s.text = '[' + p6 + '] ' + String(s.text || '').replace(/^\[\d{6}\]\s?/, '');
+  s.completedAt = last.toISOString();
+  return ' · 완료일 ' + (last.getMonth() + 1) + '/' + last.getDate() + ' ' + _calHm(last);
+}
+// To Do 줄을 Ctrl 을 누른 채 놓았을 때 — 마감일은 그대로 두고 놓은 자리에 수행 시간 한 줄
+function calAddWorkFromDrop(info) {
+  var ev = info.event, f = _calFindItem(ev.extendedProps);
+  info.revert();
+  if (!f) return;
+  if (ev.allDay || !ev.start || !info.view || info.view.type !== 'timeGridWeek') {
+    _calToast('수행 시간은 주 보기의 시간 칸에 놓아 주세요');
+    return;
+  }
+  var s = f.obj, a = ev.start, b = (ev.end && ev.end - a >= CAL_WORK_MIN * 60000) ? ev.end : new Date(a.getTime() + 3600000);
+  if (!Array.isArray(s.slots)) s.slots = [];
+  s.slots.push({ id: (typeof newSlotId === 'function') ? newSlotId() : Date.now(), start: slotLocal(a), end: slotLocal(b) });
+  var msg = '수행 시간 추가 · ' + _calSpanText(a, b);
+  if (s.completed) msg += _calDoneToLastSlot(s);
+  _calAfterMove();
+  _calToast(msg);
+}
+document.addEventListener('mousedown', function (e) {
+  if (e.button !== 0 || !e.ctrlKey || e.altKey || e.shiftKey) return;   // 다시 보낸 누르기는 ctrlKey 가 없어 여기서 돌아간다
+  var t = e.target, el = (t && t.closest) ? t.closest('#tlc-fc .fc-event') : null;
+  if (!el || el.classList.contains('fc-event-mirror') || !el.classList.contains('fc-event-draggable')) return;
+  if (!el.classList.contains('tlc-work') && !el.classList.contains('tlc-k-step')) return;
+  if (t.closest('.fc-event-resizer')) return;
+  e.stopImmediatePropagation();
+  e.preventDefault();
+  _cal.copyStart = true;
+  // 끌지 않고 뗐으면(Ctrl+클릭) 표시만 남지 않게 지운다 — 끌기가 시작되면 calCopyDragStart 가 먼저 읽는다
+  document.addEventListener('mouseup', function clr() {
+    document.removeEventListener('mouseup', clr, true);
+    setTimeout(function () { _cal.copyStart = false; }, 0);
+  }, true);
+  t.dispatchEvent(new MouseEvent('mousedown', {
+    bubbles: true, cancelable: true, view: window, detail: e.detail,
+    screenX: e.screenX, screenY: e.screenY, clientX: e.clientX, clientY: e.clientY,
+    button: 0, buttons: 1, ctrlKey: false, metaKey: e.metaKey, shiftKey: false, altKey: false,
+  }));
+}, true);
+// 끄는 동안: 원래 자리를 남겨 보이고(복사) 미리보기에 '+ 복사' · '+ 수행 시간' 을 단다. Ctrl 을 누르고 떼면 바로 바뀐다
+function _calCopyPaint(on) { document.body.classList.toggle('tlc-drag-copy', !!on); }
+function _calCopyKeyEv(e) { if (e.key === 'Control' || e.key === 'Meta') _calCopyPaint(e.type === 'keydown'); }
+function _calCopyMoveEv(e) { _calCopyPaint(_calCopyKey(e)); }
+function calCopyDragStart(info) {
+  var p = info.event.extendedProps, start = !!_cal.copyStart;
+  _cal.copyStart = false;
+  calCopyDragEnd();
+  var k = p.kind;
+  if (k !== 'work' && !(k === 'step' && info.view && info.view.type === 'timeGridWeek')) return;
+  var src = info.el && info.el.parentNode;
+  if (src) src.classList.add('tlc-copy-src');
+  _cal.copyDrag = { src: src, kind: k };
+  document.body.classList.add('tlc-drag-' + k);
+  _calCopyPaint(start || _calCopyKey(info.jsEvent));
+  document.addEventListener('keydown', _calCopyKeyEv, true);
+  document.addEventListener('keyup', _calCopyKeyEv, true);
+  document.addEventListener('mousemove', _calCopyMoveEv, true);
+}
+function calCopyDragEnd() {
+  document.removeEventListener('keydown', _calCopyKeyEv, true);
+  document.removeEventListener('keyup', _calCopyKeyEv, true);
+  document.removeEventListener('mousemove', _calCopyMoveEv, true);
+  document.body.classList.remove('tlc-drag-copy', 'tlc-drag-work', 'tlc-drag-step');
+  if (_cal.copyDrag && _cal.copyDrag.src) _cal.copyDrag.src.classList.remove('tlc-copy-src');
+  _cal.copyDrag = null;
 }
 function _calHm(d) { return _calPad(d.getHours()) + ':' + _calPad(d.getMinutes()); }
 function calWorkPop(ev, anchor) {
@@ -708,8 +802,12 @@ function calEnsureFc() {
     eventDidMount: function (info) {
       var p = info.event.extendedProps;
       if (p.color) info.el.style.setProperty('--tlc-c', p.color);
-      info.el.title = (p.parent ? p.parent + ' › ' : '') + info.event.title + (p.kind === 'work' ? ' (끌어 옮기기 · 아래 끝으로 길이 · Ctrl 복사)' : '');
+      info.el.title = (p.parent ? p.parent + ' › ' : '') + info.event.title
+        + (p.kind === 'work' ? ' (끌어 옮기기 · 아래 끝으로 길이 · Ctrl+끌기 복사)'
+          : (p.kind === 'step' && p.anchor !== 'done' && info.view.type === 'timeGridWeek') ? ' (Ctrl+끌기로 시간 칸에 놓으면 수행 시간 추가)' : '');
     },
+    eventDragStart: function (info) { calCopyDragStart(info); },
+    eventDragStop: function () { calCopyDragEnd(); },
     eventClick: function (info) {
       info.jsEvent.preventDefault();
       if (info.event.extendedProps.kind === 'work') { calWorkPop(info.event, info.el); return; }
@@ -786,8 +884,9 @@ function calMoveItem(ev) {
   _calAfterMove();
   return true;
 }
-// 끌어 옮기기·길이 조절
+// 끌어 옮기기·길이 조절. To Do 줄을 Ctrl(⌘)을 누른 채 놓으면 옮기지 않고 수행 시간을 더한다(2026-11-30)
 function calDropItem(info) {
+  if (info.event.extendedProps.kind === 'step' && info.delta && _calCopyKey(info.jsEvent)) { calAddWorkFromDrop(info); return; }
   if (!calMoveItem(info.event)) info.revert();
 }
 function calOpenEvent(taskId) {

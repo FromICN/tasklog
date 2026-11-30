@@ -1,7 +1,9 @@
 // =============================================================
 //  📈 Recap (2026-11-27, 사용자 요청 — 새 메뉴)
 //  Home 과 같은 6×5 위젯 격자. 격자 엔진(home.js hw*)을 그대로 쓰고, 판만 바꿔 끼운다(hwUseBoard).
-//    · 위젯 배치 · 크기 · 칸 크기는 Home 과 같은 방법으로 바꾼다(우클릭 › 위젯 배치). 저장은 recap-layout-v1 (이 기기 전용).
+//    · 위젯 배치 · 크기 · 칸 크기는 Home 과 같은 방법으로 바꾼다(우클릭 › 위젯 배치, 또는 설정 › Recap › 배치 바꾸기).
+//      저장은 recap-layout-v1 (이 기기 전용). 켜고 끄기는 설정 › Recap 탭(settings.js buildTabBoard, 2026-11-30).
+//      기본 배치는 30칸이 꽉 차 있다 — 옮기기는 다른 위젯 위에 놓아 자리를 맞바꾸는 것으로 한다(home.js hwDropPlan).
 //  위젯 세 개:
 //    · Mandalart     — Home 의 Mandalart 위젯 그대로 (renderHomeMandalartWidget)
 //    · Calendar (연) — 예전 Calendar '연' 보기를 위젯으로 옮겼다. 날짜를 누르면 Calendar 주 보기, 달 이름을 누르면 월 보기

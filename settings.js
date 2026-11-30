@@ -184,6 +184,7 @@ function buildSettingsModal() {
     + buildSettingsTabBtn('display',  '화면')
     + buildSettingsTabBtn('menus',    '메뉴')
     + buildSettingsTabBtn('home',     'Home')
+    + buildSettingsTabBtn('recap',    'Recap')
     + buildSettingsTabBtn('backup',   '백업 & 복원')
     + buildSettingsTabBtn('version',  '버전')
     + '</div>'
@@ -202,7 +203,7 @@ function buildSettingsTabBtn(id, label) {
 
 function setSettingsTab(tabId) {
   settingsState.tab = tabId;
-  ['general','display','menus','home','backup','version'].forEach(function(t) {
+  ['general','display','menus','home','recap','backup','version'].forEach(function(t) {
     var el = document.getElementById('stab-' + t);
     if (el) el.classList.toggle('active', t === tabId);
   });
@@ -212,6 +213,7 @@ function setSettingsTab(tabId) {
   if (tabId === 'display')  content.innerHTML = buildTabDisplay();
   if (tabId === 'menus')    content.innerHTML = buildTabMenus();
   if (tabId === 'home')     content.innerHTML = buildTabHome();
+  if (tabId === 'recap')    content.innerHTML = buildTabRecap();
   if (tabId === 'backup')   content.innerHTML = buildTabBackup();
   if (tabId === 'version')  content.innerHTML = buildTabVersion();
   content.scrollTop = 0;   // 탭 이동 시 상단 고정
@@ -412,7 +414,8 @@ function buildTabMenus() {
     + ' onclick="settingsResetMenus()">' + (prof === 'mobile' ? '모바일' : '데스크탑') + ' 기본값으로 되돌리기</button>'
     + '</div>'
     + '<div class="settings-row-desc" style="margin-top:18px;">'
-    + 'Home 화면에 올릴 위젯은 <a href="#" onclick="setSettingsTab(\'home\');return false;">Home 탭</a>에서 고릅니다.</div>';
+    + 'Home · Recap 화면에 올릴 위젯은 <a href="#" onclick="setSettingsTab(\'home\');return false;">Home 탭</a> · '
+    + '<a href="#" onclick="setSettingsTab(\'recap\');return false;">Recap 탭</a>에서 고릅니다.</div>';
 }
 
 // ── Home 탭: 위젯 표시 · 배치 미리보기 (2026-11-11) ─────────────
@@ -422,13 +425,33 @@ function buildTabMenus() {
 //  배치는 이 기기에만 저장된다(home-layout-v9 는 동기화 대상이 아니다).
 var HW_MAP_COLORS = ['#0C5DED', '#E8590C', '#2B8A3E', '#7048E8', '#C2255C', '#0B7285', '#5C940D', '#862E9C'];
 
-function buildTabHome() {
-  if (typeof hwWithBoard === 'function' && typeof HW_HOME_BOARD !== 'undefined') return hwWithBoard(HW_HOME_BOARD, buildTabHomeInner);
-  return buildTabHomeInner();
+// ── Recap 탭 (2026-11-30, 사용자 요청) ──
+//  Home 탭과 같은 화면을 Recap 판(recap.js RECAP_BOARD)으로 그린다 — 지도 · 켜고 끄기 · 기본값 · 배치 바꾸기.
+//  두 탭이 같은 함수(buildTabBoard)를 쓰고, 판은 hwWithBoard 로 잠깐 바꿔 끼운다(지금 화면의 판은 그대로 돌아온다).
+function settingsBoard(id) {
+  if (id === 'recap') return (typeof RECAP_BOARD !== 'undefined') ? RECAP_BOARD : null;
+  return (typeof HW_HOME_BOARD !== 'undefined') ? HW_HOME_BOARD : null;
 }
-function buildTabHomeInner() {
+function settingsBoardName(id) { return id === 'recap' ? 'Recap' : 'Home'; }
+function buildTabHome() { return buildTabBoard('home'); }
+function buildTabRecap() { return buildTabBoard('recap'); }
+function buildTabBoard(id) {
+  var b = settingsBoard(id);
+  if (!b || typeof hwWithBoard !== 'function') {
+    return '<div class="settings-row-desc" style="padding:12px 0;">' + settingsBoardName(id) + ' 위젯 정보를 불러오지 못했습니다.</div>';
+  }
+  return hwWithBoard(b, function () { return buildTabBoardInner(id); });
+}
+// 화면으로 가서 배치 편집을 켠다 (PC 만 — 폰은 격자를 한 줄로 접어 편집이 없다)
+function settingsEditBoard(id) {
+  closeSettings();
+  if (typeof navToMenu === 'function' && (typeof currentMenu === 'undefined' || currentMenu !== id)) navToMenu(id);
+  if (typeof hwSetEditMode === 'function') hwSetEditMode(true);
+}
+function buildTabBoardInner(id) {
+  var NAME = settingsBoardName(id);
   if (typeof HOME_WIDGETS === 'undefined' || typeof hwVisible !== 'function') {
-    return '<div class="settings-row-desc" style="padding:12px 0;">Home 위젯 정보를 불러오지 못했습니다.</div>';
+    return '<div class="settings-row-desc" style="padding:12px 0;">' + NAME + ' 위젯 정보를 불러오지 못했습니다.</div>';
   }
   var colorOf = {};
   HOME_WIDGETS.forEach(function(w, i) { colorOf[w.id] = HW_MAP_COLORS[i % HW_MAP_COLORS.length]; });
@@ -462,58 +485,60 @@ function buildTabHomeInner() {
       + '<span class="hwset-dot" style="background:' + (on ? colorOf[w.id] : 'transparent') + ';border-color:' + colorOf[w.id] + '"></span>'
       + '<div class="hwset-name"><div class="settings-row-label">' + sEsc(w.title) + '</div>'
       + '<div class="settings-row-desc">' + where + '</div></div>'
-      + buildToggle('hwvis-' + w.id, on, "settingsToggleHomeWidget('" + w.id + "')")
+      + buildToggle('hwvis-' + id + '-' + w.id, on, "settingsToggleBoardWidget('" + id + "','" + w.id + "')")
       + '</div>';
   }).join('');
 
-  var mobileNote = (typeof isMenuVisible === 'function' && typeof appMenuProfile === 'function'
-                    && appMenuProfile() === 'mobile' && !isMenuVisible('home'))
-    ? '<div class="settings-row-desc hwset-note">이 기기(모바일)에서는 Home 메뉴가 꺼져 있습니다. '
+  var isMobile = typeof appMenuProfile === 'function' && appMenuProfile() === 'mobile';
+  var mobileNote = (isMobile && typeof isMenuVisible === 'function' && !isMenuVisible(id))
+    ? '<div class="settings-row-desc hwset-note">이 기기(모바일)에서는 ' + NAME + ' 메뉴가 꺼져 있습니다. '
       + '<a href="#" onclick="setSettingsTab(\'menus\');return false;">메뉴 탭</a>에서 켜면 위젯이 한 줄에 하나씩 쌓여 보입니다.</div>'
     : '';
+  // PC 만 — 폰은 격자를 한 줄로 접으므로 배치 편집이 없다
+  var editBtn = isMobile ? ''
+    : '<button class="btn-primary hwset-edit" onclick="settingsEditBoard(\'' + id + '\')">' + NAME + ' 화면에서 배치 바꾸기</button>';
 
-  return '<div class="settings-section-head" style="margin-top:8px;">Home 위젯</div>'
+  return '<div class="settings-section-head" style="margin-top:8px;">' + NAME + ' 위젯</div>'
     + '<div class="settings-row-desc" style="margin-bottom:10px;">'
-    + 'Home 화면(' + HW_COLS + '×' + HW_ROWS + ' 격자)에 올릴 위젯을 고릅니다. 켜면 빈 칸을 찾아 앉습니다.'
-    + ' 자리와 크기는 Home 에서 머리글을 끌어 옮기고, 오른쪽 아래 모서리를 끌어 조정합니다.'
+    + NAME + ' 화면(' + HW_COLS + '×' + HW_ROWS + ' 격자)에 올릴 위젯을 고릅니다. 켜면 빈 칸을 찾아 앉습니다.'
+    + ' 자리와 크기는 ' + NAME + ' 화면에서 배치 편집을 켜고(아래 단추, 또는 화면 빈 곳 우클릭 › 위젯 배치) 머리글을 끌어 옮기고,'
+    + ' 오른쪽 아래 모서리를 끌어 조정합니다. 다른 위젯 위에 놓으면 크기가 달라도 서로 자리를 바꿉니다.'
     + ' 이 기기에만 저장됩니다.</div>'
     + mobileNote
     + map
     + '<div class="settings-section-head" style="margin-top:16px;">위젯 목록</div>'
     + list
-    + '<div style="margin-top:14px;">'
-    + '<button class="btn-secondary" style="width:100%;height:36px;"'
-    + ' onclick="settingsResetHomeWidgets()">Home 배치 기본값으로 되돌리기</button>'
+    + '<div class="hwset-foot">'
+    + editBtn
+    + '<button class="btn-secondary" onclick="settingsResetBoardWidgets(\'' + id + '\')">' + NAME + ' 배치 기본값으로 되돌리기</button>'
     + '</div>';
 }
 
-function settingsToggleHomeWidget(id) {
-  if (typeof hwWithBoard === 'function' && typeof HW_HOME_BOARD !== 'undefined' && !settingsToggleHomeWidget._in) {
-    settingsToggleHomeWidget._in = true;
-    try { return hwWithBoard(HW_HOME_BOARD, function () { return settingsToggleHomeWidget(id); }); }
-    finally { settingsToggleHomeWidget._in = false; }
-  }
-  if (typeof hwSetVisible !== 'function') return;
-  var on = (typeof hwVisible === 'function') ? hwVisible(id) : true;
-  // 전부 끄면 홈이 텅 빈다 — 마지막 하나는 남긴다
-  if (on && typeof hwVisibleWidgets === 'function' && hwVisibleWidgets().length <= 1) {
-    alert('위젯을 모두 끌 수는 없습니다.');
-    setSettingsTab('home');
-    return;
-  }
-  if (hwSetVisible(id, !on) === false) {
-    alert('Home 격자에 빈 칸이 없습니다. 다른 위젯을 끄거나 Home 에서 크기를 줄인 뒤 켜 주세요.');
-  }
-  setSettingsTab('home');
+function settingsToggleBoardWidget(id, wid) {
+  var b = settingsBoard(id), NAME = settingsBoardName(id);
+  if (!b || typeof hwWithBoard !== 'function' || typeof hwSetVisible !== 'function') return;
+  var res = hwWithBoard(b, function () {
+    var on = hwVisible(wid);
+    // 전부 끄면 화면이 텅 빈다 — 마지막 하나는 남긴다
+    if (on && hwVisibleWidgets().length <= 1) return 'last';
+    return hwSetVisible(wid, !on) === false ? 'full' : 'ok';
+  });
+  if (res === 'last') alert('위젯을 모두 끌 수는 없습니다.');
+  else if (res === 'full') alert(NAME + ' 격자에 빈 칸이 없습니다. 다른 위젯을 끄거나 ' + NAME + ' 에서 크기를 줄인 뒤 켜 주세요.');
+  setSettingsTab(id);
 }
+function settingsToggleHomeWidget(wid) { settingsToggleBoardWidget('home', wid); }
 
-function settingsResetHomeWidgets() {
-  if (!confirm('Home 위젯의 표시 · 자리 · 칸 크기를 기본값으로 되돌릴까요?')) return;
-  // 지우지 않고 빈 배치로 덮는다 — 키가 없으면 hwLoadLayout 이 옛 v8 배치를 다시 옮겨 온다
-  try { localStorage.setItem((typeof HW_HOME_BOARD !== 'undefined') ? HW_HOME_BOARD.lkey : HW_LKEY, '{}'); } catch (e) {}
-  if (typeof currentMenu !== 'undefined' && currentMenu === 'home' && typeof renderHomeView === 'function') renderHomeView();
-  setSettingsTab('home');
+function settingsResetBoardWidgets(id) {
+  var b = settingsBoard(id), NAME = settingsBoardName(id);
+  if (!b) return;
+  if (!confirm(NAME + ' 위젯의 표시 · 자리 · 칸 크기를 기본값으로 되돌릴까요?')) return;
+  // 지우지 않고 빈 배치로 덮는다 — Home 은 키가 없으면 hwLoadLayout 이 옛 v8 배치를 다시 옮겨 온다
+  try { localStorage.setItem(b.lkey, '{}'); } catch (e) {}
+  if (typeof currentMenu !== 'undefined' && currentMenu === id && typeof window[b.render] === 'function') window[b.render]();
+  setSettingsTab(id);
 }
+function settingsResetHomeWidgets() { settingsResetBoardWidgets('home'); }
 
 function settingsSetMenuProfile(p) {
   settingsState.menuProfile = (p === 'mobile') ? 'mobile' : 'desktop';

@@ -1446,6 +1446,8 @@ body.hw-peek    .home-grid > .card:not(.hw-active) { opacity: 0.75; }
   background: rgba(var(--accent-rgb), 0.14);
 }
 .hw-ghost.is-bad { color: var(--danger); }
+/* 다른 위젯 위 = 서로 자리 바꾸기 (home.js hwDropPlan, 2026-11-30) */
+.hw-ghost.is-swap { border-style: dashed; padding: 8px; text-align: center; font-size: 13.5px; line-height: 1.4; }
 
 /* 경계선 손잡이 — 넓은 반투명 띠 대신 가운데 2px 선 */
 .hw-track,
@@ -1532,6 +1534,9 @@ body.hw-resizing .hw-track { background: transparent; }
   background: var(--tl-tint);
   color: var(--text-1);
 }
+/* Home · Recap 탭 아래 단추 (settings.js buildTabBoardInner, 2026-11-30) */
+.hwset-foot { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.hwset-foot > button { width: 100%; height: 36px; }
 /* ── 켜고 끄는 스위치 (.toggle, settings.js buildToggle) — 2026-11-11 ──
    꺼진 바탕이 rgba(255,255,255,.14) 라 흰 바탕(라이트)에서는 사라지고 동그라미만 떠 보였다.
    테마마다 보이는 회색 바탕을 주고, 동그라미는 흰색 + 그림자로 세운다. 켜짐은 그대로 파랑. */
@@ -1743,10 +1748,11 @@ body.jnlw-copying, body.jnlw-copying * { cursor: copy !important; }
 .ver-menu-desc { flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--text-2); }
 .ver-foot { margin: 12px 0 4px; }
 @media (max-width: 768px) {
-  /* 탭이 6개가 되면서 375px 에서 27px 넘쳤다 — 좌우 여백을 줄여 한 줄에 담고, 그래도 좁으면 옆으로 민다 */
+  /* 탭이 6개가 되면서 375px 에서 27px 넘쳤다 — 좌우 여백을 줄여 한 줄에 담고, 그래도 좁으면 옆으로 민다.
+     2026-11-30 Recap 탭이 더해져 7개 — 탭 여백 10 → 7px (375px 에서 20px 넘쳤다) */
   .settings-tabs { padding-left: 8px; padding-right: 8px; overflow-x: auto; scrollbar-width: none; }
   .settings-tabs::-webkit-scrollbar { display: none; }
-  .settings-tab { flex-shrink: 0; padding-left: 10px; padding-right: 10px; }
+  .settings-tab { flex-shrink: 0; padding-left: 7px; padding-right: 7px; }
   .ver-menu-name { flex-basis: 60px; }
 }
 
@@ -1897,6 +1903,7 @@ body .tlc-sec-only:hover { background: var(--surface-hover); color: var(--brand-
 }
 .tl-pm-tools .topbar-right > div:not(:empty)::before { flex: 0 0 auto; color: var(--text-2); font-size: 12.5px; }
 .tl-pm-tools #topbar-home-slot::before { content: "Home 위젯"; }
+body:has(.recap-page) .tl-pm-tools #topbar-home-slot::before { content: "Recap 위젯"; }
 .tl-pm-tools #topbar-mdt-year-slot:has(select)::before,
 .tl-pm-tools #topbar-habit-year-slot::before { content: "연도"; }
 .tl-pm-tools #topbar-mdt-year-slot:has(.wbs-title-tools)::before { content: "검색 · 필터"; }
@@ -2360,6 +2367,17 @@ body .tlc-sec-only:hover { background: var(--surface-hover); color: var(--brand-
 .tlc-work-in { display: flex; flex-direction: column; gap: 1px; padding: 2px 5px; min-width: 0; overflow: hidden; color: var(--text-1); }
 .tlc-work-tt { font-size: 12px; font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
 .tlc-work-par { font-size: 10.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Ctrl(⌘)+끌기 — 복사 · 수행 시간 더하기 (calpage.js calCopyDragStart, 2026-11-30).
+   FullCalendar 는 끄는 동안 원래 자리를 visibility:hidden 으로 감춘다 — 복사일 때는 원래 자리를 옅게 남겨 보인다 */
+body.tlc-drag-copy .tlc-copy-src { visibility: visible !important; opacity: .5; }
+body.tlc-drag-copy .fc-event-mirror { outline: 2px dashed var(--brand-primary); outline-offset: 1px; }
+body.tlc-drag-copy.tlc-drag-work .fc-timegrid-event.fc-event-mirror::after,
+body.tlc-drag-copy.tlc-drag-step .fc-timegrid-event.fc-event-mirror::after {
+  content: "+ 복사"; position: absolute; top: 2px; right: 3px; z-index: 5; pointer-events: none;
+  padding: 1px 6px; border-radius: 8px; background: var(--brand-primary); color: #fff;
+  font: 700 10.5px/1.4 var(--tl-sans); white-space: nowrap;
+}
+body.tlc-drag-copy.tlc-drag-step .fc-timegrid-event.fc-event-mirror::after { content: "+ 수행 시간"; }
 
 /* ── Recap (recap.js) ── */
 .rcw-head { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
@@ -2516,3 +2534,48 @@ body .tlc-sec-only:hover { background: var(--surface-hover); color: var(--brand-
 }
 .wbs-ed-link-x:hover { background: var(--bg-2); color: var(--danger); }
 .wbs-ed-sel { width: 100%; margin-top: 6px; }
+
+/* ── WBS 머리글 글자 필터 (2026-11-27): 머리글 이름을 누르면 뜨는 창 (#wbs-cf, 틀은 .wbs-ed) ── */
+.wbs-ed.wbs-cf { width: 260px; padding: 8px; text-align: left; font-weight: 400; letter-spacing: normal; }
+.wbs-cf-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 6px; }
+.wbs-cf-title { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.wbs-cf-n { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.wbs-cf-row { position: relative; }
+.wbs-cf-row .wbs-cf-inp { padding-right: 30px; }
+.wbs-cf-row .wbs-cf-inp:focus { outline: none; border-color: var(--brand-primary); }
+.wbs-cf-x {
+  position: absolute; top: 50%; right: 4px; transform: translateY(-50%);
+  width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px;
+  background: transparent; color: var(--text-3); font-size: 11px; cursor: pointer;
+}
+.wbs-cf-x[hidden] { display: none; }
+.wbs-cf-x:hover { background: var(--surface-hover); color: var(--text-1); }
+.wbs-cf .wbs-ed-hint { margin: 5px 2px 0; }
+.wbs-cf-lhead {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 8px 0 2px; padding: 8px 2px 0; border-top: 1px solid var(--border);
+  font-size: 11.5px; font-weight: 700; color: var(--text-3);
+}
+.wbs-cf-lact { display: inline-flex; gap: 2px; }
+.wbs-cf-lact button, .wbs-cf-clear {
+  height: 22px; padding: 0 7px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--text-2); font: 600 11.5px var(--tl-sans); cursor: pointer;
+}
+.wbs-cf-lact button:hover, .wbs-cf-clear:hover { background: var(--surface-hover); color: var(--brand-primary); }
+.wbs-cf-list { max-height: 220px; overflow-y: auto; }
+.wbs-cf-list .todo-colpick-item { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 7px; font-size: 13px; color: var(--text-1); cursor: pointer; }
+.wbs-cf-list .todo-colpick-item:hover { background: var(--surface-hover); }
+.wbs-cf-list .todo-colpick-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbs-cf-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 8px; padding: 6px 2px 0; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-3);
+}
+.wbs-cf-foot[hidden] { display: none; }
+/* 머리글: 창이 열린 칸 · 필터가 걸린 칸 */
+.wbs-head-cell { cursor: pointer; border-radius: 6px; }
+.wbs-head-cell:hover, .wbs-head-cell.is-cf { background: var(--surface-hover); }
+.wbs-head-cell .bd-th-label.bd-filter-on { color: var(--brand-primary); }
+.wbs-head-cell .bd-th-label.bd-filter-on::after {
+  content: ''; display: inline-block; width: 5px; height: 5px; margin-left: 4px; vertical-align: middle;
+  border-radius: 50%; background: var(--brand-primary);
+}

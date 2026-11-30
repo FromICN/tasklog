@@ -3581,7 +3581,8 @@ var _SVG = {
   journal:   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm80-80h240v-80H280v80Zm0-160h400v-80H280v80Zm0-160h400v-80H280v80Z"/></svg>',
   calendar:  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M200-80q-33 0-56.5-23.5T120-160v-560q0-33 23.5-56.5T200-800h40v-80h80v80h320v-80h80v80h40q33 0 56.5 23.5T840-720v560q0 33-23.5 56.5T760-80H200Zm0-80h560v-400H200v400Zm0-480h560v-80H200v80Zm0 0v-80 80Zm280 240q-17 0-28.5-11.5T440-440q0-17 11.5-28.5T480-480q17 0 28.5 11.5T520-440q0 17-11.5 28.5T480-400Zm-160 0q-17 0-28.5-11.5T280-440q0-17 11.5-28.5T320-480q17 0 28.5 11.5T360-440q0 17-11.5 28.5T320-400Zm320 0q-17 0-28.5-11.5T600-440q0-17 11.5-28.5T640-480q17 0 28.5 11.5T680-440q0 17-11.5 28.5T640-400ZM480-240q-17 0-28.5-11.5T440-280q0-17 11.5-28.5T480-320q17 0 28.5 11.5T520-280q0 17-11.5 28.5T480-240Zm-160 0q-17 0-28.5-11.5T280-280q0-17 11.5-28.5T320-320q17 0 28.5 11.5T360-280q0 17-11.5 28.5T320-240Zm320 0q-17 0-28.5-11.5T600-280q0-17 11.5-28.5T640-320q17 0 28.5 11.5T680-280q0 17-11.5 28.5T640-240Z"/></svg>',
   habit:     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6"/></svg>',
-  recap:     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 3.5v17h17"/><path d="M7.5 15.5l3.6-4.2 3 2.7 5-6"/></svg>',
+  // Recap = 히트맵 (2026-11-30 사용자 요청) — 3×3 칸, 진하기가 다른 네모. 글자색(currentColor)의 투명도로만 칠해 테마 · 켜진 칸을 그대로 따른다
+  recap:     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><rect x="2.5" y="2.5" width="5.4" height="5.4" rx="1.3" fill-opacity=".3"/><rect x="9.3" y="2.5" width="5.4" height="5.4" rx="1.3" fill-opacity=".65"/><rect x="16.1" y="2.5" width="5.4" height="5.4" rx="1.3"/><rect x="2.5" y="9.3" width="5.4" height="5.4" rx="1.3" fill-opacity=".65"/><rect x="9.3" y="9.3" width="5.4" height="5.4" rx="1.3"/><rect x="16.1" y="9.3" width="5.4" height="5.4" rx="1.3" fill-opacity=".3"/><rect x="2.5" y="16.1" width="5.4" height="5.4" rx="1.3"/><rect x="9.3" y="16.1" width="5.4" height="5.4" rx="1.3" fill-opacity=".3"/><rect x="16.1" y="16.1" width="5.4" height="5.4" rx="1.3" fill-opacity=".65"/></svg>',
 };
 
 // 2026-11-10 사용자 요청: Home · Calendar · MVV · LW · M · Web · HT 순서.
@@ -3633,7 +3634,7 @@ var MENU_TITLES = {
 var MENU_EMOJI = {
   home:'🏠', cloud:'☁️', mvv:'🎯', calendar:'📅',
   wheel:'🎡', mandalart:'🔮',
-  wbs:'🌳', journal:'📓', habit:'🌱', recap:'📈',
+  wbs:'🌳', journal:'📓', habit:'🌱', recap:'🟩',
 };
 
 // ============================================
@@ -3999,6 +4000,8 @@ function navToMenu(id) {
 
   // PC 위쪽 메뉴의 켜진 칸 (layout.js, 2026-11-27 — 예전 열린 메뉴 탭 자리)
   if (typeof tlMenuOnNav === 'function') tlMenuOnNav(id);
+  // WBS 머리글 글자 필터 창 (wbs.js, 2026-11-27 — body 에 붙어 있어 화면이 바뀌어도 남는다)
+  if (typeof wbsCfClose === 'function') wbsCfClose();
 
   // 📱 모바일: 메뉴 선택 시 드로어 자동 닫기
   closeSidebar();
