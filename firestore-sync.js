@@ -94,11 +94,12 @@ var FS_RELOADERS = {
 //  ⚠️ 폰에서 메모 하나 추가했다고 Work Diary 를 다시 그리면 쓰던 글이 날아간다.
 //     목록에 없는 메뉴는 예전처럼 항상 다시 그린다 — 새 화면을 만들면 여기에 더할 것.
 var FS_VIEW_DEPS = {
-  home:      ['my-tasklog-data', 'my-tasklog-notes', 'my-tasklog-mandalart', 'my-tasklog-lifewheel'],
+  // Home · Recap 은 위젯을 함께 쓴다(2026-11-30) — 어느 위젯이든 놓일 수 있으므로 둘 다 위젯들이 읽는 키 전부
+  //  (Task · 메모(Web) · 저널(Weekly Tracker) · 만다라트 · 라이프휠). 회고 쓰는 창은 body 에 떠 있어 다시 그려도 남는다
+  home:      ['my-tasklog-data', 'my-tasklog-notes', 'my-tasklog-journal', 'my-tasklog-mandalart', 'my-tasklog-lifewheel'],
   cloud:     ['my-tasklog-data', 'my-tasklog-notes', 'my-tasklog-mandalart'],
   journal:   ['my-tasklog-data', 'my-tasklog-journal'],
-  // Recap (2026-11-27): 만다라트 · 연간 달력(Task) · Weekly Tracker(저널). 회고 쓰는 창이 떠 있는 동안은 recap.js 가 다시 그리기를 막는다
-  recap:     ['my-tasklog-data', 'my-tasklog-journal', 'my-tasklog-mandalart', 'my-tasklog-lifewheel'],
+  recap:     ['my-tasklog-data', 'my-tasklog-notes', 'my-tasklog-journal', 'my-tasklog-mandalart', 'my-tasklog-lifewheel'],
   mvv:       ['tasklog-mvv-data'],
   wheel:     ['my-tasklog-mandalart', 'my-tasklog-lifewheel', 'my-tasklog-corevalues'],
   mandalart: ['my-tasklog-data', 'my-tasklog-mandalart', 'my-tasklog-lifewheel'],

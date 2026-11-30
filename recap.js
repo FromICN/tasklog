@@ -4,19 +4,18 @@
 //    · 위젯 배치 · 크기 · 칸 크기는 Home 과 같은 방법으로 바꾼다(우클릭 › 위젯 배치, 또는 설정 › Recap › 배치 바꾸기).
 //      저장은 recap-layout-v1 (이 기기 전용). 켜고 끄기는 설정 › Recap 탭(settings.js buildTabBoard, 2026-11-30).
 //      기본 배치는 30칸이 꽉 차 있다 — 옮기기는 다른 위젯 위에 놓아 자리를 맞바꾸는 것으로 한다(home.js hwDropPlan).
-//  위젯 세 개:
+//  위젯은 Home 과 같은 목록에서 고른다(2026-11-30 — 아래 RECAP_WIDGETS). 기본으로 켜진 세 개:
 //    · Mandalart     — Home 의 Mandalart 위젯 그대로 (renderHomeMandalartWidget)
 //    · Calendar (연) — 예전 Calendar '연' 보기를 위젯으로 옮겼다. 날짜를 누르면 Calendar 주 보기, 달 이름을 누르면 월 보기
 //    · Weekly Tracker — 예전 Work Diary 의 52주 칸. 주를 누르면 그 주의 Weekly Review(별점) · Retrospective 를 쓰는 창이 뜬다
 //      (사용자 결정 2026-11-27). 저장하는 곳은 예전 그대로 my-tasklog-journal 의 그 주 문서다(손댄 칸만 쓴다).
-//  ⚠️ 위젯을 늘리면 RECAP_WIDGETS 의 기본 자리가 서로 겹치지 않게, 격자를 바꾸면 lkey 를 올릴 것.
+//  ⚠️ 위젯을 늘리면 home.js HW_WIDGET_CATALOG 에 더하고(home · recap 기본값 둘 다), 격자를 바꾸면 lkey 를 올릴 것.
 // =============================================================
 
-var RECAP_WIDGETS = [
-  { id: 'mandalart-widget', title: 'Mandalart',      nav: 'mandalart', body: 'mandalart-body', render: 'renderHomeMandalartWidget', def: { c: 1, r: 1, w: 2, h: 5 }, on: true },
-  { id: 'rc-year-widget',   title: 'Calendar',       nav: 'calendar',  body: 'rcyear-body',    render: 'renderRecapYearWidget',     def: { c: 3, r: 1, w: 4, h: 3 }, on: true },
-  { id: 'rc-track-widget',  title: 'Weekly Tracker', nav: null,        body: 'rctrk-body',     render: 'renderRecapTrackerWidget',  def: { c: 3, r: 4, w: 4, h: 2 }, on: true },
-];
+// 위젯은 Home 과 함께 쓴다 (2026-11-30, 사용자 요청) — 목록 · 기본값은 home.js HW_WIDGET_CATALOG 의 recap 칸.
+//  기본으로 켜진 것은 예전 세 개(Mandalart · Calendar 연 · Weekly Tracker) 그대로, Home 위젯은 꺼진 채로 고를 수 있다.
+//  연간 달력 · Weekly Tracker 도 Home 에서 켤 수 있다 — 그리는 함수가 판을 가리지 않는다(요소 id 로만 찾는다).
+var RECAP_WIDGETS = hwBoardWidgets('recap');
 var RECAP_BOARD = { id: 'recap', lkey: 'recap-layout-v1', widgets: RECAP_WIDGETS, cols: 6, rows: 5, render: 'renderRecapView' };
 
 function rcEsc(s) {
@@ -38,10 +37,9 @@ function renderRecapView() {
   hwInitLayout();
 }
 
-// 격자 엔진이 크기를 바꿀 때마다 부른다 (home.js hwSyncResponsive)
+// 격자 엔진이 크기를 바꿀 때마다 부른다 (home.js hwSyncResponsive). 연간 달력은 Home 에도 놓일 수 있다 — 판을 가리지 않는다
 function recapSyncResponsive() {
-  if (!document.querySelector('.recap-page')) return;
-  rcYearFit();
+  if (document.getElementById('rcyear-body')) rcYearFit();
 }
 
 // ── Calendar (연) 위젯 ─────────────────────────────────

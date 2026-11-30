@@ -1581,17 +1581,53 @@ var HW_COLS = 6, HW_ROWS = 5;
 var HW_LKEY = 'home-layout-v9';
 var HW_LKEY_V8 = 'home-layout-v8';
 
-// 홈에 놓을 수 있는 위젯 목록 (기본 배치 · 기본 표시 여부 포함)
-var HOME_WIDGETS = [
-  { id:'cal-widget',       title:'Calendar',      nav:'calendar',        body:'cal-body',        render:'renderHomeCalendar',        def:{c:1,r:1,w:2,h:2}, on:true  },
-  { id:'web-widget',       title:'Web',           nav:'cloud',     body:'web-body',        render:'renderHomeWebWidget',       def:{c:3,r:1,w:2,h:2}, on:true  },
-  { id:'focus-widget',     title:'Focus On',      nav:null,        body:'focus-body',      render:'renderFocusWidget',         def:{c:5,r:1,w:2,h:2}, on:true  },
-  { id:'habit-widget',     title:'Habit Tracker', nav:'habit',     body:'habit-body',      render:'renderHomeHabitWidget',     def:{c:1,r:3,w:3,h:3}, on:true  },
-  { id:'mandalart-widget', title:'Mandalart',     nav:'mandalart', body:'mandalart-body',  render:'renderHomeMandalartWidget', def:{c:4,r:3,w:2,h:3}, on:true  },
-  { id:'wheel-widget',     title:'Life Wheel',    nav:'wheel',     body:'wheel-body',      render:'renderHomeLifeWheel',       def:{c:6,r:3,w:1,h:2}, on:true  },
-  // 6열 5행 한 칸은 Gantt 몫으로 비워 둔다 — 격자가 꽉 차 있으면 켤 때 빈자리를 못 찾아 남과 겹친다
-  { id:'gantt-widget',     title:'Gantt',         nav:'project',   body:'gantt-body',      render:'renderHomeGanttMini',       def:{c:6,r:5,w:1,h:1}, on:false },
+// ── 위젯 목록 — Home 과 Recap 이 함께 쓴다 (2026-11-30, 사용자 요청) ──
+//  위젯은 이 목록 하나에만 있고, 두 판(Home · Recap) 모두 여기서 고른다. 판마다 다른 것은 기본 자리(def) · 기본 표시(on)뿐 —
+//  home: {...} / recap: {...}. 배치 · 켜고 끄기는 판마다 따로 저장된다(home-layout-v9 · recap-layout-v1).
+//  카드 id · 본문 id 가 판과 상관없이 같다 — 한 화면에는 판 하나만 그리므로 겹치지 않는다. 그리는 함수는 요소 id 로만 찾는다.
+//  Recap 위젯(연간 달력 · Weekly Tracker)을 그리는 함수는 recap.js 에 있다(이름으로 부르므로 로드 순서와 상관없다).
+//  name = 설정 목록 · 자리 바꾸기 안내에 쓰는 이름(Calendar 가 둘이라 월 · 연으로 가른다). 카드 머리글은 title 그대로.
+//  ⚠️ 기본으로 켜는 위젯의 기본 자리가 판 안에서 겹치지 않게. 꺼 둔 위젯의 def 는 켤 때 찾을 크기다(hwFindFreeSpot).
+var HW_WIDGET_CATALOG = [
+  { id:'cal-widget',       title:'Calendar',       name:'Calendar · 월',  nav:'calendar',  body:'cal-body',       render:'renderHomeCalendar',
+    home:{ def:{c:1,r:1,w:2,h:2}, on:true },  recap:{ def:{c:1,r:1,w:2,h:2}, on:false } },
+  { id:'web-widget',       title:'Web',            nav:'cloud',     body:'web-body',       render:'renderHomeWebWidget',
+    home:{ def:{c:3,r:1,w:2,h:2}, on:true },  recap:{ def:{c:1,r:1,w:2,h:2}, on:false } },
+  { id:'focus-widget',     title:'Focus On',       nav:null,        body:'focus-body',     render:'renderFocusWidget',
+    home:{ def:{c:5,r:1,w:2,h:2}, on:true },  recap:{ def:{c:1,r:1,w:2,h:2}, on:false } },
+  { id:'habit-widget',     title:'Habit Tracker',  nav:'habit',     body:'habit-body',     render:'renderHomeHabitWidget',
+    home:{ def:{c:1,r:3,w:3,h:3}, on:true },  recap:{ def:{c:1,r:1,w:3,h:3}, on:false } },
+  { id:'mandalart-widget', title:'Mandalart',      nav:'mandalart', body:'mandalart-body', render:'renderHomeMandalartWidget',
+    home:{ def:{c:4,r:3,w:2,h:3}, on:true },  recap:{ def:{c:1,r:1,w:2,h:5}, on:true } },
+  { id:'wheel-widget',     title:'Life Wheel',     nav:'wheel',     body:'wheel-body',     render:'renderHomeLifeWheel',
+    home:{ def:{c:6,r:3,w:1,h:2}, on:true },  recap:{ def:{c:1,r:1,w:1,h:2}, on:false } },
+  // Home 의 6열 5행 한 칸은 Gantt 몫으로 비워 둔다 — 격자가 꽉 차 있으면 켤 때 빈자리를 못 찾아 남과 겹친다
+  { id:'gantt-widget',     title:'Gantt',          nav:'project',   body:'gantt-body',     render:'renderHomeGanttMini',
+    home:{ def:{c:6,r:5,w:1,h:1}, on:false }, recap:{ def:{c:1,r:1,w:2,h:2}, on:false } },
+  // 아래 둘은 2026-11-27 Recap 과 함께 생겼다 (recap.js)
+  { id:'rc-year-widget',   title:'Calendar',       name:'Calendar · 연',  nav:'calendar',  body:'rcyear-body',    render:'renderRecapYearWidget',
+    home:{ def:{c:1,r:1,w:3,h:3}, on:false }, recap:{ def:{c:3,r:1,w:4,h:3}, on:true } },
+  { id:'rc-track-widget',  title:'Weekly Tracker', nav:null,        body:'rctrk-body',     render:'renderRecapTrackerWidget',
+    home:{ def:{c:1,r:1,w:3,h:2}, on:false }, recap:{ def:{c:3,r:4,w:4,h:2}, on:true } },
 ];
+// 판마다 설정 목록에 늘어놓을 순서 — 그 판에서 원래 쓰던 위젯이 먼저
+var HW_BOARD_ORDER = {
+  home:  ['cal-widget', 'web-widget', 'focus-widget', 'habit-widget', 'mandalart-widget', 'wheel-widget', 'gantt-widget', 'rc-year-widget', 'rc-track-widget'],
+  recap: ['mandalart-widget', 'rc-year-widget', 'rc-track-widget', 'cal-widget', 'web-widget', 'focus-widget', 'habit-widget', 'wheel-widget', 'gantt-widget'],
+};
+// 판 하나의 위젯 목록 — 격자 엔진이 읽는 모양 { id, title, name, nav, body, render, def, on }
+function hwBoardWidgets(boardId) {
+  var order = HW_BOARD_ORDER[boardId] || HW_WIDGET_CATALOG.map(function (w) { return w.id; });
+  return order.map(function (id) {
+    var w = HW_WIDGET_CATALOG.find(function (x) { return x.id === id; });
+    if (!w) return null;
+    var b = w[boardId] || {};
+    return { id: w.id, title: w.title, name: w.name || w.title, nav: w.nav, body: w.body, render: w.render,
+             def: b.def || { c: 1, r: 1, w: 2, h: 2 }, on: !!b.on };
+  }).filter(Boolean);
+}
+// 지금 판(Home)의 위젯 목록. 다른 판을 그릴 때는 hwUseBoard 가 이 전역을 바꿔 끼운다
+var HOME_WIDGETS = hwBoardWidgets('home');
 // v8(6×4) 시절 기본 자리 — v8 에 자리가 저장되지 않은 위젯은 그때 이 자리에 있었다
 var HW_DEF_V8 = {
   'habit-widget': {c:1,r:3,w:3,h:2}, 'mandalart-widget': {c:4,r:3,w:2,h:2},
@@ -1724,9 +1760,14 @@ function hwAreaFree(p, exceptId) {
 // 그 칸을 차지하고 있는 위젯 id
 function hwAt(c, r, exceptId) { return hwOccupancy(exceptId)[r] ? hwOccupancy(exceptId)[r][c] : null; }
 
-// 켤 때 앉힐 빈자리 찾기 — 원하는 크기부터 시작해 안 되면 점점 줄인다
+// 켤 때 앉힐 빈자리 찾기 — 원하는 크기부터 시작해 안 되면 점점 줄인다.
+//  2026-11-30: 들어가는 가장 큰 크기(넓이 순, 같으면 원래 모양에 가까운 것)를 고른다 — 예전엔 원래 크기 → 한 줄 → 1칸만 봐서
+//  2×2 빈자리가 있어도 3×3 위젯이 1×1 로 앉았다. Home · Recap 이 위젯을 함께 쓰면서 남의 판 위젯을 빈칸에 켜는 일이 잦아졌다.
 function hwFindFreeSpot(L, id, w, h) {
-  var tries = [[w,h],[1,h],[w,1],[1,1]];
+  var tries = [];
+  for (var tw = w; tw >= 1; tw--) for (var th = h; th >= 1; th--) tries.push([tw, th]);
+  var ratio = w / h;
+  tries.sort(function (a, b) { return (b[0] * b[1]) - (a[0] * a[1]) || (Math.abs(a[0] / a[1] - ratio) - Math.abs(b[0] / b[1] - ratio)); });
   for (var t = 0; t < tries.length; t++) {
     for (var r = 1; r <= HW_ROWS; r++) {
       for (var c = 1; c <= HW_COLS; c++) {
@@ -2097,7 +2138,7 @@ function hwAddGridDrop(grid) {
     g.classList.toggle('is-swap', !!plan.swap);
     if (plan.swap) {
       var od = hwDef(plan.swap);
-      g.textContent = (od ? od.title : '') + ' 와 자리 바꾸기 · ' + plan.p.w + ' × ' + plan.p.h + ' 칸';
+      g.textContent = (od ? (od.name || od.title) : '') + ' 와 자리 바꾸기 · ' + plan.p.w + ' × ' + plan.p.h + ' 칸';
     } else hwGhostLabel(g, plan.p, plan.ok);
   });
   grid.addEventListener('drop', function (e) {

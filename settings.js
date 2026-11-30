@@ -423,7 +423,8 @@ function buildTabMenus() {
 //  위젯이 지금 격자의 어디를 차지하는지 작은 지도로 함께 보여 준다.
 //  자리와 크기는 여전히 Home 화면에서 끌어 정한다(여기서는 켜고 끄기만).
 //  배치는 이 기기에만 저장된다(home-layout-v9 는 동기화 대상이 아니다).
-var HW_MAP_COLORS = ['#0C5DED', '#E8590C', '#2B8A3E', '#7048E8', '#C2255C', '#0B7285', '#5C940D', '#862E9C'];
+// 색은 위젯 목록(home.js HW_WIDGET_CATALOG) 자리로 정한다 — Home 탭과 Recap 탭에서 같은 위젯은 같은 색 (2026-11-30)
+var HW_MAP_COLORS = ['#0C5DED', '#E8590C', '#2B8A3E', '#7048E8', '#C2255C', '#0B7285', '#5C940D', '#862E9C', '#B08800'];
 
 // ── Recap 탭 (2026-11-30, 사용자 요청) ──
 //  Home 탭과 같은 화면을 Recap 판(recap.js RECAP_BOARD)으로 그린다 — 지도 · 켜고 끄기 · 기본값 · 배치 바꾸기.
@@ -454,7 +455,9 @@ function buildTabBoardInner(id) {
     return '<div class="settings-row-desc" style="padding:12px 0;">' + NAME + ' 위젯 정보를 불러오지 못했습니다.</div>';
   }
   var colorOf = {};
-  HOME_WIDGETS.forEach(function(w, i) { colorOf[w.id] = HW_MAP_COLORS[i % HW_MAP_COLORS.length]; });
+  var catalog = (typeof HW_WIDGET_CATALOG !== 'undefined') ? HW_WIDGET_CATALOG : HOME_WIDGETS;
+  catalog.forEach(function(w, i) { colorOf[w.id] = HW_MAP_COLORS[i % HW_MAP_COLORS.length]; });
+  function wName(w) { return w.name || w.title; }
 
   // 격자 지도 — 홈과 같은 열 너비·행 높이 비율(fr)로 그린다
   var cols = (typeof hwTrackFr === 'function') ? hwTrackFr('cols') : new Array(HW_COLS).fill(1);
@@ -466,8 +469,8 @@ function buildTabBoardInner(id) {
   var blocks = hwVisibleWidgets().map(function(w) {
     var p = hwPlace(w.id);
     return '<div class="hwmap-w" style="grid-column:' + p.c + ' / span ' + p.w + ';grid-row:' + p.r + ' / span ' + p.h
-      + ';--hwmap-c:' + colorOf[w.id] + '" title="' + sEsc(w.title) + '">'
-      + '<span>' + sEsc(w.title) + '</span><em>' + p.w + '×' + p.h + '</em></div>';
+      + ';--hwmap-c:' + colorOf[w.id] + '" title="' + sEsc(wName(w)) + '">'
+      + '<span>' + sEsc(wName(w)) + '</span><em>' + p.w + '×' + p.h + '</em></div>';
   }).join('');
   var free = 0;
   var occ = hwOccupancy(null);
@@ -483,7 +486,7 @@ function buildTabBoardInner(id) {
     var where = on ? (p.c + '열 ' + p.r + '행 · ' + p.w + '×' + p.h + ' 칸') : '꺼짐';
     return '<div class="settings-row hwset-row">'
       + '<span class="hwset-dot" style="background:' + (on ? colorOf[w.id] : 'transparent') + ';border-color:' + colorOf[w.id] + '"></span>'
-      + '<div class="hwset-name"><div class="settings-row-label">' + sEsc(w.title) + '</div>'
+      + '<div class="hwset-name"><div class="settings-row-label">' + sEsc(wName(w)) + '</div>'
       + '<div class="settings-row-desc">' + where + '</div></div>'
       + buildToggle('hwvis-' + id + '-' + w.id, on, "settingsToggleBoardWidget('" + id + "','" + w.id + "')")
       + '</div>';
@@ -503,6 +506,7 @@ function buildTabBoardInner(id) {
     + NAME + ' 화면(' + HW_COLS + '×' + HW_ROWS + ' 격자)에 올릴 위젯을 고릅니다. 켜면 빈 칸을 찾아 앉습니다.'
     + ' 자리와 크기는 ' + NAME + ' 화면에서 배치 편집을 켜고(아래 단추, 또는 화면 빈 곳 우클릭 › 위젯 배치) 머리글을 끌어 옮기고,'
     + ' 오른쪽 아래 모서리를 끌어 조정합니다. 다른 위젯 위에 놓으면 크기가 달라도 서로 자리를 바꿉니다.'
+    + ' Home 과 Recap 은 같은 위젯 목록을 씁니다 — 같은 위젯을 두 화면에 함께 둘 수 있고, 켜고 끄기 · 자리는 화면마다 따로입니다.'
     + ' 이 기기에만 저장됩니다.</div>'
     + mobileNote
     + map
