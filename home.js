@@ -1110,7 +1110,8 @@ function focusAskComplete(task, step, note) {
     var t2 = (typeof tasks !== 'undefined') ? tasks.find(function(x){ return x.id === task.id; }) : null;
     var s2 = t2 && t2.steps ? t2.steps.find(function(x){ return String(x.id) === String(step.id); }) : null;
     if (!s2 || s2.completed) return;
-    if (typeof toggleStep === 'function') toggleStep(t2.id, s2.id);
+    // Focus On 에서 끝내면 10분 줄은 붙이지 않는다 — 방금 잰 수행 시간이 이미 남았다 (2026-12-04 사용자 요청)
+    if (typeof toggleStep === 'function') toggleStep(t2.id, s2.id, { noSlot: true });
     var cur = focusLoad();
     if (cur && cur.taskId === t2.id && String(cur.stepId) === String(s2.id) && !cur.running) focusSave(null);   // 끝낸 To Do 는 고른 것에서 뺀다
     focusRefreshSiblings();

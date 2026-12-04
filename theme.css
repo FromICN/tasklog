@@ -1796,20 +1796,35 @@ body.jnlw-copying, body.jnlw-copying * { cursor: copy !important; }
 .td-slot-sum { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .td-linked { font-size: 13px; color: var(--text-2); }
 
-/* Task 창 To Do 줄의 세부(⏱ · 줄 빈 곳 누르기) — 마감 시간 / 종일 + 수행 시간 (2026-11-27, To Do 창을 없애며 옮김) */
+/* Task 창 To Do 줄의 세부(⏱ · 줄 빈 곳 누르기) — 수행 시간 (2026-11-27, To Do 창을 없애며 옮김.
+   마감 시간 / 종일 줄은 2026-12-04 📅 마감 달력으로 옮겼다 — 아래 'To Do 마감 달력') */
 .rp-sd-head { display: flex; align-items: center; gap: 8px; min-height: 26px; }
 .rp-sd-label { flex: 0 0 auto; font-size: 12px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
-.rp-step-detail .rp-sd-due + .rp-sd-head { margin-top: 4px; }
-/* 마감 한 줄 (2026-11-27): 마감 · 날짜 · 시간(꺼지면 '종일' 글자) · [시간] 단추 */
-.rp-sd-due .rp-sd-label { margin-right: 5px; }
-.rp-sd-allday { flex: 0 0 50px; text-align: center; font-size: 12px; color: var(--text-3); }
-.rp-sd-tbtn {
-  flex: 0 0 auto; align-self: stretch; min-height: 26px; margin-left: 5px; padding: 0 10px;   /* 높이 = 옆 입력칸 (폰은 칸이 더 높다) */
+/* To Do 마감 달력 (script.js rpSdue*, 2026-12-04): 위에 [종일][시간] — 시간이면 날짜를 고른 뒤 시계 */
+.rp-sdue-mode { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
+.rp-sdue-btn {
+  flex: 0 0 auto; height: 26px; padding: 0 12px;
   border: 1px solid var(--border); border-radius: 6px; background: transparent;
   color: var(--text-3); font: 600 12px var(--tl-sans); cursor: pointer;
 }
-.rp-sd-tbtn:hover { color: var(--brand-primary); border-color: var(--brand-primary); }
-.rp-sd-tbtn.is-on { background: color-mix(in srgb, var(--brand-primary) 16%, transparent); color: var(--brand-primary); border-color: var(--brand-primary); }
+.rp-sdue-btn:hover { color: var(--brand-primary); border-color: var(--brand-primary); }
+.rp-sdue-btn.is-on { background: color-mix(in srgb, var(--brand-primary) 16%, transparent); color: var(--brand-primary); border-color: var(--brand-primary); }
+.rp-sdue-hint { margin-left: auto; font-size: 11px; color: var(--text-3); white-space: nowrap; }
+.rp-sdue-clock .sdp-clock-head { justify-content: space-between; }
+.rp-sdue-back {
+  flex: 0 0 auto; padding: 4px 8px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--text-2); font: 600 13px var(--tl-sans); white-space: nowrap; cursor: pointer;
+}
+.rp-sdue-back:hover { background: var(--surface-hover); color: var(--text-1); }
+.rp-sdue-hm { display: flex; align-items: center; gap: 4px; }
+.rp-sdue-ok {
+  flex: 0 0 auto; height: 28px; padding: 0 12px; border: 0; border-radius: 6px;
+  background: var(--brand-primary); color: #fff; font: 600 13px var(--tl-sans); cursor: pointer;
+}
+/* 시계 숫자 자리는 210px 판 기준으로 계산한다(buildClockFace) — mobile.css 의 180px 판을 쓰면 숫자가 어긋난다 */
+.rp-sdue-clock .sdp-clock-face { width: 210px; height: 210px; }
+/* 폰: mobile.css 가 시계를 0.72 배로 줄여 숫자 칸이 22px 가 된다 — 손가락으로 누르기 빠듯해서 0.9 배로 */
+@media (max-width: 768px) { .step-date-form .sdp-clock.rp-sdue-clock { zoom: 0.9; } }
 /* '+ 수행 시간' 은 '수행 시간' 이름표 줄 오른쪽 끝 */
 .rp-sd-head .rp-slot-add { flex: 0 0 auto; height: 24px; margin-left: auto; padding: 0 8px; }
 .dp-step .step-content { cursor: pointer; }
@@ -2367,6 +2382,12 @@ body:has(.recap-page) .tl-pm-tools #topbar-home-slot::before { content: "Recap �
 .tlc-work-in { display: flex; flex-direction: column; gap: 1px; padding: 2px 5px; min-width: 0; overflow: hidden; color: var(--text-1); }
 .tlc-work-tt { font-size: 12px; font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
 .tlc-work-par { font-size: 10.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 짧은 블록(FullCalendar 가 높이 30px 밑에 붙이는 fc-timegrid-event-short — 완료하면 붙는 10분 줄 등, 2026-12-04):
+   두 줄이 칸 밖으로 넘쳐 옆 · 아래 블록과 겹쳤다 → 제목 · 상위 Task 를 한 줄에, 넘치면 자른다 */
+.fc .fc-timegrid-event.tlc-work.fc-timegrid-event-short .fc-event-main { overflow: hidden; }
+.fc .fc-timegrid-event.tlc-work.fc-timegrid-event-short .tlc-work-in { flex-direction: row; align-items: center; gap: 4px; height: 100%; padding: 0 5px; }
+.fc .fc-timegrid-event.tlc-work.fc-timegrid-event-short .tlc-work-tt { flex: 0 1 auto; min-width: 0; white-space: nowrap; font-size: 11px; line-height: 1.2; }
+.fc .fc-timegrid-event.tlc-work.fc-timegrid-event-short .tlc-work-par { flex: 1 1 0; min-width: 0; font-size: 10px; line-height: 1.2; }
 /* Ctrl(⌘)+끌기 — 복사 · 수행 시간 더하기 (calpage.js calCopyDragStart, 2026-11-30).
    FullCalendar 는 끄는 동안 원래 자리를 visibility:hidden 으로 감춘다 — 복사일 때는 원래 자리를 옅게 남겨 보인다 */
 body.tlc-drag-copy .tlc-copy-src { visibility: visible !important; opacity: .5; }

@@ -12,7 +12,7 @@
       (수동 편집 시 index.html의 ?v= 와 어긋나 캐시가 영원히 낡은 채로 남는다.)
    ============================================================ */
 
-const CACHE_VERSION = 'v20261130b'; /* @@BUILD:VERSION */
+const CACHE_VERSION = 'v20261204a'; /* @@BUILD:VERSION */
 const STATIC_CACHE  = `tasklog-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `tasklog-runtime-${CACHE_VERSION}`;
 
@@ -28,7 +28,7 @@ const PRECACHE_URLS = [
   './login.css?v=20260720b',
   './mobile.css?v=20261125a',
   './fonts/pretendard.css?v=20260809a',
-  './theme.css?v=20261130a',
+  './theme.css?v=20261204a',
   './calpage.css?v=20261110k',
   './config.js?v=20261111i',
   './firebase-init.js?v=20260808a',
@@ -38,7 +38,7 @@ const PRECACHE_URLS = [
   './auth.js?v=20261127b',
   './mandalart.js?v=20261127b',
   './lifewheel.js?v=20261127b',
-  './home.js?v=20261130b',
+  './home.js?v=20261204a',
   './habit.js?v=20260824a',
   './fullcalendar.min.js?v=6.1.22',
   './calpage.js?v=20261130a',
@@ -53,9 +53,9 @@ const PRECACHE_URLS = [
   './firestore-sync.js?v=20261130b',
   './todo.js?v=20261110o',
   './yearsync.js?v=20260722',
-  './script.js?v=20261130a',
+  './script.js?v=20261204a',
   './layout.js?v=20261127c',
-  './pwa.js?v=20261130b',
+  './pwa.js?v=20261204a',
   './mobile-ui.js?v=20261127c',
   './tasklog-icon.svg',
   './favicon-32.png',

@@ -921,9 +921,11 @@ function buildPickerCalHtml(id) {
   }
   html += '</div>';  // sdp-cal-grid2
   // 오늘로 이동 버튼
+  //  Task 창 To Do 마감 달력은 닫기 = 창 전체를 닫는다 (달력만 감추면 [종일][시간] 줄만 남는다, 2026-12-04)
+  var closeJs = (id.indexOf('rp-step-') === 0) ? 'rpStepDateClose(' + id.slice(8) + ')' : 'closePickerCal(\'' + id + '\')';
   html += '<div class="sdp-cal-footer">'
     + '<button class="sdp-today-btn" onclick="pickerGoToday(\'' + id + '\')">오늘</button>'
-    + '<button class="sdp-cal-close-btn" onclick="closePickerCal(\'' + id + '\')">닫기</button>'
+    + '<button class="sdp-cal-close-btn" onclick="' + closeJs + '">닫기</button>'
     + '</div>';
   return html;
 }
@@ -1742,14 +1744,16 @@ function addStep(taskId) {
   setTimeout(() => document.getElementById('dp-step-input')?.focus(), 50);
 }
 
-function toggleStep(taskId, stepId) {
+//  opts.noSlot: 완료해도 수행 시간 10분 줄을 붙이지 않는다 — Focus On 위젯에서 끝낼 때(잰 시간이 이미 남는다, 2026-12-04)
+function toggleStep(taskId, stepId, opts) {
   const task = tasks.find(t => t.id === taskId);
   const step = task?.steps?.find(s => s.id === stepId);
   if (!step) return;
   step.completed = !step.completed;
   step.text = applyDonePrefix(step.text, step.completed);
-  if (step.completed) { step.completedAt = new Date().toISOString(); delete step.wdTimed; delete step.wdLogAt; }
-  else { delete step.completedAt; delete step.wdTimed; delete step.wdLogAt; }
+  var now = new Date();
+  if (step.completed) { step.completedAt = now.toISOString(); delete step.wdTimed; delete step.wdLogAt; if (!(opts && opts.noSlot)) stepDoneSlotAdd(step, now); }
+  else { delete step.completedAt; delete step.wdTimed; delete step.wdLogAt; stepDoneSlotDrop(step); }
   saveTasks(); refreshDpSteps(task); renderTasks();
 }
 
@@ -2327,7 +2331,6 @@ function openNewTaskPanel(taskId, opts) {
   rpState.steps       = task ? JSON.parse(JSON.stringify(task.steps || [])) : [];
   rpState.calBar      = task ? !!task.calBar : false;
   _rpTimeOpen         = null;
-  _rpDueAllDay        = {};
   rpState.assignees  = task ? (task.assignees || []).slice() : [];
   rpState.upstreamDepts = task ? (Array.isArray(task.upstreamDepts) ? task.upstreamDepts.slice() : (task.upstreamDept ? [task.upstreamDept] : [])) : [];
   // 새로 만들 때 opts.mdtLink(달력 빠른 입력) 를 잇는다. 그 경우 저장할 값이므로 '건드림'으로 둔다.
@@ -2515,6 +2518,9 @@ function rpWorkSummary() {
   if (rpState.status && rpState.status !== '대기') parts.push(rpState.status);
   if (rpState.assignees.length) parts.push('Coworker ' + rpState.assignees.length);
   if (rpState.upstreamDepts.length) parts.push('UpStream ' + rpState.upstreamDepts.length);
+  // Section · Project 도 작업 관리 안에 있다(2026-12-04) — 접어 두어도 어디에 걸렸는지 보이게
+  var lk = rpState.mdtLink;
+  if (lk && (lk.text || lk.sgText)) parts.push(lk.text || lk.sgText);
   return parts.join(' · ');
 }
 // Task 줄 오른쪽 아이콘 단추 — 켜짐을 색과 aria-pressed 로 보여 준다
@@ -2595,6 +2601,10 @@ function buildRpForm(task) {
     + '<button class="sub-form-save" onclick="rpAddUpstream()">추가</button>'
     + '</div></div>';
 
+  // Section · Project — UpStream 바로 밑 (2026-12-04 사용자 요청, 예전엔 작업 관리 아래 · Memo 위)
+  var projHtml = '<div class="rp-sect rp-tight"><div class="rp-section-head">Section · Project</div>'
+    + buildProjectDropdown('rp-proj', rpState.mdtLink || null) + '</div>';
+
   var isEdit = !!task;
 
   // Linked Tasks — 선행 · 후행 두 칸. 걸린 Task 마다 이름표(✕ 로 끊기) + 아래 목록으로 더하기 (2026-11-27, 여러 개 지원)
@@ -2611,6 +2621,7 @@ function buildRpForm(task) {
   }
 
   // 순서 (2026-11-10 사용자 요청): Task 이름 → Start·Due → 작업 관리 → Project · Location · Memo
+  //  (2026-12-04: Section · Project 는 작업 관리 안 UpStream 바로 밑으로 — To Do · Status · Coworker · UpStream · Section · Project · Linked Tasks)
   //  종일 · 달력 막대는 'Task' 이름표 줄 오른쪽 끝의 아이콘 단추다 (같은 날 사용자 요청 — 체크박스가 한 줄씩 먹었다).
   //  Alert 칸은 같은 날 사용자 요청으로 없앴다 (Task 알림을 쓰지 않는다).
   return '<div class="rp-form">'
@@ -2636,10 +2647,9 @@ function buildRpForm(task) {
     + statusHtml
     + coworkerHtml
     + upstreamHtml
+    + projHtml
     + depHtml
     + '</div></div>'
-    + '<div class="field-group"><label class="field-label">Section · Project</label>'
-    + buildProjectDropdown('rp-proj', rpState.mdtLink || null) + '</div>'
     // Location 칸은 2026-11-26 사용자 요청으로 뺐다. 저장된 task.location 은 지우지 않는다(읽는 곳이 없을 뿐).
     + '<div class="field-group"><label class="field-label">Memo</label>'
     + '<textarea class="field-textarea" id="rp-notes" placeholder="\uba54\ubaa8\ub97c \uc785\ub825\ud558\uc138\uc694" rows="3" oninput="rpState.dirty=true">'+rpEsc(notesVal)+'</textarea></div>'
@@ -2656,10 +2666,14 @@ function rpBuildStepsHtml() {
       : '';
     var hasDate = !!s.dueDateTime;
     // 마감일: 캘린더 드롭다운(달력에서 클릭 선택, 타이핑 없음). 폼을 열 때 달력을 채운다.
+    //  2026-12-04: 위에 [종일][시간] 단추(기본 종일). 시간이면 날짜를 고른 뒤 시계로 이어진다 — 'To Do 마감 달력' 절
     var dateForm = '<div class="dp-sub-form step-date-form rp-step-date-form rp-stepcal-form" id="rp-step-date-form-'+s.id+'" style="display:none;"'
       + ' onmousedown="event.stopPropagation();" onclick="event.stopPropagation();">'
-      + '<div class="sdp-cal-wrap rp-stepcal" id="sdp-cal-rp-step-'+s.id+'"></div>'
-      + '</div>';
+      + '<div class="sdp-wrap rp-sdue" id="sdp-rp-step-'+s.id+'">'
+      +   '<div class="rp-sdue-mode" id="rp-sdue-mode-'+s.id+'"></div>'
+      +   '<div class="sdp-cal-wrap rp-stepcal" id="sdp-cal-rp-step-'+s.id+'"></div>'
+      +   '<div class="sdp-clock-wrap rp-stepclock" id="sdp-clockwrap-rp-step-'+s.id+'" style="display:none;"></div>'
+      + '</div></div>';
     // 완료된 To Do: 완료일([YYMMDD])을 편집영역에 그대로 노출 → Task 완료일처럼 타이핑으로 직접 수정.
     //  호버 시 전체 완료일시(YYYY-MM-DD HH:MM) 툴팁 표시. 미완료는 순수 텍스트 + 편집 안내.
     var editText = s.completed ? (s.text || '') : (s.text || '').replace(/^\[\d{6}\]\s?/, '');
@@ -2670,8 +2684,9 @@ function rpBuildStepsHtml() {
       +   ' onmousedown="event.stopPropagation();" onclick="event.stopPropagation();"'
       +   ' ondragstart="rpStepDragStart(event,'+s.id+')" ondragend="rpStepDragEnd(event)">\u283F</span>'
       + '<div class="task-check step-check '+(s.completed?'is-done':'')+'" onclick="rpToggleStep('+s.id+')"></div>'
-      // 줄의 빈 곳을 누르면 그 아래에 세부(마감 시간 · 수행 시간)가 펼쳐진다 — 예전 To Do 창 자리 (2026-11-27 사용자 요청으로 창을 없앴다)
-      + '<div class="step-content" onclick="rpToggleStepTimeForm(' + s.id + ')" title="눌러서 마감 시간 · 수행 시간">'
+      // 줄의 빈 곳을 누르면 그 아래에 세부(수행 시간)가 펼쳐진다 — 예전 To Do 창 자리 (2026-11-27 사용자 요청으로 창을 없앴다)
+      //  마감 시간 · 종일은 2026-12-04 부터 📅 마감 달력에서 정한다
+      + '<div class="step-content" onclick="rpToggleStepTimeForm(' + s.id + ')" title="눌러서 수행 시간">'
       + '<span class="step-line">'
       + '<span class="step-text '+(s.completed?'is-done':'')+'" contenteditable="true" spellcheck="false"'
       +   ' title="'+escapeHtml(stepTip)+'" onmousedown="event.stopPropagation();" onclick="event.stopPropagation();"'
@@ -2682,8 +2697,8 @@ function rpBuildStepsHtml() {
       + '</div>'
       // ⏱ = 세부 펼치기(수행 시간 합계를 보여 준다). 2026-11-26 To Do 창으로 옮겼다가 11-27 창을 없애며 되돌렸다
       + '<button class="step-cal-btn step-time-btn' + (_rpTimeOpen === s.id ? ' is-open' : '') + (stepSlotMin(s) ? ' has-date' : '') + '"'
-      +   ' onclick="event.stopPropagation();rpToggleStepTimeForm('+s.id+')" title="마감 시간 · 수행 시간">' + rpStepTimeLabel(s) + '</button>'
-      + '<button class="step-cal-btn'+(hasDate?' has-date':'')+'" onclick="event.stopPropagation();rpToggleStepDateForm('+s.id+')" title="마감일 (시간 · 종일은 ⏱ 에서)">'
+      +   ' onclick="event.stopPropagation();rpToggleStepTimeForm('+s.id+')" title="수행 시간">' + rpStepTimeLabel(s) + '</button>'
+      + '<button class="step-cal-btn'+(hasDate?' has-date':'')+'" onclick="event.stopPropagation();rpToggleStepDateForm('+s.id+')" title="마감일 · 시간 (종일 / 시간)">'
       + (hasDate ? '📅 '+formatDueDate(s.dueDateTime, !!s.hasTime) : '📅')
       + '</button>'
       + '<button class="step-delete" onclick="rpDeleteStep('+s.id+')">✕</button></div>'
@@ -2744,10 +2759,11 @@ function rpSaveStepText(stepId, el) {
 
 // ============================================
 //  ⏱ To Do 수행 시간 (2026-11-10)
-//  To Do 하나를 여러 날 나눠 한 시간을 적는다. step.slots = [{ id, start, end, fs? }]
+//  To Do 하나를 여러 날 나눠 한 시간을 적는다. step.slots = [{ id, start, end, fs?, dn? }]
+//   · dn = 완료하는 순간 저절로 붙은 10분 줄 (stepDoneSlotAdd)
 //   · start·end 는 이 기기 시각의 'YYYY-MM-DDTHH:MM:00' (Task 의 dueDateTime 과 같은 모양)
 //   · fs = Focus On 세션 표시(그 세션의 종료 시각). 세션 기록을 지우면 그 줄들도 같이 지운다
-//  완료와는 상관없다 — 완료는 Task 수정에서 손으로 체크한다.
+//  완료는 Task 수정에서 손으로 체크한다. 완료하는 순간 10분 한 줄이 저절로 붙는다(stepDoneSlotAdd, 2026-12-04).
 //  Work Diary 그리드는 이 줄마다 블록 하나를 그린다. 수행 시간이 없는 완료 To Do 는 예전처럼 완료 시각에 그린다.
 // ============================================
 function slotLocal(d) {
@@ -2771,20 +2787,37 @@ function fmtWorkMin(min) {
 }
 function newSlotId() { return Date.now() + Math.floor(Math.random() * 1000); }
 
+// ── To Do 를 완료하면 그 순간까지 10분을 수행 시간 한 줄로 남긴다 (2026-12-04 사용자 요청) ──
+//  이미 수행 시간이 있어도(시간이 겹쳐도) 하나 더 붙인다. 줄 = [완료 시각 − 10분, 완료 시각] (분 단위로 내림), 표시 dn:true.
+//  Focus On 위젯의 '완료할까요?' 로 끝낼 때만 붙이지 않는다(toggleStep 의 opts.noSlot) — Task 창 · 목록 · WBS · 달력에서 끝내면 붙는다.
+//  완료를 풀면 그 완료가 남긴 줄(dn)을 지운다 — 잘못 누른 체크가 10분씩 쌓이지 않게.
+//  길이를 바꿔 둔 줄은 사용자가 손본 기록이라 남긴다.
+//  ⚠️ 같은 규칙: native-bridge.js setDone · WidgetCloud.java applyDone (폰 위젯 체크)
+var STEP_DONE_SLOT_MIN = 10;
+function stepDoneSlotAdd(s, at) {
+  var end = new Date(at || Date.now());
+  if (isNaN(end.getTime())) end = new Date();
+  end.setSeconds(0, 0);
+  var start = new Date(end.getTime() - STEP_DONE_SLOT_MIN * 60000);
+  if (!Array.isArray(s.slots)) s.slots = [];
+  s.slots.push({ id: newSlotId(), start: slotLocal(start), end: slotLocal(end), dn: true });
+}
+function stepDoneSlotDrop(s) {
+  if (!s || !Array.isArray(s.slots)) return;
+  s.slots = s.slots.filter(function (sl) { return !(sl && sl.dn && slotMin(sl) === STEP_DONE_SLOT_MIN); });
+  if (!s.slots.length) delete s.slots;
+}
+
 // ── 패널의 수행 시간 칸 (rpState.steps 사본을 고친다 — 저장 버튼을 눌러야 반영) ──
 var _rpTimeOpen = null;   // 펼쳐 둔 To Do id. 목록을 다시 그려도 열린 채로 둔다
 function rpStepTimeLabel(s) {
   var min = stepSlotMin(s);
   return min ? '⏱ ' + fmtWorkMin(min) : '⏱';
 }
-//  펼친 칸 = 마감(날짜 · 시간 / 종일) + 수행 시간 줄들. 2026-11-27 To Do 창(layout.js)을 없애며 그 창의 칸을 여기로 옮겼다.
+//  펼친 칸 = 수행 시간 줄들. 2026-11-27 To Do 창(layout.js)을 없애며 그 창의 칸을 여기로 옮겼다.
+//  (마감 날짜 · 시간 / 종일 줄은 2026-12-04 사용자 요청으로 📅 마감 달력으로 옮겼다 — 'To Do 마감 달력' 절)
 //  칸을 고칠 때는 목록을 다시 그리지 않는다(다음 칸으로 옮긴 포커스가 사라지므로) — 줄의 단추 글자만 고친다(rpPatchStepRow).
-//  줄을 더하거나 지우기 · 시간 ↔ 종일처럼 모양이 바뀔 때만 다시 그린다.
-var _rpDueAllDay = {};    // stepId → 종일로 둔 채 날짜가 없는 To Do 도 '시간' 을 고를 수 있게 따로 기억
-function rpStepAllDay(s) {
-  if (s.dueDateTime) return !s.hasTime;
-  return _rpDueAllDay[s.id] !== false;
-}
+//  줄을 더하거나 지울 때처럼 모양이 바뀔 때만 다시 그린다.
 function rpStepTimeFormHtml(s) {
   var rows = stepSlots(s).slice().sort(function (x, y) { return String(x.start).localeCompare(String(y.start)); }).map(function (sl) {
     var a = slotDate(sl.start), b = slotDate(sl.end);
@@ -2804,24 +2837,10 @@ function rpStepTimeFormHtml(s) {
       + '</div>';
   }).join('');
   var min = stepSlotMin(s);
-  var allDay = rpStepAllDay(s);
-  var dueD = s.dueDateTime ? toDateInputVal(s.dueDateTime) : '';
-  var dueT = (s.dueDateTime && s.hasTime) ? toTimeInputVal(s.dueDateTime) : '';
   var q = 'rp-sd-' + s.id;
-  //  2026-11-27 사용자 요청: 마감은 한 줄(이름표 · 날짜 · 시간 · [시간] 단추). 단추가 켜지면 시간, 꺼지면 종일 —
-  //  꺼졌을 때는 시간 칸 자리에 '종일' 을 적어 줄 모양이 그대로다. '+ 수행 시간' 은 '수행 시간' 이름표 줄 오른쪽 끝.
+  //  '+ 수행 시간' 은 '수행 시간' 이름표 줄 오른쪽 끝.
   return '<div class="rp-slot-form rp-step-detail" id="rp-step-time-form-' + s.id + '"' + (_rpTimeOpen === s.id ? '' : ' style="display:none;"')
     + ' onmousedown="event.stopPropagation();" onclick="event.stopPropagation();">'
-    + '<div class="rp-slot rp-sd-due">'
-    +   '<span class="rp-sd-label">마감</span>'
-    +   '<input type="text" class="field-input rp-dtinput rp-slot-d" id="' + q + '-d" inputmode="numeric" maxlength="10" placeholder="YYYY-MM-DD" aria-label="마감일" value="' + dueD + '"'
-    +     ' oninput="rpDtInput(this)" onchange="rpStepSaveDue(' + s.id + ')" onfocus="try{this.select()}catch(e){}">'
-    +   (allDay ? '<span class="rp-sd-allday">종일</span>'
-        : '<input type="text" class="field-input rp-dtinput rp-tminput rp-slot-s" id="' + q + '-t" inputmode="numeric" placeholder="시간" aria-label="마감 시간" value="' + dueT + '"'
-        + ' oninput="rpTmMask(this);rpState.dirty=true" onblur="rpTmBlur(this)" onchange="rpStepSaveDue(' + s.id + ')" onfocus="try{this.select()}catch(e){}">')
-    +   '<button type="button" class="rp-sd-tbtn' + (allDay ? '' : ' is-on') + '" aria-pressed="' + !allDay + '"'
-    +     ' title="' + (allDay ? '마감 시간 정하기' : '끄면 종일') + '" onclick="rpStepSetAllDay(' + s.id + ',' + !allDay + ')">시간</button>'
-    + '</div>'
     + '<div class="rp-sd-head"><span class="rp-sd-label">수행 시간</span><span class="rp-slot-sum" id="' + q + '-sum">' + (min ? '합계 ' + fmtWorkMin(min) : '') + '</span>'
     +   '<button type="button" class="rp-slot-add" onclick="rpSlotAdd(' + s.id + ')">+ 수행 시간</button>'
     + '</div>'
@@ -2862,43 +2881,6 @@ function rpPatchStepRow(s) {
   }
   var sum = document.getElementById('rp-sd-' + s.id + '-sum');
   if (sum) { var m = stepSlotMin(s); sum.textContent = m ? '합계 ' + fmtWorkMin(m) : ''; }
-}
-// 마감: 종일이면 날짜만, 시간이면 날짜 + 시간 (시간 칸을 비우면 09:00 — '시간' 을 고른 것이므로)
-function rpStepSaveDue(stepId) {
-  var s = rpState.steps.find(function (x) { return x.id === stepId; });
-  if (!s) return;
-  var dEl = document.getElementById('rp-sd-' + stepId + '-d'), tEl = document.getElementById('rp-sd-' + stepId + '-t');
-  var dv = (dEl && dEl.value || '').trim();
-  var timed = !rpStepAllDay(s);
-  var tv = (timed && tEl) ? (rpTmParse(tEl.value) || '09:00') : null;
-  if (!dv) {
-    if (dEl) dEl.style.outline = '';
-    s.dueDateTime = null; s.hasTime = false;
-    _rpDueAllDay[stepId] = !timed;
-  } else {
-    var ok = /^\d{4}-\d{2}-\d{2}$/.test(dv) && !isNaN(new Date(dv + 'T00:00:00').getTime());
-    if (dEl) dEl.style.outline = ok ? '' : '2px solid var(--danger)';
-    if (!ok) return;
-    s.dueDateTime = dv + 'T' + (tv || '09:00') + ':00';
-    s.hasTime = !!tv;
-    if (tEl && tv && !tEl.value) tEl.value = tv;
-  }
-  rpState.dirty = true;
-  rpPatchStepRow(s);
-}
-// 시간 ↔ 종일. 날짜가 있으면 바로 적용한다(시간으로 바꾸면 09:00 부터).
-function rpStepSetAllDay(stepId, on) {
-  var s = rpState.steps.find(function (x) { return x.id === stepId; });
-  if (!s || rpStepAllDay(s) === !!on) return;
-  _rpDueAllDay[stepId] = !!on;
-  if (s.dueDateTime) {
-    var day = String(s.dueDateTime).slice(0, 10);
-    s.dueDateTime = day + 'T09:00:00';
-    s.hasTime = !on;
-  }
-  rpState.dirty = true;
-  rpRefreshSteps();   // 시간 칸이 생기거나 사라진다
-  if (!on) setTimeout(function () { var t = document.getElementById('rp-sd-' + stepId + '-t'); if (t) { t.focus(); try { t.select(); } catch (e) {} } }, 30);
 }
 // 새 줄: 오늘, 지금을 30분 단위로 내린 시각부터 1시간
 function rpSlotAdd(stepId) {
@@ -2966,12 +2948,94 @@ function rpToggleStepDateForm(stepId) {
   var s = rpState.steps.find(function(x){ return x.id === stepId; });
   var pid = 'rp-step-' + stepId;
   var dateStr = (s && s.dueDateTime) ? toDateInputVal(s.dueDateTime) : '';
-  initPicker(pid, dateStr, null);
-  pickerState[pid].toggleClear = true;   // 고른 날짜를 다시 눌러 해제(지우기 버튼 대체)
-  var host = document.getElementById('sdp-cal-' + pid);
-  if (host) { host.style.display = 'block'; host.innerHTML = buildPickerCalHtml(pid); }
+  var timed = !!(s && s.dueDateTime && s.hasTime);
+  initPicker(pid, dateStr, timed ? String(s.dueDateTime).slice(11, 16) : null);
+  // 기본은 종일 (2026-12-04 사용자 요청). 이미 시간이 있는 To Do 는 '시간' 으로 연다.
+  pickerState[pid].timeMode = timed ? 'time' : 'allday';
+  pickerState[pid].toggleClear = !timed;   // 종일: 고른 날짜를 다시 눌러 해제(지우기 버튼 대체). 시간: 같은 날을 눌러도 시계로
+  rpSdueShow(stepId, 'cal');
   form.style.display = 'block';
   revealStepCal(form);
+}
+
+// ── To Do 마감 달력: [종일][시간] + 달력 → (시간이면) 시계 (2026-12-04 사용자 요청) ──
+//  예전엔 마감 시간 · 종일을 ⏱ 세부의 '마감' 줄에서 정했다. 지금은 📅 달력 하나에서 정한다.
+//   · 종일(기본): 날짜를 누르면 날짜만 쓰고 닫는다. 고른 날짜를 다시 누르면 마감일을 지운다.
+//   · 시간: 날짜를 누르면 달력이 시계(24시간, buildClockFace)로 바뀐다. 시 → 분을 누르면 닫는다.
+//          날짜를 누르는 순간 그 날 09:00(또는 원래 시간)으로 쓰고, 시 · 분을 누를 때마다 고친다.
+//  저장은 예전처럼 Task 의 저장 버튼 — rpState.steps 사본만 고친다.
+function rpSdueModeHtml(stepId) {
+  var st = pickerState['rp-step-' + stepId] || {};
+  var timed = st.timeMode === 'time';
+  return '<button type="button" class="rp-sdue-btn' + (timed ? '' : ' is-on') + '" aria-pressed="' + !timed + '" onclick="rpStepDueMode(' + stepId + ',\'allday\')">종일</button>'
+    + '<button type="button" class="rp-sdue-btn' + (timed ? ' is-on' : '') + '" aria-pressed="' + timed + '" onclick="rpStepDueMode(' + stepId + ',\'time\')" title="날짜를 고르면 시계가 열립니다">시간</button>'
+    + (timed ? '<span class="rp-sdue-hint">날짜를 고르면 시계</span>' : '');
+}
+//  which: 'cal' = 달력, 'clock' = 시계
+function rpSdueShow(stepId, which) {
+  var pid = 'rp-step-' + stepId;
+  var st = pickerState[pid];
+  if (!st) return;
+  var mode = document.getElementById('rp-sdue-mode-' + stepId);
+  var cal = document.getElementById('sdp-cal-' + pid);
+  var clk = document.getElementById('sdp-clockwrap-' + pid);
+  if (mode) { mode.innerHTML = rpSdueModeHtml(stepId); mode.style.display = which === 'clock' ? 'none' : ''; }
+  if (which === 'clock') {
+    if (cal) cal.style.display = 'none';
+    st.clockMode = st.clockMode || 'hour';
+    if (clk) { clk.innerHTML = rpSdueClockHtml(stepId); clk.style.display = 'block'; }
+  } else {
+    if (st.dateStr) { st.calYear = +st.dateStr.slice(0, 4); st.calMonth = +st.dateStr.slice(5, 7) - 1; }
+    if (cal) { cal.innerHTML = buildPickerCalHtml(pid); cal.style.display = 'block'; }
+    if (clk) { clk.innerHTML = ''; clk.style.display = 'none'; }
+  }
+  revealStepCal(document.getElementById('rp-step-date-form-' + stepId));
+}
+function rpSdueClockHtml(stepId) {
+  var pid = 'rp-step-' + stepId;
+  var st = pickerState[pid] || {};
+  var hh = st.timeStr ? +st.timeStr.slice(0, 2) : 9, mm = st.timeStr ? +st.timeStr.slice(3, 5) : 0;
+  var mode = st.clockMode || 'hour';
+  var dl = '';
+  if (st.dateStr) {
+    var d = new Date(st.dateStr + 'T00:00:00');
+    dl = (d.getMonth() + 1) + '/' + d.getDate() + ' (' + '일월화수목금토'.charAt(d.getDay()) + ')';
+  }
+  return '<div class="sdp-clock rp-sdue-clock" id="sdp-clock-' + pid + '">'
+    + '<div class="sdp-clock-head">'
+    +   '<button type="button" class="rp-sdue-back" onclick="rpSdueShow(' + stepId + ',\'cal\')" title="날짜 다시 고르기">‹ ' + dl + '</button>'
+    +   '<span class="rp-sdue-hm">'
+    +     '<button type="button" class="sdp-clock-seg' + (mode === 'hour' ? ' on' : '') + '" id="sdp-clock-hh-' + pid + '" onclick="clockSetMode(\'' + pid + '\',\'hour\')" title="시">' + pad2(hh) + '</button>'
+    +     '<span class="sdp-clock-colon">:</span>'
+    +     '<button type="button" class="sdp-clock-seg' + (mode === 'minute' ? ' on' : '') + '" id="sdp-clock-mm-' + pid + '" onclick="clockSetMode(\'' + pid + '\',\'minute\')" title="분">' + pad2(mm) + '</button>'
+    +   '</span>'
+    +   '<button type="button" class="rp-sdue-ok" onclick="rpStepDateClose(' + stepId + ')">확인</button>'
+    + '</div>'
+    + '<div class="sdp-clock-face" id="sdp-clock-face-' + pid + '">' + buildClockFace(pid, mode, hh, mm) + '</div>'
+    + '</div>';
+}
+// 종일 ↔ 시간. 종일로 바꾸면 이미 있는 마감 시간을 바로 뗀다(날짜는 그대로). 시간으로 바꾸면 날짜를 고를 때 시계가 열린다.
+function rpStepDueMode(stepId, mode) {
+  var pid = 'rp-step-' + stepId, st = pickerState[pid];
+  var s = rpState.steps.find(function (x) { return x.id === stepId; });
+  if (!st || !s || st.timeMode === mode) return;
+  st.timeMode = mode;
+  st.toggleClear = (mode === 'allday');
+  if (mode === 'allday') {
+    st.timeStr = null;
+    if (s.dueDateTime && s.hasTime) {
+      s.dueDateTime = String(s.dueDateTime).slice(0, 10) + 'T09:00:00';
+      s.hasTime = false;
+      rpState.dirty = true;
+      rpPatchStepRow(s);
+    }
+  }
+  st.clockMode = 'hour';
+  rpSdueShow(stepId, 'cal');
+}
+function rpStepDateClose(stepId) {
+  var form = document.getElementById('rp-step-date-form-' + stepId);
+  if (form) form.style.display = 'none';
 }
 
 // To Do 달력이 행 아래로 펼쳐질 때 화면(패널·To Do 목록) 밖으로 잘리지 않게 스크롤해 보여 준다.
@@ -3023,22 +3087,30 @@ function rpClearStepDate(stepId) {
   rpRefreshSteps();
 }
 
-// 캘린더 드롭다운에서 날짜를 클릭하면 호출됨(onPickerChanged → 여기) — 날짜(YYYY-MM-DD)만 저장
+// 마감 달력에서 날짜 · 시 · 분을 누르면 호출됨(onPickerChanged → 여기). 'To Do 마감 달력' 절의 규칙.
 function rpSaveStepFromPicker(id) {
   var stepId = +id.replace('rp-step-', '');
   var s = rpState.steps.find(function(x){ return x.id === stepId; });
   if (!s) return;
-  var pv = getPickerValue(id);
-  // 날짜만 바꾼다. 마감 시간이 있으면 그 시간은 지킨다(시간 · 종일은 To Do 창에서 정한다, 2026-11-26)
-  //  (2026-11-27 To Do 창을 없애며 시간 · 종일은 줄의 ⏱ 세부로 옮겼다. 날짜가 없을 때 '시간' 을 골라 두었으면 09:00)
-  var keepTm = (s.hasTime && s.dueDateTime) ? String(s.dueDateTime).slice(11, 16) : (!s.dueDateTime && _rpDueAllDay[s.id] === false ? '09:00' : null);
-  if (pv.dateStr) { s.dueDateTime = pv.dateStr + 'T' + (keepTm || '09:00') + ':00'; s.hasTime = !!keepTm; }
-  else { s.dueDateTime = null; s.hasTime = false; }
-  rpState.dirty = true;
-  // 날짜를 고르면 드롭다운을 닫고 목록을 갱신(버튼 라벨 반영)
+  var st = pickerState[id] || {};
   var form = document.getElementById('rp-step-date-form-' + stepId);
-  if (form) form.style.display = 'none';
-  rpRefreshSteps();
+  rpState.dirty = true;
+  // 날짜를 지웠거나(종일에서 같은 날 다시 누르기) 종일: 날짜만 쓰고 닫는다
+  if (!st.dateStr || st.timeMode !== 'time') {
+    if (st.dateStr) { s.dueDateTime = st.dateStr + 'T09:00:00'; s.hasTime = false; }
+    else { s.dueDateTime = null; s.hasTime = false; }
+    if (form) form.style.display = 'none';
+    rpRefreshSteps();   // 버튼 라벨 반영
+    return;
+  }
+  // 시간: 날짜를 누른 순간 그 날 09:00(또는 원래 시간)으로 쓰고 시계를 연다. 시 · 분을 누르면 그 값으로 고친다.
+  if (!st.timeStr) st.timeStr = (s.hasTime && s.dueDateTime) ? String(s.dueDateTime).slice(11, 16) : '09:00';
+  s.dueDateTime = st.dateStr + 'T' + st.timeStr + ':00';
+  s.hasTime = true;
+  rpPatchStepRow(s);
+  var clk = document.getElementById('sdp-clockwrap-' + id);
+  if (clk && !clk.querySelector('.sdp-clock')) rpSdueShow(stepId, 'clock');   // 방금 날짜를 골랐다 → 시계로
+  // 시 · 분을 누른 경우는 clockPickHour · clockPickMinute 가 시계를 고친다(분을 누르면 창을 닫는다)
 }
 
 // 연계 TASK 드롭다운: 완료된 TASK는 목록에서 제외
@@ -3087,9 +3159,10 @@ function rpToggleStep(stepId) {
   if (!s) return;
   s.completed = !s.completed;
   s.text = applyDonePrefix(s.text, s.completed);
-  // 완료한 '그 순간'의 시각까지 저장(Work Diary 연계) — 취소 시 제거
-  if (s.completed) { s.completedAt = new Date().toISOString(); delete s.wdTimed; delete s.wdLogAt; }
-  else { delete s.completedAt; delete s.wdTimed; delete s.wdLogAt; }
+  // 완료한 '그 순간'의 시각까지 저장 — 취소 시 제거. 수행 시간 10분 한 줄도 같이 (stepDoneSlotAdd, 2026-12-04)
+  var now = new Date();
+  if (s.completed) { s.completedAt = now.toISOString(); delete s.wdTimed; delete s.wdLogAt; stepDoneSlotAdd(s, now); }
+  else { delete s.completedAt; delete s.wdTimed; delete s.wdLogAt; stepDoneSlotDrop(s); }
   rpState.dirty = true;
   rpRefreshSteps();
 }
