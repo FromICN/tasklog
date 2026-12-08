@@ -1483,8 +1483,11 @@ function renderWbsTask(task) {
 
 // ── 드래그 앤 드롭 (TASK / TO-DO 이동·복사) ──
 // 일반 드래그 = 이동, Ctrl(⌘)+드래그 = 복사
+//  · Task → Section · Project 줄 : 그 Section · Project 로 배정
+//  · Task → 다른 Task 줄         : 그 Task 의 To Do 가 된다 (2026-12-09, 아래 '🔽 Task → 다른 Task 의 To Do' 절)
+//  · To Do → Task 줄             : 그 Task 의 To Do 로
 
-var _wbsDrag = null; // { type:'task', taskId } | { type:'step', taskId, stepId }
+var _wbsDrag = null; // { type:'task', taskId, hasSteps, denyRow } | { type:'step', taskId, stepId }
 
 function wbsAssignTaskSection(task, sgId, dropYear, sgText, lk) {
   if (typeof loadLifeWheel === 'function') loadLifeWheel();
@@ -1582,6 +1585,229 @@ function wbsHandleStepDrop(taskId, stepId, destTaskId, isCopy) {
   renderWbsView();
 }
 
+// ============================================
+//  🔽 Task → 다른 Task 의 To Do (2026-12-09 사용자 요청)
+// --------------------------------------------
+//  WBS 에서 Task 를 다른 Task 줄에 끌어 놓으면 그 Task 의 To Do 가 된다.
+//  **옮기는 Task 에 To Do 가 하나도 없을 때만** 된다(완료한 To Do 도 하나로 센다) — To Do 아래에 To Do 를 둘 수 없다.
+//  Ctrl(⌘) 놓기 = 복사(원래 Task 는 그대로 두고 To Do 사본만 더한다). 끝난 뒤 알림의 '되돌리기'로 되돌린다.
+//
+//  Task → To Do 로 옮기는 칸 (wbsStepFromTask)
+//   · 이름 · 완료 · 완료일([YYMMDD] · completedAt) · Work Diary 위치(wd*) · 구글 일정 ID(gcalId · gcalIds)
+//   · 날짜는 달력에 놓이던 자리 그대로(calpage.js _calTaskPlace 와 같은 규칙):
+//       같은 날 시작~마감 시간 → 그 시간이 수행 시간 한 줄 + 마감 = 끝 시각 (일정 가져오기의 새 To Do 와 같다)
+//       같은 날 시작 시간만 · Due 없이 Start 만 → 마감 = Start
+//       그 밖 → 마감 = Due
+//  To Do 에 없는 칸(Memo · Status · Coworker · UpStream · 선행·후행 · Due 와 다른 날의 Start)은 남지 않는다 —
+//  하나라도 있으면 옮기기 전에 묻는다. Section · Project 는 To Do 가 새 Task 를 따르므로 묻지 않는다.
+//  선행·후행은 상대 Task 에서도 지운다(deleteTaskLinked 와 같다).
+//  만다라트 실적에 이 Task 를 연동한 줄은 새 To Do 연동(src:'step')으로 바꿔 실적이 이어진다.
+// ============================================
+var _wbsUndo = null;      // 마지막 옮기기를 되돌릴 정보 (알림이 떠 있는 동안만)
+var _wbsUndoTimer = null;
+
+function _wbsDay(dt) { return dt ? String(dt).slice(0, 10) : ''; }
+function _wbsMD(dt) { var d = _wbsDay(dt); return d ? (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) : ''; }
+function _wbsShort(s, n) { s = String(s || '').replace(/^\[\d{6}\] /, ''); n = n || 22; return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+// Task 한 개 → To Do 한 줄. { step, lost:[잃는 것 설명] }
+function wbsStepFromTask(t) {
+  var step = {
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    text: t.text || '',
+    completed: !!t.completed,
+    dueDateTime: null, hasTime: false
+  };
+  if (t.completed && t.completedAt) step.completedAt = t.completedAt;
+  ['wdTimed', 'wdLogAt', 'wdDurMin', 'gcalId'].forEach(function (k) { if (t[k] !== undefined && t[k] !== null) step[k] = t[k]; });
+  if (Array.isArray(t.gcalIds) && t.gcalIds.length) step.gcalIds = t.gcalIds.slice();
+
+  var lost = [];
+  var due = t.dueDateTime || null, start = t.startDate || null;
+  var sameDay = !!(due && start && _wbsDay(due) === _wbsDay(start));
+  if (sameDay && t.startHasTime && t.hasTime && start < due) {
+    step.slots = [{ id: newSlotId(), start: String(start).slice(0, 16) + ':00', end: String(due).slice(0, 16) + ':00' }];
+    step.dueDateTime = due; step.hasTime = true;
+  } else if ((sameDay && t.startHasTime && !t.hasTime) || (!due && start)) {
+    step.dueDateTime = start; step.hasTime = !!t.startHasTime;
+  } else if (due) {
+    step.dueDateTime = due; step.hasTime = !!t.hasTime;
+  }
+  if (due && start && !sameDay) lost.push('Start ' + _wbsMD(start) + ' (마감 ' + _wbsMD(due) + ' 만 남습니다)');
+
+  if (String(t.notes || '').trim()) lost.push('Memo');
+  if (!t.completed && t.status && t.status !== '대기' && t.status !== '완료') lost.push('Status ' + t.status);
+  var cw = (t.assignees || []).filter(Boolean);
+  if (cw.length) lost.push('Coworker ' + cw.join(', '));
+  var up = (t.upstreamDepts || []).filter(Boolean);
+  if (up.length) lost.push('UpStream ' + up.join(', '));
+  var nLink = (t.prevTaskIds || []).length + (t.nextTaskIds || []).length;
+  if (nLink) lost.push('선행·후행 연계 ' + nLink + '개');
+  return { step: step, lost: lost };
+}
+
+// 만다라트 실적의 Task 연동 줄(src:'task', taskId) → To Do 연동(src:'step'). 바꾼 줄 수
+//  (되돌리기는 새 stepId 로 줄을 다시 찾는다 — 그 id 는 이번에 새로 만든 것이라 겹치지 않는다)
+function wbsMdtRelinkTask(oldTaskId, newTaskId, stepId) {
+  var n = 0;
+  var list = (typeof mandalarts !== 'undefined' && Array.isArray(mandalarts)) ? mandalarts : [];
+  list.forEach(function (m) {
+    (m.subGoals || []).forEach(function (sg) {
+      (sg.actions || []).forEach(function (a) {
+        (a.resultEntries || []).forEach(function (e) {
+          if (!e || e.src !== 'task' || e.taskId !== oldTaskId) return;
+          e.src = 'step'; e.taskId = newTaskId; e.stepId = stepId; n++;
+        });
+      });
+    });
+  });
+  if (n && typeof saveMandalarts === 'function') saveMandalarts();
+  return n;
+}
+
+// Task 창이 그 Task 에 열려 있는가
+function _wbsPanelOn(id) {
+  var p = document.getElementById('right-panel');
+  return !!(p && p.classList.contains('open') && typeof rpState !== 'undefined' && rpState.taskId === id);
+}
+
+function wbsTaskToStep(srcId, destId, isCopy) {
+  if (typeof tasks === 'undefined' || srcId === destId) return;
+  var src = tasks.find(function (t) { return t.id === srcId; });
+  var dest = tasks.find(function (t) { return t.id === destId; });
+  if (!src || !dest) return;
+  if (Array.isArray(src.steps) && src.steps.length) {
+    showNbToast('To Do 가 있는 Task 는 다른 Task 아래로 넣을 수 없습니다');
+    return;
+  }
+  var conv = wbsStepFromTask(src), step = conv.step;
+  var sName = _wbsShort(src.text), dName = _wbsShort(dest.text);
+
+  // 옮기는 Task 가 Task 창에 열려 있으면 닫는다 — 그 Task 가 없어지므로 저장할 곳이 없다.
+  //  저장 안 한 변경이 있으면 잃는 칸 목록에 같이 적어 한 번만 묻는다.
+  var srcPanel = !isCopy && _wbsPanelOn(src.id);
+  var lost = conv.lost.slice();
+  if (srcPanel && rpState.dirty) lost.push('열려 있는 Task 창에서 저장하지 않은 변경');
+  if (!isCopy && lost.length) {
+    var msg = '「' + sName + '」을(를) 「' + dName + '」의 To Do 로 옮깁니다.\n\n'
+      + '옮기면 아래 내용은 남지 않습니다 (To Do 에는 없는 칸).\n'
+      + lost.map(function (x) { return '· ' + x; }).join('\n')
+      + '\n\n옮길까요? (옮긴 뒤 알림의 \'되돌리기\'로 되돌릴 수 있습니다)';
+    if (!confirm(msg)) return;
+  }
+  if (srcPanel) { rpState.dirty = false; closeRightPanel(); }
+
+  var undo = { copy: !!isCopy, destId: dest.id, stepId: step.id, src: null, srcIdx: -1, links: [], mdt: 0 };
+  if (!Array.isArray(dest.steps)) dest.steps = [];
+  dest.steps.push(step);
+
+  if (!isCopy) {
+    undo.src = JSON.parse(JSON.stringify(src));
+    undo.srcIdx = tasks.indexOf(src);
+    // 선행·후행: 상대 Task 쪽에서도 지운다
+    tasks.forEach(function (o) {
+      ['prevTaskIds', 'nextTaskIds'].forEach(function (k) {
+        if (Array.isArray(o[k]) && o[k].indexOf(src.id) !== -1) {
+          undo.links.push({ id: o.id, k: k });
+          o[k] = o[k].filter(function (x) { return x !== src.id; });
+        }
+      });
+    });
+    undo.mdt = wbsMdtRelinkTask(src.id, dest.id, step.id);
+    deleteTask(src.id);   // 저장까지 한다
+  } else {
+    saveTasks();
+  }
+
+  // 새 Task 쪽 Task 창이 열려 있으면 그 목록에도 붙인다(저장할 때는 id 로 합쳐진다)
+  if (_wbsPanelOn(dest.id) && Array.isArray(rpState.steps)) {
+    rpState.steps.push(JSON.parse(JSON.stringify(step)));
+    if (typeof rpRefreshSteps === 'function') rpRefreshSteps();
+  }
+
+  _wbsOpen['wbs-t-' + dest.id] = true;
+  renderWbsView();
+  wbsFlashStep(dest.id, step.id);
+
+  _wbsUndo = undo;
+  var tail = undo.mdt ? ' · 만다라트 실적 ' + undo.mdt + '줄도 따라감' : '';
+  wbsUndoToast((isCopy ? '복사 · ' : '') + '「' + sName + '」 → 「' + dName + '」의 To Do' + tail);
+}
+
+function wbsFlashStep(taskId, stepId) {
+  var row = document.querySelector('[data-wbs-drag-step="' + taskId + ':' + stepId + '"]');
+  if (!row) return;
+  try { row.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+  row.classList.add('wbs-row-new');
+  setTimeout(function () { row.classList.remove('wbs-row-new'); }, 1600);
+}
+
+// 되돌리기 단추가 달린 알림 (모양은 notes.js 의 .nb-toast)
+function wbsUndoToast(msg) {
+  var old = document.getElementById('nb-toast');
+  if (old) old.remove();
+  clearTimeout(_wbsUndoTimer);
+  var t = document.createElement('div');
+  t.id = 'nb-toast';
+  t.className = 'nb-toast wbs-undo-toast';
+  t.innerHTML = '<span class="wbs-undo-msg"></span><button type="button" class="wbs-undo-btn">되돌리기</button>';
+  t.querySelector('.wbs-undo-msg').textContent = msg;
+  t.querySelector('.wbs-undo-btn').onclick = function () { wbsUndoTaskToStep(); };
+  document.body.appendChild(t);
+  setTimeout(function () { t.classList.add('show'); }, 20);
+  _wbsUndoTimer = setTimeout(function () {
+    _wbsUndo = null;
+    t.classList.remove('show');
+    setTimeout(function () { t.remove(); }, 300);
+  }, 10000);
+}
+
+function wbsUndoTaskToStep() {
+  var u = _wbsUndo;
+  _wbsUndo = null;
+  clearTimeout(_wbsUndoTimer);
+  var toast = document.getElementById('nb-toast');
+  if (toast) toast.remove();
+  if (!u || typeof tasks === 'undefined') return;
+
+  var dest = tasks.find(function (t) { return t.id === u.destId; });
+  if (dest && Array.isArray(dest.steps)) dest.steps = dest.steps.filter(function (s) { return s.id !== u.stepId; });
+  if (_wbsPanelOn(u.destId) && Array.isArray(rpState.steps)) {
+    rpState.steps = rpState.steps.filter(function (s) { return s.id !== u.stepId; });
+    if (typeof rpRefreshSteps === 'function') rpRefreshSteps();
+  }
+  if (!u.copy && u.src) {
+    if (!tasks.some(function (t) { return t.id === u.src.id; })) {
+      tasks.splice(Math.max(0, Math.min(u.srcIdx, tasks.length)), 0, u.src);
+    }
+    u.links.forEach(function (l) {
+      var o = tasks.find(function (t) { return t.id === l.id; });
+      if (!o) return;
+      if (!Array.isArray(o[l.k])) o[l.k] = [];
+      if (o[l.k].indexOf(u.src.id) === -1) o[l.k].push(u.src.id);
+    });
+    // 만다라트는 그사이 다시 읽혔을 수 있다 — 잡아 둔 객체 대신 새 To Do 를 가리키는 줄을 지금 배열에서 찾는다
+    if (u.mdt) {
+      var back = 0;
+      ((typeof mandalarts !== 'undefined' && Array.isArray(mandalarts)) ? mandalarts : []).forEach(function (m) {
+        (m.subGoals || []).forEach(function (sg) {
+          (sg.actions || []).forEach(function (a) {
+            (a.resultEntries || []).forEach(function (e) {
+              if (!e || e.src !== 'step' || e.taskId !== u.destId || e.stepId !== u.stepId) return;
+              e.src = 'task'; e.taskId = u.src.id; delete e.stepId; back++;
+            });
+          });
+        });
+      });
+      if (back && typeof saveMandalarts === 'function') saveMandalarts();
+    }
+  }
+  saveTasks();
+  if (typeof updateCategoryCounts === 'function') updateCategoryCounts();
+  if (currentMenu === 'wbs') renderWbsView();
+  showNbToast('되돌렸습니다');
+}
+
 document.addEventListener('dragstart', function(e) {
   var stepHandle = e.target.closest('[data-wbs-drag-step]');
   var taskHandle = e.target.closest('[data-wbs-drag-task]');
@@ -1593,7 +1819,9 @@ document.addEventListener('dragstart', function(e) {
     return;
   }
   if (taskHandle) {
-    _wbsDrag = { type: 'task', taskId: parseInt(taskHandle.dataset.wbsDragTask) };
+    var _dtId = parseInt(taskHandle.dataset.wbsDragTask);
+    var _dt = (typeof tasks !== 'undefined') ? tasks.find(function (t) { return t.id === _dtId; }) : null;
+    _wbsDrag = { type: 'task', taskId: _dtId, hasSteps: !!(_dt && Array.isArray(_dt.steps) && _dt.steps.length), denyRow: null };
     if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'copyMove'; e.dataTransfer.setData('text/plain', 'wbs-task'); }
     taskHandle.classList.add('wbs-dragging');
     return;
@@ -1602,25 +1830,57 @@ document.addEventListener('dragstart', function(e) {
 
 document.addEventListener('dragover', function(e) {
   if (!_wbsDrag) return;
+  var copy = !!(e.ctrlKey || e.metaKey);
+  if (_wbsDrag.type === 'task') {
+    // 다른 Task 줄 위 = 그 Task 의 To Do 로 (To Do 가 있는 Task 는 못 놓는다 — 줄을 빨갛게, 놓으면 dragend 가 알린다)
+    var taskRow = e.target.closest('[data-wbs-drop-task]');
+    if (taskRow && e.target.closest('.wbs-task-row') === taskRow) {
+      var did = parseInt(taskRow.dataset.wbsDropTask);
+      if (did === _wbsDrag.taskId) { _wbsDrag.denyRow = null; return; }
+      if (_wbsDrag.hasSteps) {
+        taskRow.classList.add('wbs-drop-deny');
+        _wbsDrag.denyRow = taskRow;
+        return;
+      }
+      _wbsDrag.denyRow = null;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = copy ? 'copy' : 'move';
+      taskRow.classList.add('wbs-drop-target', 'wbs-drop-sub');
+      taskRow.setAttribute('data-wbs-sub-label', copy ? '↳ To Do 로 복사' : '↳ To Do 로 넣기');
+      return;
+    }
+    _wbsDrag.denyRow = null;
+  }
   var dropEl = (_wbsDrag.type === 'task')
     ? e.target.closest('[data-wbs-drop-lk]')
     : e.target.closest('[data-wbs-drop-task]');
   if (dropEl) {
     e.preventDefault();
-    if (e.dataTransfer) e.dataTransfer.dropEffect = (e.ctrlKey || e.metaKey) ? 'copy' : 'move';
+    if (e.dataTransfer) e.dataTransfer.dropEffect = copy ? 'copy' : 'move';
     dropEl.classList.add('wbs-drop-target');
   }
 });
 
 document.addEventListener('dragleave', function(e) {
   var el = e.target.closest('[data-wbs-drop-lk], [data-wbs-drop-task]');
-  if (el) el.classList.remove('wbs-drop-target');
+  if (el && !(e.relatedTarget && el.contains(e.relatedTarget))) {
+    el.classList.remove('wbs-drop-target', 'wbs-drop-sub', 'wbs-drop-deny');
+  }
 });
 
 document.addEventListener('drop', function(e) {
   if (!_wbsDrag) return;
   var isCopy = !!(e.ctrlKey || e.metaKey);
   if (_wbsDrag.type === 'task') {
+    var subRow = e.target.closest('[data-wbs-drop-task]');
+    if (subRow && e.target.closest('.wbs-task-row') === subRow) {
+      e.preventDefault();
+      subRow.classList.remove('wbs-drop-target', 'wbs-drop-sub', 'wbs-drop-deny');
+      var drag = _wbsDrag;
+      _wbsDrag = null;   // 확인 창이 떠 있는 동안 dragend 가 먼저 와도 겹치지 않게
+      wbsTaskToStep(drag.taskId, parseInt(subRow.dataset.wbsDropTask), isCopy);
+      return;
+    }
     var dropEl = e.target.closest('[data-wbs-drop-lk]');
     if (dropEl) {
       e.preventDefault();
@@ -1639,7 +1899,12 @@ document.addEventListener('drop', function(e) {
 });
 
 document.addEventListener('dragend', function() {
-  document.querySelectorAll('.wbs-drop-target').forEach(function(el){ el.classList.remove('wbs-drop-target'); });
+  // To Do 가 있는 Task 를 다른 Task 줄에 놓으려 했으면 왜 안 되는지 알린다
+  //  (지나가기만 한 줄은 다음 dragover 가 denyRow 를 비우므로 알리지 않는다)
+  if (_wbsDrag && _wbsDrag.type === 'task' && _wbsDrag.denyRow && typeof showNbToast === 'function') {
+    showNbToast('To Do 가 있는 Task 는 다른 Task 아래로 넣을 수 없습니다');
+  }
+  document.querySelectorAll('.wbs-drop-target, .wbs-drop-sub, .wbs-drop-deny').forEach(function(el){ el.classList.remove('wbs-drop-target', 'wbs-drop-sub', 'wbs-drop-deny'); });
   document.querySelectorAll('.wbs-dragging').forEach(function(el){ el.classList.remove('wbs-dragging'); });
   _wbsDrag = null;
 });

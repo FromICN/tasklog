@@ -2600,3 +2600,33 @@ body.tlc-drag-copy.tlc-drag-step .fc-timegrid-event.fc-event-mirror::after { con
   content: ''; display: inline-block; width: 5px; height: 5px; margin-left: 4px; vertical-align: middle;
   border-radius: 50%; background: var(--brand-primary);
 }
+
+/* ── WBS: Task 를 다른 Task 줄에 놓기 = 그 Task 의 To Do (2026-12-09, wbs.js '🔽 Task → 다른 Task 의 To Do') ──
+   놓을 수 있는 줄 = 파란 점선 + 줄 아래 '↳ To Do 로 넣기'(Ctrl 이면 '복사'), To Do 가 있는 Task 를 끌 때 = 빨간 점선 */
+.wbs-row.wbs-task-row.wbs-drop-sub,
+.wbs-row.wbs-task-row.wbs-drop-deny { position: relative; }
+.wbs-row.wbs-task-row.wbs-drop-sub::after,
+.wbs-row.wbs-task-row.wbs-drop-deny::after {
+  content: attr(data-wbs-sub-label);
+  position: absolute; left: 46px; bottom: -10px; z-index: 3;
+  padding: 2px 9px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+  background: var(--brand-primary); color: #fff; font: 700 11px/1.4 var(--tl-sans);
+  box-shadow: 0 2px 6px rgba(0,0,0,.18);
+}
+.wbs-row.wbs-task-row.wbs-drop-deny {
+  outline: 2px dashed var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent);
+}
+.wbs-row.wbs-task-row.wbs-drop-deny::after { content: '✕ To Do 가 있는 Task 는 넣을 수 없음'; background: var(--danger); }
+/* 방금 들어간 To Do 줄 */
+.wbs-row.wbs-row-new { animation: rp-step-new 1.6s ease-out; }
+/* 되돌리기 단추가 달린 알림 (.nb-toast 는 누를 수 없게 되어 있다) */
+.nb-toast.wbs-undo-toast {
+  pointer-events: auto; display: flex; align-items: center; gap: 12px;
+  max-width: calc(100vw - 32px); padding-right: 8px;
+}
+.wbs-undo-msg { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbs-undo-btn {
+  flex-shrink: 0; height: 28px; padding: 0 12px; border: 0; border-radius: 999px; cursor: pointer;
+  background: rgba(255,255,255,.14); color: #9CC0FF; font: 700 13px var(--tl-sans);
+}
+.wbs-undo-btn:hover { background: rgba(255,255,255,.24); }
