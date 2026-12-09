@@ -624,8 +624,9 @@ function mdtSortedEntries(a) {
 }
 
 // 실적 실적치
-//  · 누적(cum)  = 일자가 입력된 기록의 '개수'
-//  · 목표(goal) = 기록의 value 가 목표값을 만족한(이상/미만) '건수'
+//  · 누적(n)   cum  = 일자가 입력된 기록의 '개수'
+//  · 누적(sum) sum  = 일자가 입력된 기록의 값(value) '합' (2026-12-09)
+//  · 목표      goal = 기록의 value 가 목표값을 만족한(이상/미만) '건수'
 // (구버전 누적값은 기록이 하나도 없을 때만 보조로 쓴다)
 function mdtResultActual(a) {
   var e = Array.isArray(a.resultEntries) ? a.resultEntries : [];
@@ -633,6 +634,10 @@ function mdtResultActual(a) {
   if (!rows.length && (+a.cumActual || 0) > 0) return +a.cumActual;   // 구버전 누적 보존
   if (mdtResultIsGoal(a)) {
     return rows.filter(function(x){ return mdtValueMeets(a, x.value); }).length;
+  }
+  if (mdtResultIsSum(a)) {
+    // 일자가 없는 줄(아직 안 끝난 연동 줄 포함)은 더하지 않는다 — 누적(n) 이 세지 않는 줄과 같다
+    return rows.reduce(function(s, x){ var v = +x.value; return s + (isFinite(v) ? v : 0); }, 0);
   }
   return rows.length;
 }
@@ -703,11 +708,12 @@ function mdtActPerf(a, year) {
       + ' · ' + g.met + '건';
     return { pct: pctG, label: labelG, achieved: g.met >= 1 };
   }
+  // 누적(n) · 누적(sum): 실적(개수 · 값의 합) ≥ 목표값 → 달성
   var actual = mdtResultActual(a);
   var target = mdtResultReq(a);
   var unit   = a.annualUnit ? (' ' + a.annualUnit) : '';
-  var pct = target > 0 ? Math.min(100, Math.round(actual / target * 100)) : 0;
-  var label = actual + ' / ' + target + unit + (target > 0 ? ' (' + pct + '%)' : '');
+  var pct = target > 0 ? Math.max(0, Math.min(100, Math.round(actual / target * 100))) : 0;
+  var label = mdtNumTrim(actual) + ' / ' + mdtNumTrim(target) + unit + (target > 0 ? ' (' + pct + '%)' : '');
   return { pct: pct, label: label, achieved: target > 0 && actual >= target };
 }
 
@@ -1249,7 +1255,9 @@ function buildSgDetailHtml(m, sg) {
 //  ⚠️ habit.js · home.js 가 trackingType==='habit' 으로 습관을 고르므로
 //     이 축은 건드리지 않는다.
 //
-//   실적(누적) resultMode='cum'  : 일자 기록의 '개수'    ≥ annualTarget → 달성
+//   실적(누적(n))   resultMode='cum'  : 일자 기록의 '개수'      ≥ annualTarget → 달성
+//   실적(누적(sum)) resultMode='sum'  : 일자 기록의 값(value) 합 ≥ annualTarget → 달성 (2026-12-09)
+//                                      ⚠️ 옛 앱 · 옛 APK 는 'sum' 을 모르므로 누적(n) 으로 센다(지우지는 않는다)
 //   실적(목표) resultMode='goal' : 기록마다 value 를 annualTarget 과 견줘
 //                                 (resultCompare: gte 이상 / lt 미만)
 //                                 조건을 만족한 기록이 1건 이상 → 달성
@@ -1258,8 +1266,9 @@ function buildSgDetailHtml(m, sg) {
 //                        달성 주 수 ≥ 52 × successThreshold% → 최종 달성
 // ============================================================
 var MDT_TYPES = [
-  { val:'result-cum',  group:'실적형', label:'누적', tracking:'task',  mode:'cum'  },
-  { val:'result-goal', group:'실적형', label:'목표', tracking:'task',  mode:'goal' },
+  { val:'result-cum',  group:'실적형', label:'누적(n)',   tracking:'task',  mode:'cum'  },
+  { val:'result-sum',  group:'실적형', label:'누적(sum)', tracking:'task',  mode:'sum'  },
+  { val:'result-goal', group:'실적형', label:'목표',      tracking:'task',  mode:'goal' },
   { val:'habit',       group:'',       label:'습관형', tracking:'habit', mode:''   }
 ];
 function mdtTypeDef(val) {
@@ -1269,10 +1278,14 @@ function mdtTypeDef(val) {
 // action → 유형 값. 구버전 값(count/value, 습관 일간/주간)도 모두 여기로 모인다.
 function mdtActTypeVal(a) {
   if (a.trackingType === 'habit') return 'habit';
+  if (a.resultMode === 'sum') return 'result-sum';
   return (a.resultMode === 'goal' || a.resultMode === 'value') ? 'result-goal' : 'result-cum';
 }
 function mdtIsHabit(a)       { return a.trackingType === 'habit'; }
 function mdtResultIsGoal(a)  { return a.trackingType !== 'habit' && mdtActTypeVal(a) === 'result-goal'; }
+function mdtResultIsSum(a)   { return a.trackingType !== 'habit' && mdtActTypeVal(a) === 'result-sum'; }
+// 실적 입력 표의 갈래 — 'cum'(일자·내용) · 'sum'(+ 값) · 'goal'(+ 값 · 판정)
+function mdtResultMode(a)    { return mdtResultIsGoal(a) ? 'goal' : (mdtResultIsSum(a) ? 'sum' : 'cum'); }
 // 목표 유형의 비교 방향 — 'gte'(이상) 기본, 'lt'(미만)
 function mdtCompareOf(a) { return (a.resultCompare === 'lt') ? 'lt' : 'gte'; }
 function mdtCompareLabel(a) { return mdtCompareOf(a) === 'lt' ? '미만' : '이상'; }
@@ -1281,7 +1294,7 @@ function mdtValueMeets(a, v) {
   var t = +a.annualTarget || 0;
   return (mdtCompareOf(a) === 'lt') ? (+v || 0) < t : (+v || 0) >= t;
 }
-// 유형 이름표 ('실적 · 누적' / '습관형')
+// 유형 이름표 ('실적 · 누적(n)' / '실적 · 누적(sum)' / '실적 · 목표' / '습관형')
 function mdtTypeLabel(a) {
   var t = mdtTypeDef(mdtActTypeVal(a));
   return t.group ? (t.group.replace('형', '') + ' · ' + t.label) : t.label;
@@ -1474,7 +1487,8 @@ function mdtPerfModalHead(m, sg, a) {
 function mdtBuildResultModalBody(m, sg, a) {
   var yr = m.year, sgId = sg.id;
   if (!Array.isArray(a.resultEntries)) a.resultEntries = [];
-  var isGoal = mdtResultIsGoal(a);   // 목표 갈래면 값 칸 + 판정 칸이 붙는다
+  var mode = mdtResultMode(a);       // 누적(sum) 이면 값 칸, 목표면 값 칸 + 판정 칸이 붙는다
+  var isGoal = (mode === 'goal');
   var save = 'saveMandalarts();mdtRenderPerfModalBody(' + yr + ',' + sgId + ',' + a.id + ');';
   var setF = function(field, cast) {
     return ' onchange="saveActF(' + yr + ',' + sgId + ',' + a.id + ',\'' + field + '\','
@@ -1496,12 +1510,13 @@ function mdtBuildResultModalBody(m, sg, a) {
       + '<span class="mdt-perf-hint">· 1회 이상 달성하면 성공 · 진행률은 최근접 값 기준</span>'
       + '</div>';
   } else {
-    // 누적: [목표값][단위] — 기록 개수가 목표값에 닿으면 성공
+    // 누적(n): [목표값][단위] — 기록 개수가 목표값에 닿으면 성공
+    // 누적(sum): 같은 칸 — 회차별 값의 합이 목표값에 닿으면 성공 (2026-12-09)
     head = '<div class="mdt-perf-goalrow">'
       + '<label>목표값</label>'
       + '<input type="text" inputmode="numeric" class="mdt-num-inp" value="' + (+a.annualTarget || 0) + '"' + setF('annualTarget', 'num') + '>'
       + '<input type="text" class="mdt-unit-inp" value="' + escMdt(a.annualUnit || '') + '" placeholder="단위"' + setF('annualUnit') + '>'
-      + '<span class="mdt-perf-hint">· 기록 수가 목표값에 닿으면 달성</span>'
+      + '<span class="mdt-perf-hint">' + (mode === 'sum' ? '· 회차별 값의 합이 목표값에 닿으면 달성' : '· 기록 수가 목표값에 닿으면 달성') + '</span>'
       + '</div>';
   }
   // 표: 기존 기록(일자 오름차순) + 항상 빈 행 1개(입력 시 자동 추가)
@@ -1511,19 +1526,22 @@ function mdtBuildResultModalBody(m, sg, a) {
   if (_mdtPick && _mdtPick.idx >= a.resultEntries.length) _mdtPick = null;
   var rows = '';
   mdtSortedEntries(a).forEach(function(r, i) {
-    rows += mdtResultRowHtml(yr, sgId, a, r.idx, i + 1, r.e, false, isGoal);
+    rows += mdtResultRowHtml(yr, sgId, a, r.idx, i + 1, r.e, false, mode);
     if (_mdtPick && _mdtPick.idx === r.idx) rows += mdtPickPanelHtml();
   });
-  rows += mdtResultRowHtml(yr, sgId, a, a.resultEntries.length, 0, null, true, isGoal);   // 새 입력용 빈 행
-  var table = '<div class="mdt-perf-tbl' + (isGoal ? ' has-goal' : '') + '">'
+  rows += mdtResultRowHtml(yr, sgId, a, a.resultEntries.length, 0, null, true, mode);   // 새 입력용 빈 행
+  var table = '<div class="mdt-perf-tbl' + (isGoal ? ' has-goal' : (mode === 'sum' ? ' has-val' : '')) + '">'
     + '<div class="mdt-perf-tbl-hd"><span class="c-idx">#</span><span class="c-src">연동</span>'
     +   '<span class="c-date">일자</span><span class="c-text">내용</span>'
-    +   (isGoal ? '<span class="c-val">값</span><span class="c-ok">판정</span>' : '') + '<span class="c-del"></span></div>'
+    +   (isGoal ? '<span class="c-val">값</span><span class="c-ok">판정</span>' : (mode === 'sum' ? '<span class="c-val">값</span>' : ''))
+    +   '<span class="c-del"></span></div>'
     + rows
     + '</div>'
     + '<div class="mdt-perf-tbl-hint">'
     +   (isGoal
         ? '※ 값이 <b>' + mdtNumTrim(a.annualTarget) + escMdt(a.annualUnit ? ' ' + a.annualUnit : '') + ' ' + mdtCompareLabel(a) + '</b>인 기록이 1건이라도 있으면 달성입니다. 진행률(%)은 목표에 가장 근접한 값으로 표시됩니다.<br>'
+        : mode === 'sum'
+        ? '※ 일자가 있는 줄의 <b>값</b>이 모두 더해져 실적이 됩니다. 일자가 없는 줄(아직 끝나지 않은 연동 줄 포함)은 더하지 않습니다.<br>'
         : '※ 일자를 입력하면 자동으로 실적 1건으로 집계됩니다.<br>')
     +   '※ 연동 칸의 <b>✎</b> 를 누르면 <b>🔗</b> 로 바뀌고 검색 창이 열립니다. <b>완료된 Task · To Do</b> 를 제목 · 상위 Task · 날짜로 찾아 고르면, 그 줄은 고른 항목의 <b>완료일·제목</b>을 그대로 따라갑니다.'
     + '</div>';
@@ -1930,7 +1948,9 @@ function mdtSetRowsLink(year, sgId, actId, idx, items) {
 }
 
 //  idx = resultEntries 의 원래 자리(수정·삭제용) · no = 화면에 찍는 번호
-function mdtResultRowHtml(yr, sgId, a, idx, no, e, isNew, isGoal) {
+//  mode = 'cum'(일자·내용) · 'sum'(+ 값) · 'goal'(+ 값 · 판정) — mdtResultMode
+function mdtResultRowHtml(yr, sgId, a, idx, no, e, isNew, mode) {
+  var isGoal = (mode === 'goal'), showVal = (mode === 'goal' || mode === 'sum');
   var arg = yr + ',' + sgId + ',' + a.id + ',' + idx;
   var chg = 'mdtResultRowChange(' + arg + ',';
   var v = mdtEntryView(e);
@@ -1974,10 +1994,12 @@ function mdtResultRowHtml(yr, sgId, a, idx, no, e, isNew, isGoal) {
     + srcBtn
     + dateCell
     + textCell
-    + (isGoal
-        ? '<input type="text" inputmode="numeric" class="c-val mdt-perf-val" value="' + (has ? (+value || 0) : '')
+    + (showVal
+        ? '<input type="text" inputmode="decimal" class="c-val mdt-perf-val" value="' + (has ? (+value || 0) : '')
           + '" placeholder="0" onchange="' + chg + '\'value\',this.value)">'
-          + '<span class="c-ok mdt-perf-ok">' + (has ? (meets ? '달성' : '미달') : '') + '</span>'
+        : '')
+    + (isGoal
+        ? '<span class="c-ok mdt-perf-ok">' + (has ? (meets ? '달성' : '미달') : '') + '</span>'
         : '')
     + (isNew ? '<span class="c-del"></span>'
              : '<button class="c-del mdt-perf-del" title="삭제" onclick="mdtDelResultRow(' + arg + ')">✕</button>')

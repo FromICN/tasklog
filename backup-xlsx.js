@@ -692,16 +692,25 @@ function mdtXlsxById(a, b) { return (+a.id || 0) - (+b.id || 0); }
 // 유형 이름표 — 앱의 mdtTypeLabel 과 같은 글자
 function mdtXlsxTypeLabel(a) {
   if (a.trackingType === 'habit') return '습관형';
-  return (a.resultMode === 'goal' || a.resultMode === 'value') ? '실적 · 목표' : '실적 · 누적';
+  if (a.resultMode === 'sum') return '실적 · 누적(sum)';
+  return (a.resultMode === 'goal' || a.resultMode === 'value') ? '실적 · 목표' : '실적 · 누적(n)';
 }
 // 엑셀 글자 → 유형. '' = 그대로 둠, null = 알 수 없는 글자
+//  '누적(sum)' 도 '누적' 을 품고 있으므로 sum 을 먼저 본다. 예전 파일의 '실적 · 누적' 은 누적(n).
 function mdtXlsxParseType(v) {
-  var s = String(v == null ? '' : v).replace(/\s/g, '');
+  var s = String(v == null ? '' : v).replace(/\s/g, '').toLowerCase();
   if (!s) return '';
   if (s.indexOf('습관') >= 0) return 'habit';
   if (s.indexOf('목표') >= 0) return 'result-goal';
+  if (s.indexOf('sum') >= 0 || s.indexOf('합') >= 0) return 'result-sum';
   if (s.indexOf('누적') >= 0 || s === '실적' || s === '실적형') return 'result-cum';
   return null;
+}
+// 앱 칸 → 유형 값 (mandalart.js mdtActTypeVal 과 같다)
+function mdtXlsxTypeVal(a) {
+  if (a.trackingType === 'habit') return 'habit';
+  if (a.resultMode === 'sum') return 'result-sum';
+  return (a.resultMode === 'goal' || a.resultMode === 'value') ? 'result-goal' : 'result-cum';
 }
 
 // 새 칸 — mandalart.js ensureMdtData 의 칸과 같은 모양이어야 한다
@@ -778,7 +787,7 @@ function downloadMandalartExcel() {
     [''],
     ['열 설명'],
     ['이모지 · 색', '비우면 지금 값을 그대로 둡니다. 색은 #RRGGBB (예: #E64A19).'],
-    ['유형', '실적 · 누적 / 실적 · 목표 / 습관형. 비우면 지금 유형을 그대로 둡니다(새 칸은 실적 · 누적).'],
+    ['유형', '실적 · 누적(n) / 실적 · 누적(sum) / 실적 · 목표 / 습관형. 비우면 지금 유형을 그대로 둡니다(새 칸은 실적 · 누적(n)). 예전 파일의 실적 · 누적 은 누적(n) 입니다.'],
     ['완료', '완료했으면 O, 아니면 비워 둡니다.'],
     ['메모', 'Project 메모. 비우면 메모를 지웁니다.'],
     ['연결 1~4', '가운데 칸 둘레의 네 줄. 비우면 지웁니다.'],
@@ -875,7 +884,7 @@ function workbookToMandalartPlan(wb) {
     }
     if (!pname && !pno) continue;                                         // Project 없는 Section 줄
     var typ = has.type ? mdtXlsxParseType(mdtXlsxCell(row, C, '유형')) : '';
-    if (typ === null) { errs.push(line + '행: 유형은 실적 · 누적 / 실적 · 목표 / 습관형 중 하나입니다 (' + mdtXlsxCell(row, C, '유형') + ')'); continue; }
+    if (typ === null) { errs.push(line + '행: 유형은 실적 · 누적(n) / 실적 · 누적(sum) / 실적 · 목표 / 습관형 중 하나입니다 (' + mdtXlsxCell(row, C, '유형') + ')'); continue; }
     var P = { name: pname, type: typ, line: line,
               done: has.done ? xlsxTruthy(mdtXlsxCell(row, C, '완료')) : undefined,
               memo: has.memo ? String(row[C['메모']] == null ? '' : row[C['메모']]).trim() : undefined };
@@ -977,10 +986,10 @@ function mdtXlsxApply(plan) {
         // 값이 같으면 쓰지 않는다 — 안 바뀐 칸까지 '내가 고친 칸'으로 서버에 올라가지 않게
         if ((a.text || '') !== newT) a.text = newT;
         if (!P) continue;
-        var tv = (a.trackingType === 'habit') ? 'habit' : ((a.resultMode === 'goal' || a.resultMode === 'value') ? 'result-goal' : 'result-cum');
+        var tv = mdtXlsxTypeVal(a);
         if (P.type && P.type !== tv) {
           if (P.type === 'habit') a.trackingType = 'habit';
-          else { a.trackingType = 'task'; a.achieveType = 'result'; a.resultMode = (P.type === 'result-goal') ? 'goal' : 'cum'; }
+          else { a.trackingType = 'task'; a.achieveType = 'result'; a.resultMode = (P.type === 'result-goal') ? 'goal' : (P.type === 'result-sum') ? 'sum' : 'cum'; }
         }
         if (P.done !== undefined && !!a.completed !== P.done) a.completed = P.done;
         if (P.memo !== undefined && (a.memo || '') !== P.memo) a.memo = P.memo;

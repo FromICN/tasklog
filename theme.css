@@ -2630,3 +2630,12 @@ body.tlc-drag-copy.tlc-drag-step .fc-timegrid-event.fc-event-mirror::after { con
   background: rgba(255,255,255,.14); color: #9CC0FF; font: 700 13px var(--tl-sans);
 }
 .wbs-undo-btn:hover { background: rgba(255,255,255,.24); }
+/* ── 만다라트 실적 · 누적(sum) (2026-12-09): 값 칸이 붙은 표(.has-val — 판정 칸은 없다) — 좁은 화면 ──
+   넓은 화면은 style.css 의 .has-val 6열을 그대로 쓴다 */
+@media (max-width: 768px) {
+  .mdt-perf-tbl.has-val .mdt-perf-tbl-hd,
+  .mdt-perf-tbl.has-val .mdt-perf-tr {
+    grid-template-columns: 20px 24px 94px minmax(0, 1fr) 50px 24px;
+    gap: var(--space-1);
+  }
+}
