@@ -7,7 +7,7 @@
 //  위젯은 Home 과 같은 목록에서 고른다(2026-11-30 — 아래 RECAP_WIDGETS). 기본으로 켜진 네 개:
 //    · Mandalart     — Home 의 Mandalart 위젯 그대로 (renderHomeMandalartWidget)
 //    · Calendar (연) — 예전 Calendar '연' 보기를 위젯으로 옮겼다. 날짜를 누르면 Calendar 주 보기, 달 이름을 누르면 월 보기
-//    · Weekly Tracker — 예전 Work Diary 의 52주 칸. 주를 누르면 그 주의 Weekly Review(별점) · Retrospective 를 쓰는 창이 뜬다
+//    · Weekly Tracker — 1~53주 번호 단추. 주를 누르면 그 주의 주간업무(금주 실적 · 차주 계획 · 별점 · Retrospective)를 쓰는 창이 뜬다
 //      (사용자 결정 2026-11-27). 저장하는 곳은 예전 그대로 my-tasklog-journal 의 그 주 문서다(손댄 칸만 쓴다).
 //    · Habit Tracker (연) — 습관마다 올해 1~12월을 주 단위 색 칸(히트맵)과 달성률로 (2026-12-11, 사용자 결정)
 //  ⚠️ 위젯을 늘리면 home.js HW_WIDGET_CATALOG 에 더하고(home · recap 기본값 둘 다), 격자를 바꾸면 lkey 를 올릴 것.
@@ -98,6 +98,7 @@ function renderRecapView() {
 // 격자 엔진이 크기를 바꿀 때마다 부른다 (home.js hwSyncResponsive). 연간 달력은 Home 에도 놓일 수 있다 — 판을 가리지 않는다
 function recapSyncResponsive() {
   if (document.getElementById('rcyear-body')) rcYearFit();
+  if (document.getElementById('rctrk-body')) rcTrackFit();
 }
 
 // ── Calendar (연) 위젯 ─────────────────────────────────
@@ -183,24 +184,17 @@ function renderRecapTrackerWidget() {
   var el = document.getElementById('rctrk-body');
   if (!el) return;
   if (typeof jnlYearWeeks !== 'function') { el.innerHTML = emptyWidget('', 'Weekly Tracker 를 불러오지 못했습니다'); return; }
+  // 달 구분 없이 1~53주(그 해의 ISO 주 수만큼) 번호 단추만 늘어놓는다 (2026-12-11 사용자 요청). 쓴 주 = 칠함, 이번 주 = 테두리, 앞으로 올 주 = 흐리게
   var data = rcJournal(), y = _rcTrackYear, thisWeek = getWeekKey();
-  var weeks = jnlYearWeeks(y), byMonth = {}, written = 0;
-  weeks.forEach(function (w) { (byMonth[w.month] = byMonth[w.month] || []).push(w); });
-  var html = '';
-  for (var m = 1; m <= 12; m++) {
-    var list = byMonth[m] || [];
-    var cells = list.map(function (w) {
-      var done = jnlEntryWritten(data[w.key]);
-      if (done) written++;
-      var future = w.key > thisWeek, now = w.key === thisWeek;
-      var tip = m + '월 ' + w.wom + '주 (' + w.range + ')' + (done ? ' · 작성함' : future ? '' : ' · 누르면 작성');
-      return '<button type="button" class="rct-wk' + (done ? ' done' : '') + (now ? ' is-now' : '') + (future ? ' future' : '') + '"'
-        + (future ? ' disabled' : ' onclick="rcWeekOpen(\'' + w.key + '\')"') + ' title="' + rcEsc(tip) + '" aria-label="' + rcEsc(tip) + '">'
-        + (done ? '✓' : w.wom) + '</button>';
-    }).join('');
-    for (var pad = list.length; pad < 5; pad++) cells += '<span class="rct-wk is-pad" aria-hidden="true"></span>';
-    html += '<div class="rct-month"><span class="rct-mlbl">' + m + '월</span>' + cells + '</div>';
-  }
+  var weeks = jnlYearWeeks(y), written = 0;
+  var html = weeks.map(function (w) {
+    var done = jnlEntryWritten(data[w.key]), no = parseInt(w.key.split('-W')[1], 10);
+    if (done) written++;
+    var future = w.key > thisWeek, now = w.key === thisWeek;
+    var tip = no + '주 · ' + w.month + '월 ' + w.wom + '주 (' + w.range + ')' + (done ? ' · 작성함' : future ? '' : ' · 누르면 작성');
+    return '<button type="button" class="rct-wk' + (done ? ' done' : '') + (now ? ' is-now' : '') + (future ? ' future' : '') + '"'
+      + (future ? ' disabled' : ' onclick="rcWeekOpen(\'' + w.key + '\')"') + ' title="' + rcEsc(tip) + '" aria-label="' + rcEsc(tip) + '">' + no + '</button>';
+  }).join('');
   el.innerHTML = '<div class="rcw-head">'
     + '<button type="button" class="rcw-nav" onclick="rcTrackStep(-1)" aria-label="이전 해">‹</button>'
     + '<span class="rcw-title">' + y + '</span>'
@@ -209,6 +203,30 @@ function renderRecapTrackerWidget() {
     + '<span class="rcw-sum">작성 ' + written + ' / ' + weeks.length + '주</span>'
     + '</div>'
     + '<div class="rct-grid">' + html + '</div>';
+  rcTrackFit();
+}
+// 주 단추를 위젯 칸에 꽉 맞춘다 — 단추가 가장 커지는 열 수를 고른다(연간 달력 rcYearFit 과 같은 방식). 너무 작으면 스크롤로 둔다
+var RCT_GAP = 5;
+function rcTrackFit() {
+  var grid = document.querySelector('#rctrk-body .rct-grid');
+  if (!grid) return;
+  grid.classList.remove('rct-fit');
+  grid.style.gridTemplateColumns = grid.style.gridTemplateRows = '';
+  // 폰은 카드가 내용만큼 자라므로 맞추지 않는다 — 손가락으로 누르기 좋은 높이(CSS 34px)로 둔다
+  if (typeof appIsMobileLayout === 'function' && appIsMobileLayout()) return;
+  var n = grid.children.length, W = grid.clientWidth - 4, H = grid.clientHeight - 4;   // 4 = 이번 주 테두리 자리(.rct-grid padding 2px)
+  if (!n || W < 80 || H < 50) return;
+  var best = null;
+  for (var cols = 4; cols <= n; cols++) {
+    var rows = Math.ceil(n / cols);
+    var s = Math.min((W - RCT_GAP * (cols - 1)) / cols, (H - RCT_GAP * (rows - 1)) / rows * 1.3);
+    if (!best || s > best.s) best = { cols: cols, rows: rows, s: s };
+  }
+  if (!best || best.s < 24) return;
+  grid.classList.add('rct-fit');
+  grid.style.gridTemplateColumns = 'repeat(' + best.cols + ', minmax(0, 1fr))';
+  grid.style.gridTemplateRows = 'repeat(' + best.rows + ', minmax(0, 1fr))';
+  grid.style.setProperty('--rct-fs', Math.max(11, Math.min(14, best.s * 0.34)).toFixed(1) + 'px');
 }
 function rcTrackStep(d) { _rcTrackYear = d ? _rcTrackYear + d : new Date().getFullYear(); renderRecapTrackerWidget(); }
 
@@ -379,7 +397,8 @@ function rcPlain(v) {
 }
 
 // ── 주간업무 쓰기 창 ──
-//  금주 실적(sections.achievement) · 차주 계획(sections.plan) + Weekly Review 별점 4개(journal.js JNL_EVAL_ITEMS) · Retrospective(sections.issue).
+//  금주 실적(sections.achievement) · 차주 계획(sections.plan) + Weekly Review 별점 하나(evaluation.overall — journal.js JNL_EVAL_ITEMS) · Retrospective(sections.issue).
+//  별점은 예전 네 항목이었다 — 2026-12-11 사용자 요청으로 그 주 전체를 매기는 하나로. 예전에 매긴 네 값은 평균으로 보여 주고 지우지 않는다(jnlNormEval).
 //  여는 곳은 둘: WEEK 의 '주간업무 작성'(calpage.js calWeekReport) · Recap 의 Weekly Tracker. 같은 창이다(2026-12-11 사용자 결정 '둘 다 한 창에').
 //  실적 · 계획이 아직 저장되지 않은 주는 Task 에서 만든 글을 채워 보여 준다 — 저장을 눌러야 남는다. 저장된 주는 저장된 글.
 //  저장은 바뀐 칸만 쓴다(동기화 규칙 v3 — 다른 기기가 그사이 고친 칸을 되돌리지 않게).
@@ -408,7 +427,7 @@ function rcWeekOpen(key) {
   var stars = JNL_EVAL_ITEMS.map(function (it) {
     var s = '';
     for (var i = 1; i <= 5; i++) s += '<button type="button" class="rcwk-star" data-k="' + it.k + '" data-v="' + i + '" onclick="rcWeekStar(\'' + it.k + '\',' + i + ')" aria-label="' + rcEsc(it.q) + ' ' + i + '점">★</button>';
-    return '<div class="rcwk-eval"><span class="rcwk-q">' + rcEsc(it.q) + '</span><span class="rcwk-stars">' + s + '</span></div>';
+    return '<span class="rcwk-stars">' + s + '</span>';
   }).join('');
   var prevKey = getPrevWeekKey(key), nextKey = getNextWeekKey(key), canNext = nextKey <= getWeekKey();
   var nMon = new Date(mon.getTime() + 7 * 86400000), nSun = new Date(mon.getTime() + 13 * 86400000);
@@ -417,7 +436,7 @@ function rcWeekOpen(key) {
     + '<div class="rcwk-head">'
     +   '<button type="button" class="rcw-nav" onclick="rcWeekOpen(\'' + prevKey + '\')" aria-label="이전 주">‹</button>'
     +   '<div class="rcwk-title" id="rcwk-title">' + mon.getFullYear() + '년 ' + mi.month + '월 ' + mi.wom + '주'
-    +     '<small>' + rng(mon, sun) + '</small></div>'
+    +     '<small>' + parseInt(key.split('-W')[1], 10) + '주 · ' + rng(mon, sun) + '</small></div>'
     +   '<button type="button" class="rcw-nav" ' + (canNext ? 'onclick="rcWeekOpen(\'' + nextKey + '\')"' : 'disabled') + ' aria-label="다음 주">›</button>'
     +   '<button type="button" class="rcwk-x" onclick="rcWeekClose()" aria-label="닫기">✕</button>'
     + '</div>'
@@ -428,8 +447,8 @@ function rcWeekOpen(key) {
     +     '<textarea class="rcwk-ta rcwk-ta-l" id="rcwk-ach" aria-label="금주 실적" placeholder="이 주에 끝낸 일이 없습니다" oninput="rcWeekPaint()"></textarea></section>'
     +   '<section class="rcwk-sec"><div class="rcwk-h">차주 계획<small>' + rng(nMon, nSun) + '</small></div>'
     +     '<textarea class="rcwk-ta rcwk-ta-l" id="rcwk-plan" aria-label="차주 계획" placeholder="다음 주에 예정된 일이 없습니다" oninput="rcWeekPaint()"></textarea></section>'
-    +   '<section class="rcwk-sec"><div class="rcwk-h">Weekly Review</div>' + stars + '</section>'
-    +   '<section class="rcwk-sec"><div class="rcwk-h">Retrospective</div>'
+    +   '<section class="rcwk-sec rcwk-wide rcwk-rate" title="이번 주 전체를 별점으로"><div class="rcwk-h">Weekly Review</div>' + stars + '</section>'
+    +   '<section class="rcwk-sec rcwk-wide"><div class="rcwk-h">Retrospective</div>'
     +     '<textarea class="rcwk-ta" id="rcwk-issue" aria-label="Retrospective" oninput="rcWeekPaint()"></textarea></section>'
     + '</div>'
     + '<div class="rcwk-foot"><span class="rcwk-saved" id="rcwk-saved">' + rcEsc(rcWeekSavedText(e)) + '</span>'
@@ -533,7 +552,7 @@ function rcWeekSave() {
   if (txt.issue !== _rcW.text0.issue) entry.sections.issue = txt.issue;
   var changed = {};
   JNL_EVAL_ITEMS.forEach(function (it) { if ((_rcW.eval[it.k] || 0) !== (_rcW.eval0[it.k] || 0)) changed[it.k] = _rcW.eval[it.k] || 0; });
-  entry.evaluation = Object.assign(jnlNormEval(entry.evaluation), changed);
+  if (Object.keys(changed).length) entry.evaluation = Object.assign({}, entry.evaluation, changed);   // 예전 네 항목의 값은 남겨 둔다
   entry.savedAt = new Date().toISOString();
   entry.weekLabel = getWeekLabel(key);
   saveJournal();

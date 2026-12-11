@@ -1621,6 +1621,7 @@ function wbsStepFromTask(t) {
   if (t.completed && t.completedAt) step.completedAt = t.completedAt;
   ['wdTimed', 'wdLogAt', 'wdDurMin', 'gcalId'].forEach(function (k) { if (t[k] !== undefined && t[k] !== null) step[k] = t[k]; });
   if (Array.isArray(t.gcalIds) && t.gcalIds.length) step.gcalIds = t.gcalIds.slice();
+  if (t.calBar) step.calBar = true;   // 달력에 막대
 
   var lost = [];
   var due = t.dueDateTime || null, start = t.startDate || null;

@@ -2628,7 +2628,7 @@ function buildRpForm(task) {
     + '<div class="field-group"><div class="rp-name-head"><label class="field-label" id="rp-name-label">Task</label>'
     +   '<div class="rp-ico-toggles">'
     +     '<button type="button" class="rp-ico-btn" id="rp-allday" aria-pressed="false" aria-label="종일" title="종일 — 시간 없이 날짜만" onclick="rpSetAllDay(!rpState.allDay)">' + RP_ICO_ALLDAY + '</button>'
-    +     '<button type="button" class="rp-ico-btn" id="rp-calbar" aria-pressed="false" aria-label="달력에 막대로 표시" title="달력에 Start~Due 막대로 표시" onclick="rpSetCalBar(!rpState.calBar)">' + RP_ICO_CALBAR + '</button>'
+    +     '<button type="button" class="rp-ico-btn" id="rp-calbar" aria-pressed="false" aria-label="달력에 막대로 표시" title="달력에 막대로 표시 (Start~Due, 하루여도 막대)" onclick="rpSetCalBar(!rpState.calBar)">' + RP_ICO_CALBAR + '</button>'
     +   '</div></div>'
     + '<div class="rp-task-row">'
     + '<div class="task-check rp-task-check'+(rpState.completed?' is-done':'')+'" onclick="rpToggleComplete()" title="완료 여부"></div>'
@@ -2698,8 +2698,8 @@ function rpBuildStepsHtml() {
       // ⏱ = 세부 펼치기(수행 시간 합계를 보여 준다). 2026-11-26 To Do 창으로 옮겼다가 11-27 창을 없애며 되돌렸다
       + '<button class="step-cal-btn step-time-btn' + (_rpTimeOpen === s.id ? ' is-open' : '') + (stepSlotMin(s) ? ' has-date' : '') + '"'
       +   ' onclick="event.stopPropagation();rpToggleStepTimeForm('+s.id+')" title="수행 시간">' + rpStepTimeLabel(s) + '</button>'
-      + '<button class="step-cal-btn'+(hasDate?' has-date':'')+'" onclick="event.stopPropagation();rpToggleStepDateForm('+s.id+')" title="마감일 · 시간 (종일 / 시간)">'
-      + (hasDate ? '📅 '+formatDueDate(s.dueDateTime, !!s.hasTime) : '📅')
+      + '<button class="step-cal-btn'+(hasDate?' has-date':'')+'" onclick="event.stopPropagation();rpToggleStepDateForm('+s.id+')" title="마감일 · 시간 (종일 / 시간) · 달력에 막대">'
+      + rpStepDueLabel(s)
       + '</button>'
       + '<button class="step-delete" onclick="rpDeleteStep('+s.id+')">✕</button></div>'
       + dateForm
@@ -2877,7 +2877,7 @@ function rpPatchStepRow(s) {
     var tb = row.querySelector('.step-time-btn');
     if (tb) { tb.textContent = rpStepTimeLabel(s); tb.classList.toggle('has-date', !!stepSlotMin(s)); }
     var cb = row.querySelector('.step-cal-btn:not(.step-time-btn)');
-    if (cb) { cb.classList.toggle('has-date', !!s.dueDateTime); cb.textContent = s.dueDateTime ? '📅 ' + formatDueDate(s.dueDateTime, !!s.hasTime) : '📅'; }
+    if (cb) { cb.classList.toggle('has-date', !!s.dueDateTime); cb.innerHTML = rpStepDueLabel(s); }
   }
   var sum = document.getElementById('rp-sd-' + s.id + '-sum');
   if (sum) { var m = stepSlotMin(s); sum.textContent = m ? '합계 ' + fmtWorkMin(m) : ''; }
@@ -2964,12 +2964,29 @@ function rpToggleStepDateForm(stepId) {
 //   · 시간: 날짜를 누르면 달력이 시계(24시간, buildClockFace)로 바뀐다. 시 → 분을 누르면 닫는다.
 //          날짜를 누르는 순간 그 날 09:00(또는 원래 시간)으로 쓰고, 시 · 분을 누를 때마다 고친다.
 //  저장은 예전처럼 Task 의 저장 버튼 — rpState.steps 사본만 고친다.
+//  2026-12-11: [막대] 단추 — 켜면 이 To Do 를 달력에 막대로 그린다(step.calBar). Task 이름표 줄의 막대 단추와 같은 뜻이다.
 function rpSdueModeHtml(stepId) {
   var st = pickerState['rp-step-' + stepId] || {};
   var timed = st.timeMode === 'time';
+  var s = rpState.steps.find(function (x) { return x.id === stepId; }), bar = !!(s && s.calBar);
   return '<button type="button" class="rp-sdue-btn' + (timed ? '' : ' is-on') + '" aria-pressed="' + !timed + '" onclick="rpStepDueMode(' + stepId + ',\'allday\')">종일</button>'
     + '<button type="button" class="rp-sdue-btn' + (timed ? ' is-on' : '') + '" aria-pressed="' + timed + '" onclick="rpStepDueMode(' + stepId + ',\'time\')" title="날짜를 고르면 시계가 열립니다">시간</button>'
-    + (timed ? '<span class="rp-sdue-hint">날짜를 고르면 시계</span>' : '');
+    + (timed ? '<span class="rp-sdue-hint">날짜를 고르면 시계</span>' : '')
+    + '<button type="button" class="rp-sdue-btn rp-sdue-bar' + (bar ? ' is-on' : '') + '" aria-pressed="' + bar + '" onclick="rpStepCalBar(' + stepId + ')" title="달력에 막대로 표시">' + RP_ICO_CALBAR + '막대</button>';
+}
+function rpStepCalBar(stepId) {
+  var s = rpState.steps.find(function (x) { return x.id === stepId; });
+  if (!s) return;
+  if (s.calBar) delete s.calBar; else s.calBar = true;
+  rpState.dirty = true;
+  rpPatchStepRow(s);
+  var mode = document.getElementById('rp-sdue-mode-' + stepId);
+  if (mode) mode.innerHTML = rpSdueModeHtml(stepId);
+}
+// 줄의 📅 단추 글자 — 막대로 표시하는 To Do 는 작은 막대를 붙인다
+function rpStepDueLabel(s) {
+  return (s.dueDateTime ? '📅 ' + escapeHtml(formatDueDate(s.dueDateTime, !!s.hasTime)) : '📅')
+    + (s.calBar ? '<i class="step-bar-mark" title="달력에 막대로 표시"></i>' : '');
 }
 //  which: 'cal' = 달력, 'clock' = 시계
 function rpSdueShow(stepId, which) {
@@ -3644,7 +3661,8 @@ var currentMenu = 'home';
 var _SVG = {
   // Board = 원형 순환 아이콘, Habit Tracker = 체크 아이콘 (두 메뉴의 아이콘을 서로 맞바꿈)
   todo:      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v280H520v-80h168q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q77 0 139-44t87-116h84q-28 106-114 173t-196 67Z"/></svg>',
-  home:      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>',
+  // Today = 해 (2026-12-11 사용자 요청 — 하루를 시작하는 느낌, sun · brightness-high · wb-sunny): 속을 채운 원 + 햇살 여덟 줄
+  home:      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.6" fill="currentColor" stroke="none"/><path d="M12 1.8v2.7M12 19.5v2.7M1.8 12h2.7M19.5 12h2.7M4.79 4.79 6.7 6.7M17.3 17.3l1.91 1.91M4.79 19.21 6.7 17.3M17.3 6.7l1.91-1.91"/></svg>',
   cloud:     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1.5V22.5M1.5 12H22.5M4.58 4.58 19.42 19.42M19.42 4.58 4.58 19.42"/><path d="M12 5 16.95 7.05 19 12 16.95 16.95 12 19 7.05 16.95 5 12 7.05 7.05Z"/><path d="M12 8.2 14.69 9.31 15.8 12 14.69 14.69 12 15.8 9.31 14.69 8.2 12 9.31 9.31Z"/></svg>',
   mvv:       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.8"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><path d="M14 10 L21.5 2.5"/><path d="M21.5 2.5 L17.6 3 M21.5 2.5 L21 6.4"/><path d="M12 12 L15.1 11 L13 8.9 Z" fill="currentColor" stroke="none"/></svg>',
   wheel:     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="m233-80 54-122q-14-11-27-21.5T235-246q-8 3-15.5 4.5T203-240q-33 0-56.5-23.5T123-320q0-20 8.5-36.5T155-384q-8-23-11-46.5t-3-49.5q0-26 3-49.5t11-46.5q-15-11-23.5-27.5T123-640q0-33 23.5-56.5T203-720q9 0 16.5 1.5T235-714q33-36 75.5-60t90.5-36q5-30 27.5-50t52.5-20q30 0 52.5 20.5T561-810q48 12 90.5 35.5T727-716q8-3 15-4.5t15-1.5q33 0 56.5 23.5T837-642q0 20-8 35.5T807-580q8 24 11 49t3 51q0 26-3 50.5T807-382q14 11 22 26.5t8 35.5q0 33-23.5 56.5T757-240q-8 0-15-1.5t-15-4.5q-12 12-24.5 23.5T675-200l52 120h-74l-38-88q-14 6-27 10.5t-27 7.5q-5 29-27.5 49.5T481-80q-30 0-52.5-20T401-150q-15-3-28.5-7.5T345-168l-38 88h-74Zm76-174 62-140q-14-18-22-40t-8-46q0-57 41.5-98.5T481-620q57 0 98.5 41.5T621-480q0 24-8.5 47T589-392l62 138q9-8 17.5-14.5T685-284q-5-8-6.5-17.5T677-320q0-32 22-55t54-25q6-20 9-39.5t3-40.5q0-21-3-41.5t-9-40.5q-32-2-54-25t-22-55q0-9 2.5-17.5T685-676q-29-29-64-49t-74-31q-11 17-28 26.5t-38 9.5q-21 0-38-9.5T415-756q-41 11-76 31.5T275-674q3 8 5.5 16.5T283-640q0 32-21 54.5T209-560q-6 20-9 39.5t-3 40.5q0 21 3 40.5t9 39.5q32 2 53 25t21 55q0 9-1.5 17.5T275-286q8 9 16.5 16.5T309-254Zm60 34q11 5 22.5 9t23.5 7q11-17 28-26.5t38-9.5q21 0 38 9.5t28 26.5q12-3 22.5-7t21.5-9l-58-130q-12 5-25 7.5t-27 2.5q-15 0-28.5-3t-25.5-9l-58 132Zm112-200q24 0 42-17t18-43q0-24-18-42t-42-18q-26 0-43 18t-17 42q0 26 17 43t43 17Zm0-60Z"/></svg>',
@@ -3712,7 +3730,7 @@ var MENU_TITLES = {
 };
 
 var MENU_EMOJI = {
-  home:'🏠', cloud:'☁️', mvv:'🎯', week:'🗓', calendar:'📅', gantt:'📊',
+  home:'☀️', cloud:'☁️', mvv:'🎯', week:'🗓', calendar:'📅', gantt:'📊',
   wheel:'🎡', mandalart:'🔮',
   wbs:'🌳', journal:'📓', habit:'🌱', recap:'🟩',
 };

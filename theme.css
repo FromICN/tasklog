@@ -1810,6 +1810,10 @@ body.jnlw-copying, body.jnlw-copying * { cursor: copy !important; }
 .rp-sdue-btn:hover { color: var(--brand-primary); border-color: var(--brand-primary); }
 .rp-sdue-btn.is-on { background: color-mix(in srgb, var(--brand-primary) 16%, transparent); color: var(--brand-primary); border-color: var(--brand-primary); }
 .rp-sdue-hint { margin-left: auto; font-size: 11px; color: var(--text-3); white-space: nowrap; }
+.rp-sdue-bar { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 0 9px; }
+.rp-sdue-hint + .rp-sdue-bar { margin-left: 6px; }
+.rp-sdue-bar svg { display: block; width: 14px; height: 14px; }
+.step-bar-mark { display: inline-block; width: 11px; height: 5px; margin-left: 5px; border-radius: 2px; background: currentColor; vertical-align: 1.5px; }
 .rp-sdue-clock .sdp-clock-head { justify-content: space-between; }
 .rp-sdue-back {
   flex: 0 0 auto; padding: 4px 8px; border: 0; border-radius: 6px; background: transparent;
@@ -2448,23 +2452,24 @@ button.rch-row:hover { background: var(--surface-hover); }
 .rcy-fit .tlc-mg { flex: 1 1 auto; min-height: 0; gap: 2px; grid-template-rows: auto repeat(6, minmax(0, 1fr)); }
 .rcy-fit .tlc-mg-d { aspect-ratio: auto; width: 100%; height: 100%; border-radius: var(--radius-xs); font-size: var(--tlc-yfs, 10px); }
 .rcy-fit .tlc-mg-dow { font-size: max(8px, calc(var(--tlc-yfs, 10px) * 0.85)); padding-bottom: 1px; }
+/* Weekly Tracker — 1~53주 번호 단추만 (2026-12-11). 칸에 맞추는 것은 recap.js rcTrackFit, 너무 작으면 이 기본값으로 스크롤한다 */
 .rct-grid {
-  flex: 1 1 auto; min-height: 0; overflow: auto; display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 5px 16px; align-content: start;
+  flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; padding: 2px; box-sizing: border-box;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); grid-auto-rows: 28px; gap: 5px; align-content: start;   /* 5px = RCT_GAP */
 }
-.rct-month { display: flex; align-items: center; gap: 4px; }
-.rct-mlbl { flex: 0 0 30px; font-size: 11.5px; font-weight: 600; color: var(--text-3); }
+.rct-grid.rct-fit { align-content: stretch; overflow: hidden; }
 .rct-wk {
-  flex: 1 1 0; min-width: 20px; height: 24px; padding: 0; border: 1px solid var(--border); border-radius: 6px;
-  background: transparent; color: var(--text-3); font: 600 11px var(--tl-sans); cursor: pointer; font-variant-numeric: tabular-nums;
+  min-width: 0; min-height: 0; padding: 0; border: 1px solid var(--border); border-radius: 7px;
+  background: transparent; color: var(--text-2); font: 600 var(--rct-fs, 12px) var(--tl-sans); cursor: pointer; font-variant-numeric: tabular-nums;
 }
-.rct-wk:hover:not(:disabled):not(.is-pad) { border-color: var(--brand-primary); color: var(--text-1); }
+.rct-wk:hover:not(:disabled) { border-color: var(--brand-primary); color: var(--text-1); }
 .rct-wk.done { background: var(--brand-primary); border-color: transparent; color: #fff; }
+.rct-wk.done:hover:not(:disabled) { color: #fff; }
 .rct-wk.is-now { box-shadow: 0 0 0 1.5px var(--brand-primary); color: var(--text-1); }
-.rct-wk.done.is-now { box-shadow: 0 0 0 2px var(--main-bg), 0 0 0 3.5px var(--brand-primary); }
+.rct-wk.done.is-now { box-shadow: 0 0 0 1.5px var(--main-bg), 0 0 0 3px var(--brand-primary); color: #fff; }
 .rct-wk.future { opacity: .35; cursor: default; }
-.rct-wk.is-pad { visibility: hidden; }
-/* 주간업무 쓰기 창 — 금주 실적 │ 차주 계획 / Weekly Review │ Retrospective (2026-12-11, 예전 주간 회고 창) */
+@media (max-width: 768px) { .rct-grid { flex: none; overflow: visible; grid-auto-rows: 34px; } }
+/* 주간업무 쓰기 창 — 금주 실적 │ 차주 계획 / Weekly Review 별점 하나 / Retrospective (2026-12-11, 예전 주간 회고 창) */
 .rcwk-overlay { position: fixed; inset: 0; z-index: 1400; display: grid; place-items: center; background: rgba(0,0,0,.45); }
 .rcwk {
   width: min(880px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow-y: auto; box-sizing: border-box;
@@ -2490,8 +2495,11 @@ button.rch-row:hover { background: var(--surface-hover); }
 .rcwk-reload:hover { background: var(--surface-hover); color: var(--text-1); }
 .rcwk-h small { margin-left: 7px; font-size: 11px; font-weight: 500; letter-spacing: 0; color: var(--text-3); }
 .rcwk-h { margin-bottom: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--text-2); }
-.rcwk-eval { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 0; }
-.rcwk-q { font-size: 13.5px; color: var(--text-1); }
+/* 그 주 전체를 매기는 별점 하나 — 이름표 오른쪽에 (2026-12-11) */
+.rcwk-wide { grid-column: 1 / -1; }
+.rcwk-two > .rcwk-rate { flex-direction: row; align-items: center; gap: 14px; padding-top: 8px; padding-bottom: 8px; }
+.rcwk-rate .rcwk-h { margin-bottom: 0; }
+.rcwk-rate .rcwk-star { width: 32px; height: 32px; font-size: 24px; }
 .rcwk-stars { display: flex; gap: 2px; }
 .rcwk-star { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--border); font-size: 19px; line-height: 1; cursor: pointer; }
 .rcwk-star:hover { background: var(--surface-hover); }
@@ -2689,3 +2697,24 @@ body .tlc-btn.tlc-report:hover:not(:disabled) { background: color-mix(in srgb, v
     gap: var(--space-1);
   }
 }
+
+/* ── Web 위젯에서 끌어 옮기기 (home.js renderHomeWebWidget · notes.js nbDrag*, 2026-12-11) ── */
+.hwb-col { transition: border-color var(--dur-fast), background var(--dur-fast); }
+.hwb-col.nb-col-over { border-color: var(--brand-primary); background: var(--tl-soft); }
+.hwb-item[draggable="true"]:active { cursor: grabbing; }
+.hwb-item.nb-dragging { opacity: .4; }
+/* To Do 로 옮길 때 '어느 Task 의 To Do 로' 를 고르는 창 — Home 에서는 놓은 자리 옆에 뜬다 */
+.nb-step-picker.is-float {
+  position: fixed; z-index: 1200; width: 300px; margin: 0; box-sizing: border-box;
+  background: var(--card-solid, var(--main-bg)); border-color: var(--border); border-radius: 12px; box-shadow: 0 14px 36px rgba(0,0,0,.28);
+}
+.nb-step-picker.is-float .nb-picker-list { max-height: 220px; }
+
+/* ── 달력: 하루짜리 막대 (calpage.js _calItemToFc 의 it.bar, 2026-12-11) — 칠한 바탕 위라 글자색은 막대가 정한 색을 따른다 ── */
+.tlc-fc .fc-event.tlc-bar-1 { cursor: pointer; }
+.tlc-fc .fc-event.tlc-bar .tlc-ev-bar,
+.tlc-fc .fc-event.tlc-bar .tlc-ev-bar .tlc-tt,
+.tlc-fc .fc-event.tlc-bar .tlc-ev-bar .tlc-par { color: inherit; text-decoration: none; }
+.tlc-fc .fc-event.tlc-bar .tlc-ev-bar { padding: 0 3px; }
+.tlc-fc .tlc-ev-bar .tlc-par { opacity: .8; }
+.tlc-fc .fc-daygrid-block-event.tlc-bar .fc-event-time { font-weight: 500; }

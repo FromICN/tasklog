@@ -133,7 +133,7 @@ function renderCalDetail() {
     html += '<div class="cal-detail-empty">이 날 Task · To Do 가 없습니다</div>';
   } else {
     html += '<div class="cal-detail-list">' + items.map(function (it) {
-      var time = it.anchor === 'bar' ? '기간'
+      var time = (it.anchor === 'bar' && it.end - it.date > 86400000) ? '기간'
         : it.hasTime ? String(it.date.getHours()).padStart(2, '0') + ':' + String(it.date.getMinutes()).padStart(2, '0')
         : '종일';
       var mark = (typeof _calMarkHtml === 'function')
@@ -803,6 +803,14 @@ function hgwSyncWidth() {
 // ── 5. Web 미니 (Archiving / Task / To Do 내역) ──
 //  Web 페이지(notes.js)와 같은 데이터를 그대로 세 칼럼으로 보여준다.
 //  카드를 누르면 Web 페이지나 해당 Task 상세로 넘어간다.
+//  끌기 (2026-12-11 사용자 요청): Web 페이지와 똑같이 칼럼 사이 · 칼럼 안에서 옮긴다. 규칙 · 함수는 notes.js nbDrag* · nbDrop · nbCardDrop 그대로다
+//   (줄의 data-kind · data-note-id · data-task-id · data-step-id, 칼럼의 data-nb-type 를 그 함수들이 읽는다).
+// 세 칼럼의 스크롤 자리 — 인자가 없으면 읽고, 주면 되돌린다(다시 그린 뒤 맨 위로 튀지 않게)
+function hwbScroll(v) {
+  var cols = document.querySelectorAll('#web-body .hwb-col-body');
+  if (!v) return Array.prototype.map.call(cols, function (c) { return c.scrollTop; });
+  Array.prototype.forEach.call(cols, function (c, i) { if (v[i]) c.scrollTop = v[i]; });
+}
 function renderHomeWebWidget() {
   var el = document.getElementById('web-body');
   if (!el) return;
@@ -812,8 +820,9 @@ function renderHomeWebWidget() {
   var actTasks = (typeof getActiveTasks === 'function') ? getActiveTasks() : [];
   var actSteps = (typeof getActiveSteps === 'function') ? getActiveSteps() : [];
 
-  function col(title, count, itemsHtml, emptyMsg) {
-    return '<div class="hwb-col">'
+  var DND = ' ondragstart="nbDragStart(event)" ondragover="nbCardDragOver(event,this)" ondrop="nbCardDrop(event,this)"';
+  function col(type, title, count, itemsHtml, emptyMsg) {
+    return '<div class="hwb-col" data-nb-type="' + type + '" ondragover="nbDragOver(event)" ondragleave="nbDragLeave(event)" ondrop="nbDrop(event,this)">'
       + '<div class="hwb-col-head"><span class="hwb-col-title">' + title + '</span>'
       +   '<span class="hwb-col-count">' + count + '</span></div>'
       + '<div class="hwb-col-body">'
@@ -844,14 +853,16 @@ function renderHomeWebWidget() {
         + memoEditorHtml()
         + '</div>';
     }
-    return '<div class="hwb-item hwb-item-memo" onclick="memoEditOpen(\'' + n.id + '\', event)" title="누르면 고칠 수 있어요">'
+    return '<div class="hwb-item hwb-item-memo" draggable="true" data-kind="memo" data-note-id="' + n.id + '"' + DND
+      + ' onclick="memoEditOpen(\'' + n.id + '\', event)" title="누르면 고치기 · 끌면 옮기기">'
       + '<span class="hwb-strip" style="background:var(--text-3);"></span>'
       + '<span class="hwb-text hwb-text-full">' + hwEsc(n.text) + '</span>'
       + '</div>';
   }).join('');
 
   var taskHtml = actTasks.map(function(t) {
-    return '<div class="hwb-item" onclick="openDetailPanel(' + t.id + ')" title="상세 보기">'
+    return '<div class="hwb-item" draggable="true" data-kind="task" data-task-id="' + t.id + '"' + DND
+      + ' onclick="openDetailPanel(' + t.id + ')" title="누르면 상세 보기 · 끌면 옮기기">'
       + '<span class="hwb-strip" style="background:var(--success);"></span>'
       + '<span class="hwb-text">' + hwEsc(cleanName(t.text)) + '</span>'
       + dueBadge(t.dueDateTime)
@@ -861,7 +872,8 @@ function renderHomeWebWidget() {
   // To Do 아래에 상위 Task 이름을 한 줄 더 적는다 (2026-11-12 사용자 요청 — Web 페이지 카드의 '↳ Task' 와 같다)
   var stepHtml = actSteps.map(function(e) {
     var parent = cleanName(e.task.text);
-    return '<div class="hwb-item hwb-item-step" onclick="if(typeof tlOpenStep===\'function\')tlOpenStep(' + e.task.id + ',' + e.step.id + ');else openDetailPanel(' + e.task.id + ')" title="상위 Task 와 이 To Do 열기">'
+    return '<div class="hwb-item hwb-item-step" draggable="true" data-kind="step" data-task-id="' + e.task.id + '" data-step-id="' + e.step.id + '"' + DND
+      + ' onclick="if(typeof tlOpenStep===\'function\')tlOpenStep(' + e.task.id + ',' + e.step.id + ');else openDetailPanel(' + e.task.id + ')" title="누르면 상위 Task 와 이 To Do 열기 · 끌면 옮기기">'
       + '<span class="hwb-strip" style="background:var(--info);"></span>'
       + '<span class="hwb-stack">'
       +   '<span class="hwb-text">' + hwEsc(cleanName(e.step.text)) + '</span>'
@@ -885,11 +897,12 @@ function renderHomeWebWidget() {
     + '<button class="hwb-write-btn" onclick="hwbAddMemo()">+ Memo</button>'
     + '</div>';
 
+  var scroll = hwbScroll();
   el.innerHTML = writeHtml
     + '<div class="hwb-board">'
-    + col('Archiving', memos.length, memoHtml, '작성한 메모가 없어요')
-    + col('Task', actTasks.length, taskHtml, '미완료 Task가 없어요')
-    + col('To Do', actSteps.length, stepHtml, '미완료 To Do가 없어요')
+    + col('memo', 'Archiving', memos.length, memoHtml, '작성한 메모가 없어요')
+    + col('task', 'Task', actTasks.length, taskHtml, '미완료 Task가 없어요')
+    + col('step', 'To Do', actSteps.length, stepHtml, '미완료 To Do가 없어요')
     + '</div>';
   var inp = document.getElementById('hwb-memo-inp');
   if (inp && draft) { inp.value = draft; tlAutosize(inp, 120); }
@@ -898,6 +911,7 @@ function renderHomeWebWidget() {
     try { inp.setSelectionRange(caret[0], caret[1]); } catch (e) {}
   }
   webSyncBoard();
+  hwbScroll(scroll);
   if (typeof memoEditMount === 'function') memoEditMount();
 }
 

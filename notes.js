@@ -565,6 +565,7 @@ function nbDragStart(e) {
 }
 
 function nbDragOver(e) {
+  if (!_nbDrag) return;      // 위젯 머리글(배치 편집) 같은 다른 끌기는 받지 않는다
   e.preventDefault();
   e.dataTransfer.dropEffect = 'move';
   e.currentTarget.classList.add('nb-col-over');
@@ -575,19 +576,22 @@ function nbDragLeave(e) {
 }
 
 function nbDrop(e, colEl) {
-  e.preventDefault();
-  colEl.classList.remove('nb-col-over');
-  var targetType = colEl.id.replace('nbcol-', '');   // memo | task | step
   var d = _nbDrag; _nbDrag = null;
   if (!d) return;
-  nbApplyMove(d, targetType);
+  e.preventDefault();
+  nbDragClear();
+  _nbDropAt = { x: e.clientX, y: e.clientY };
+  nbApplyMove(d, colEl.dataset.nbType || colEl.id.replace('nbcol-', ''));   // memo | task | step (Home 위젯은 data-nb-type)
 }
+var _nbDropAt = null;        // 놓은 자리 — 칼럼이 없는 Home 위젯에서 'Task 고르기' 창을 그 옆에 띄운다
 
-document.addEventListener('dragend', function() {
+// 끄는 동안의 표시를 모두 걷는다. 놓으면서 다시 그리면 끌던 카드가 사라져 dragend 가 문서까지 오지 않는다 → 놓을 때도 부른다
+function nbDragClear() {
   document.querySelectorAll('.nb-col-over').forEach(function(el){ el.classList.remove('nb-col-over'); });
   document.querySelectorAll('.nb-dragging').forEach(function(el){ el.classList.remove('nb-dragging'); });
   document.querySelectorAll('.nb-card-drop-before, .nb-card-drop-after').forEach(function(el){ el.classList.remove('nb-card-drop-before'); el.classList.remove('nb-card-drop-after'); });
-});
+}
+document.addEventListener('dragend', function() { _nbDrag = null; nbDragClear(); });
 
 // ── 같은 칼럼 내 카드 순서 변경 (Archiving / Task / To Do) ──
 // 순서를 바꿀 수 있는 카드 종류
@@ -605,9 +609,11 @@ function nbCardDragOver(e, card){
   }
 }
 function nbCardDrop(e, card){
+  if(!_nbDrag) return;
   e.preventDefault(); e.stopPropagation();
-  card.classList.remove('nb-card-drop-before'); card.classList.remove('nb-card-drop-after');
-  var d=_nbDrag; _nbDrag=null; if(!d) return;
+  nbDragClear();
+  var d=_nbDrag; _nbDrag=null;
+  _nbDropAt={ x:e.clientX, y:e.clientY };
   var cardKind=card.dataset.kind;
   var sameKind=(d.kind===cardKind)&&nbKindReorderable(cardKind);
   if(!sameKind){ nbApplyMove(d, cardKind); return; }   // 다른 종류 → 칼럼 이동 로직
@@ -625,7 +631,9 @@ function nbCardDrop(e, card){
     if(fromKeyS===toKeyS) return;
     nbReorderSave('nbStepOrder', getActiveSteps().map(function(x){ return x.task.id+':'+x.step.id; }), fromKeyS, toKeyS, after);
   }
-  renderNoteBoard();
+  // 순서만 바뀌었다 — 이 목록만 다시 그린다 (Web 페이지 또는 Home · Recap 의 Web 위젯)
+  if (document.getElementById('nb-board')) renderNoteBoard();
+  else if (typeof renderHomeWebWidget === 'function') renderHomeWebWidget();
 }
 function nbReorderSave(storeKey, keyList, fromKey, toKey, after){
   var arr=keyList.slice();
@@ -636,9 +644,30 @@ function nbReorderSave(storeKey, keyList, fromKey, toKey, after){
   nbSaveOrder(storeKey, arr);
 }
 
+// 옮긴 뒤 다시 그리기 — Web 페이지면 보드, Home · Recap 이면 판 전체(달력 · Focus On 같은 다른 위젯도 같은 Task 를 보여 준다)
+//  scroll = 옮기기 전 위젯 세 칼럼의 스크롤 자리 (home.js hwbScroll)
+function nbRefresh(scroll) {
+  if (document.getElementById('nb-board')) { renderNoteBoard(); return; }
+  if (!document.getElementById('web-body') || typeof hwRenderBoard !== 'function') return;
+  hwRenderBoard();
+  if (scroll) hwbScroll(scroll);
+}
+function nbWidgetScroll() { return (document.getElementById('web-body') && typeof hwbScroll === 'function') ? hwbScroll() : null; }
+
 // ── 이동 로직 (모든 방향) ───────────────────
 function nbApplyMove(d, target) {
   if (d.kind === target) return; // 같은 칼럼이면 무시
+  // Task 를 메모 · To Do 로 옮기면 그 Task 는 지워진다 — 딸린 To Do(수행 시간 포함)가 말없이 사라지지 않게 먼저 묻는다 (2026-12-11)
+  if (d.kind === 'task') {
+    var src = (typeof tasks !== 'undefined') ? tasks.find(function(t){ return t.id === d.taskId; }) : null;
+    var n = src && src.steps ? src.steps.length : 0;
+    if (n && !confirm('"' + String(src.text || '').replace(/^\[\d{6}\]\s*/, '') + '" 에 To Do ' + n + '개가 있습니다.\n옮기면 그 To Do 가 함께 지워집니다. 옮길까요?')) return;
+  }
+  var scroll = nbWidgetScroll();
+  nbMove(d, target);
+  if (target !== 'step') nbRefresh(scroll);   // To Do 로 옮길 때는 Task 를 고른 뒤(nbAssignStep) 다시 그린다
+}
+function nbMove(d, target) {
 
   // 1) Archiving(memo) 출발
   if (d.kind === 'memo') {
@@ -683,7 +712,6 @@ function nbApplyMove(d, target) {
     } else if (target === 'memo') {
       nbRemoveStep(pt.id, st.id);
       createNote(st.text, sDate, sTime);
-      renderNoteBoard();
       showNbToast('🗄️ Archiving으로 이동했어요');
     }
     return;
@@ -773,7 +801,15 @@ function showStepPicker(excludeId) {
     + '</div>';
   var col = document.getElementById('nbcol-step');
   if (col) col.appendChild(picker);
-  else document.body.appendChild(picker);
+  else {
+    // Home · Recap 의 Web 위젯 — 칼럼이 좁아 놓은 자리 옆에 떠 있는 창으로 (바깥을 누르면 닫힌다)
+    picker.classList.add('is-float');
+    document.body.appendChild(picker);
+    var at = _nbDropAt || { x: window.innerWidth / 2, y: window.innerHeight / 3 };
+    var r = picker.getBoundingClientRect();
+    picker.style.left = Math.max(8, Math.min(at.x - 24, window.innerWidth - r.width - 8)) + 'px';
+    picker.style.top = Math.max(8, Math.min(at.y + 8, window.innerHeight - r.height - 8)) + 'px';
+  }
   setTimeout(function(){ var si=document.getElementById('nb-picker-search'); if(si) si.focus(); }, 30);
 }
 
@@ -781,16 +817,11 @@ function nbAssignStep(taskId) {
   var p = _nbPending; _nbPending = null;
   removeStepPickers();
   if (!p) return;
+  var scroll = nbWidgetScroll();
   nbAddStepToTask(taskId, p.text, p.dueDate, p.dueTime);
-  if (p.mode === 'memo') {
-    nbRemoveNote(p.sourceId);
-    renderNoteBoard();
-  } else if (p.mode === 'task') {
-    if (typeof deleteTask === 'function') deleteTask(p.sourceId); // 전체 재렌더
-    else renderNoteBoard();
-  } else {
-    renderNoteBoard();
-  }
+  if (p.mode === 'memo') nbRemoveNote(p.sourceId);
+  else if (p.mode === 'task' && typeof deleteTask === 'function') deleteTask(p.sourceId); // 전체 재렌더
+  nbRefresh(scroll);
   showNbToast('📋 TO DO로 연결됐어요');
 }
 
@@ -798,6 +829,12 @@ function nbCancelStepLink() {
   _nbPending = null;
   removeStepPickers();
 }
+
+// 떠 있는 'Task 고르기' 창(Home 위젯)은 바깥을 누르면 닫는다 — 옮기지 않는다
+document.addEventListener('mousedown', function(e) {
+  var p = document.querySelector('.nb-step-picker.is-float');
+  if (p && !p.contains(e.target)) nbCancelStepLink();
+}, true);
 
 function removeStepPickers() {
   document.querySelectorAll('.nb-step-picker').forEach(function(el){ el.remove(); });

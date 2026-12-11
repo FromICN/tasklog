@@ -320,13 +320,16 @@ function _calTaskPlace(t) {
   }
   return { date: due, hasTime: !!t.hasTime, anchor: 'due' };
 }
-// 'Start~Due 막대' 를 켠 Task (2026-11-10, Task 수정의 체크 `calBar`) — 날짜가 다를 때만 종일 막대로 그린다.
-//  끝은 FullCalendar 규칙대로 Due 다음 날 0시(포함 안 함)다. 같은 날이면 위 규칙대로 둔다.
+// '달력에 막대' 를 켠 Task (2026-11-10, Task 수정의 체크 `calBar`) — Start~Due 를 종일 막대로 그린다.
+//  끝은 FullCalendar 규칙대로 Due 다음 날 0시(포함 안 함)다.
+//  2026-12-11 사용자 요청: 하루짜리도 막대로 그린다. 같은 날이고 시간이 없으면 여기서 하루 막대로,
+//   시간이 있으면(또는 Due 만 있거나 끝났으면) 원래 자리(_calTaskPlace · 완료일)에 두고 막대 모양으로만 칠한다(_calItemToFc 의 it.bar).
 //  ⚠️ 폰 월간 위젯은 Schedule.java month() 가 같은 규칙으로 막대를 만든다.
 function _calTaskBar(t) {
   if (!t.calBar || !t.startDate || !t.dueDateTime) return null;
   var s = new Date(t.startDate), e = new Date(t.dueDateTime);
-  if (isNaN(s.getTime()) || isNaN(e.getTime()) || _calKey(s) >= _calKey(e)) return null;
+  if (isNaN(s.getTime()) || isNaN(e.getTime()) || _calKey(s) > _calKey(e)) return null;
+  if (_calKey(s) === _calKey(e) && (t.startHasTime || t.hasTime)) return null;
   return { date: new Date(s.getFullYear(), s.getMonth(), s.getDate()), end: new Date(e.getFullYear(), e.getMonth(), e.getDate() + 1), hasTime: false, anchor: 'bar' };
 }
 // 완료일 — 이름 앞 [YYMMDD] 가 먼저(사용자가 고칠 수 있는 '공식 완료일'), 없으면 completedAt 의 날짜. 둘 다 없으면 null
@@ -354,10 +357,10 @@ function calCollectItems() {
     var color = calTaskColor(t), keys = _calItemKeys(t);
     var tDone = t.completed ? _calDoneDay(t) : null;
     var place = tDone ? { date: tDone, hasTime: false, anchor: 'done' } : (_calTaskBar(t) || _calTaskPlace(t));
-    if (place) out.push({ kind: 'task', taskId: t.id, title: _calCleanTitle(t.text), color: color, keys: keys, date: place.date, end: place.end, anchor: place.anchor, hasTime: place.hasTime, done: !!t.completed });
+    if (place) out.push({ kind: 'task', taskId: t.id, title: _calCleanTitle(t.text), color: color, keys: keys, date: place.date, end: place.end, anchor: place.anchor, hasTime: place.hasTime, done: !!t.completed, bar: !!t.calBar });
     (t.steps || []).forEach(function (s) {
       var sDone = s.completed ? _calDoneDay(s) : null;
-      var it = { kind: 'step', taskId: t.id, stepId: s.id, title: _calCleanTitle(s.text), parent: _calCleanTitle(t.text), done: !!s.completed || !!t.completed, color: color, keys: keys };
+      var it = { kind: 'step', taskId: t.id, stepId: s.id, title: _calCleanTitle(s.text), parent: _calCleanTitle(t.text), done: !!s.completed || !!t.completed, color: color, keys: keys, bar: !!s.calBar };
       if (sDone) {
         it.date = sDone; it.hasTime = false; it.anchor = 'done';
         it.work = !!((typeof stepSlots === 'function' && stepSlots(s).length) || _calLegacyAt(s));
@@ -405,6 +408,14 @@ function _calItemToFc(it) {
     classNames: ['tlc-item', 'tlc-k-' + it.kind].concat(it.done ? ['tlc-is-done'] : []).concat(it.anchor === 'done' ? ['tlc-at-done'] : []),
     extendedProps: { kind: it.kind, taskId: it.taskId, stepId: it.stepId, parent: it.parent || '', done: it.done, color: it.color, anchor: it.anchor || 'due' },
   };
+  // 하루짜리 막대 (2026-12-11) — 자리 · 끄는 규칙은 그대로 두고 막대로 칠한다. 시간이 있으면 주 보기에서는 그 시각의 칸이다
+  if (it.bar) {
+    ev.display = 'block';
+    ev.backgroundColor = ev.borderColor = it.color;
+    ev.textColor = _calInk(it.color);
+    ev.classNames = ['tlc-bar', 'tlc-bar-1', 'tlc-k-' + it.kind].concat(it.done ? ['tlc-is-done'] : []);
+    ev.extendedProps.bar = true;
+  }
   // 완료일 칸의 줄은 옮기지 않는다(옮기면 마감일이 바뀐다). ⚠️ 다른 항목에 editable 을 아예 넣지 말 것 — undefined 도 false 로 읽힌다
   if (it.anchor === 'done') ev.editable = false;
   return ev;
@@ -783,6 +794,12 @@ function calEnsureFc() {
       if (p.anchor === 'bar' && !isList) return true;   // Task 막대는 기본 막대 그대로
       // 주 보기는 시간을 적지 않고 제목만 — 칸 위치가 곧 시각이다. To Do 는 아래 줄에 상위 Task (예전 Work Diary 처럼, 2026-11-27 사용자 요청)
       var isWeek = arg.view.type === 'timeGridWeek';
+      // 하루짜리 막대: 월 보기는 기본 막대(시간 + 제목), 주 보기는 제목(To Do 는 상위 Task 도)
+      if (p.bar && !isList) {
+        if (!isWeek || (arg.event.allDay && p.kind !== 'step')) return true;
+        return { html: '<span class="tlc-ev tlc-ev-wk tlc-ev-bar"><span class="tlc-ev-txt"><span class="tlc-tt">' + _calEsc(arg.event.title) + '</span>'
+          + (p.kind === 'step' && p.parent ? '<span class="tlc-par">' + _calEsc(p.parent) + '</span>' : '') + '</span></span>' };
+      }
       if (p.kind === 'work') {
         return { html: '<span class="tlc-work-in"><span class="tlc-work-tt">' + _calEsc(arg.event.title) + '</span>'
           + (p.parent ? '<span class="tlc-work-par">' + _calEsc(p.parent) + '</span>' : '') + '</span>' };
