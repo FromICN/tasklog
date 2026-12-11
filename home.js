@@ -1095,6 +1095,7 @@ function focusEnd() {
       madeN++; madeMin += Math.round((b - a) / 60000);
     });
     if (!step.slots.length) delete step.slots;
+    if (step.completed) stepSyncEnd(step);   // 이미 끝낸 To Do 를 더 쟀으면 종료일자도 따라간다
     // 버튼 기록은 예전처럼 To Do 에 붙여 둔다 — 아래 목록과 지우기가 이걸 본다 (fs 로 수행 시간과 이어진다)
     if (!Array.isArray(step.focusSessions)) step.focusSessions = [];
     step.focusSessions.push({ endedAt: nowIso, durSec: sec, log: s.log });
@@ -1191,6 +1192,7 @@ function focusDeleteSession(taskId, stepId, idx) {
   if (gone && Array.isArray(step.slots)) {
     step.slots = step.slots.filter(function(sl) { return sl.fs !== gone.endedAt; });
     if (!step.slots.length) delete step.slots;
+    if (step.completed) { stepFillSlot(step); stepSyncEnd(step); }   // 끝낸 To Do 에는 수행 시간이 하나는 있어야 한다
   }
   if (typeof saveTasks === 'function') saveTasks();
   focusRefreshSiblings();
@@ -1733,9 +1735,12 @@ function hwVisible(id) {
 }
 function hwVisibleWidgets() { return HOME_WIDGETS.filter(function (w) { return hwVisible(w.id); }); }
 
-// 켜면 true. 격자에 빈 칸이 하나도 없으면 켜지 않고 false 를 돌려준다 (2026-11-11) —
-//  예전에는 기본 자리에 그대로 앉아 남의 위젯과 겹쳤다.
+// 켜면 true. 빈 칸에 앉히고, 빈 칸이 하나도 없으면 다른 위젯을 나눠 자리를 만든다(hwMakeRoom, 2026-12-11 사용자 요청
+//  '모든 위젯을 페이지 구분 없이') — 예전엔 빈 칸이 없으면 켜지지 않아, 30칸이 꽉 찬 Recap · Today 에는 다른 위젯을 올릴 수 없었다.
+//  모든 위젯이 1칸짜리로 격자가 꽉 찼을 때만 false. 나눈 위젯의 이름은 _hwShrunk 에 남는다(알림용).
+var _hwShrunk = '';
 function hwSetVisible(id, on) {
+  _hwShrunk = '';
   var L = hwLoadLayout();
   if (!L.visible) L.visible = {};
   if (on) {
@@ -1743,7 +1748,14 @@ function hwSetVisible(id, on) {
     if (!L.place) L.place = {};
     var d = hwDef(id);
     var spot = hwFindFreeSpot(L, id, d ? d.def.w : 1, d ? d.def.h : 1);
-    if (!spot) return false;
+    if (!spot) {
+      var room = hwMakeRoom(id, d ? d.def.w : 1, d ? d.def.h : 1);
+      if (!room) return false;
+      L.place[room.from] = room.keep;
+      spot = room.spot;
+      var fd = hwDef(room.from);
+      _hwShrunk = fd ? (fd.name || fd.title) : '';
+    }
     L.place[id] = spot;
   }
   L.visible[id] = !!on;
@@ -1814,6 +1826,54 @@ function hwFindFreeSpot(L, id, w, h) {
   return null;   // 자리가 없으면 저장된(또는 기본) 자리를 그대로 쓴다
 }
 
+// 빈 칸이 없을 때 — 켜져 있는 위젯 하나를 잘라 새 위젯 자리를 만든다. 오른쪽 열들이나 아래 줄들을 떼어 준다(떼고 남는 쪽이 늘 더 크거나 같다).
+//  고르는 순서: 새 위젯의 원래 크기에 가장 가깝게 들어가는 것 → 더 큰 위젯을 나누는 것. 돌려주는 값 { from, keep, spot }
+function hwMakeRoom(id, w, h) {
+  var best = null;
+  hwVisibleWidgets().forEach(function (x) {
+    if (x.id === id) return;
+    var q = hwPlace(x.id), k;
+    function cand(keep, spot) {
+      var fit = Math.min(spot.w, w) * Math.min(spot.h, h), area = q.w * q.h;
+      // 넓은 위젯을 먼저 — 두 칸짜리를 반으로 쪼개면 둘 다 못 쓰게 작아진다
+      var score = fit * 2 + area;
+      if (!best || score > best.score) best = { from: x.id, keep: keep, spot: spot, score: score };
+    }
+    for (k = 1; k <= Math.floor(q.h / 2); k++)
+      cand({ c: q.c, r: q.r, w: q.w, h: q.h - k }, { c: q.c, r: q.r + q.h - k, w: q.w, h: k });
+    for (k = 1; k <= Math.floor(q.w / 2); k++)
+      cand({ c: q.c, r: q.r, w: q.w - k, h: q.h }, { c: q.c + q.w - k, r: q.r, w: k, h: q.h });
+  });
+  return best;
+}
+
+// ── 편집 중 위젯 고르기 줄 (2026-12-11, 사용자 요청) ──
+//  배치 편집을 켜면 격자 위에 모든 위젯이 이름표로 늘어선다 — 누르면 이 화면(Today · Recap)에 올리거나 내린다.
+//  설정 › Today · Recap 탭의 켜고 끄기와 같은 값이다.
+function hwPaletteSync() {
+  var page = document.querySelector('.home-page'), old = document.getElementById('hw-palette');
+  if (!page || !_hwEditOn) { if (old) old.remove(); return; }
+  var html = '<span class="hw-pal-h">위젯</span>' + HOME_WIDGETS.map(function (w) {
+    var on = hwVisible(w.id), nm = hwEsc(w.name || w.title);
+    return '<button type="button" class="hw-pal-chip' + (on ? ' is-on' : '') + '" aria-pressed="' + on + '" onclick="hwPaletteToggle(\'' + w.id + '\')"'
+      + ' title="' + (on ? '누르면 이 화면에서 내립니다' : '누르면 이 화면에 올립니다') + '">' + nm + '</button>';
+  }).join('');
+  if (!old) {
+    old = document.createElement('div');
+    old.id = 'hw-palette';
+    old.className = 'hw-palette';
+    page.insertBefore(old, page.firstChild);
+  }
+  old.innerHTML = html;
+}
+function hwPaletteToggle(id) {
+  var on = hwVisible(id);
+  if (on && hwVisibleWidgets().length <= 1) { hwToast('위젯을 모두 내릴 수는 없습니다'); return; }
+  if (hwSetVisible(id, !on) === false) hwToast('격자가 꽉 찼습니다 — 다른 위젯을 먼저 내려 주세요');
+  else if (_hwShrunk) hwToast(_hwShrunk + ' 위젯을 줄여 자리를 만들었습니다');
+}
+function hwToast(msg) { if (typeof showNbToast === 'function') showNbToast(msg); else alert(msg); }
+
 // ── 그리기 ──────────────────────────────────
 function buildHomeLayout() {
   var cards = hwVisibleWidgets().map(function (w) {
@@ -1854,6 +1914,7 @@ function hwInitLayout() {
   hwGuideHide();   // 다시 그리면 안내선 칸도 같이 지워진다 — 표시 상태를 맞춰 둔다
   var grid = document.getElementById('home-grid');
   if (!grid) return;
+  hwPaletteSync();   // 격자 높이가 달라지므로 경계선 손잡이를 놓기 전에
   hwApplyTracks(grid);
   hwVisibleWidgets().forEach(function (w) {
     var el = document.getElementById(w.id);
@@ -1881,7 +1942,7 @@ function renderHomeEditBtn() {
   slot.innerHTML = _hwEditOn
     ? '<button type="button" class="btn-primary hw-edit-btn is-on" onclick="hwSetEditMode(false)" aria-pressed="true">완료</button>'
     : '<button type="button" class="btn-secondary hw-edit-btn" onclick="hwSetEditMode(true)" aria-pressed="false"'
-      + ' title="위젯을 옮기고 크기를 바꿉니다">'
+      + ' title="위젯을 올리고 내리고, 옮기고, 크기를 바꿉니다">'
       + '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
       + '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/>'
       + '<rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 14v6M14 17h6"/></svg>'
@@ -1891,6 +1952,8 @@ function renderHomeEditBtn() {
 function hwSetEditMode(on) {
   _hwEditOn = !!on;
   renderHomeEditBtn();
+  hwPaletteSync();
+  hwSyncResponsive();
   // 경계선 손잡이는 px 로 놓여 있다. 부팅 직후(사이드바가 접히는 중)나 창 크기가 바뀐 뒤에 재 둔 값이면
   // 엉뚱한 자리에 선이 그어지므로, 켤 때 지금 격자로 다시 잰다.
   var grid = document.getElementById('home-grid');

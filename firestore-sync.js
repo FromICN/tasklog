@@ -1090,6 +1090,12 @@ function _checkFirstSynced() {
   }
   _fsFirstSynced = true;
   _logSync('서버 값 수신 완료');
+  // 끝낸 To Do 는 모두 수행 시간이 있어야 한다 (2026-12-11 사용자 요청, script.js stepsEnsureWork) — 서버 값을 다 받은 뒤에만 채운다
+  setTimeout(function () {
+    if (!_fsStarted || typeof stepsEnsureWork !== 'function') return;
+    var r = stepsEnsureWork();
+    if (r.docs) { _logSync('수행 시간 채움 ' + r.filled + '건 · 종료일자 맞춤 ' + r.moved + '건'); _rerenderCurrentView(['my-tasklog-data']); }
+  }, 1500);
   if (_fsBackupWaiting) {
     _fsBackupWaiting = false;
     setTimeout(function () {

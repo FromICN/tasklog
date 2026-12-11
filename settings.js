@@ -503,7 +503,7 @@ function buildTabBoardInner(id) {
 
   return '<div class="settings-section-head" style="margin-top:8px;">' + NAME + ' 위젯</div>'
     + '<div class="settings-row-desc" style="margin-bottom:10px;">'
-    + NAME + ' 화면(' + HW_COLS + '×' + HW_ROWS + ' 격자)에 올릴 위젯을 고릅니다. 켜면 빈 칸을 찾아 앉습니다.'
+    + NAME + ' 화면(' + HW_COLS + '×' + HW_ROWS + ' 격자)에 올릴 위젯을 고릅니다. 켜면 빈 칸을 찾아 앉고, 빈 칸이 없으면 다른 위젯을 나눠 자리를 만듭니다.'
     + ' 자리와 크기는 ' + NAME + ' 화면에서 배치 편집을 켜고(아래 단추, 또는 화면 빈 곳 우클릭 › 위젯 배치) 머리글을 끌어 옮기고,'
     + ' 오른쪽 아래 모서리를 끌어 조정합니다. 다른 위젯 위에 놓으면 크기가 달라도 서로 자리를 바꿉니다.'
     + ' Today 와 Recap 은 같은 위젯 목록을 씁니다 — 같은 위젯을 두 화면에 함께 둘 수 있고, 켜고 끄기 · 자리는 화면마다 따로입니다.'
@@ -529,6 +529,7 @@ function settingsToggleBoardWidget(id, wid) {
   });
   if (res === 'last') alert('위젯을 모두 끌 수는 없습니다.');
   else if (res === 'full') alert(NAME + ' 격자에 빈 칸이 없습니다. 다른 위젯을 끄거나 ' + NAME + ' 에서 크기를 줄인 뒤 켜 주세요.');
+  else if (_hwShrunk && typeof showNbToast === 'function') showNbToast(_hwShrunk + ' 위젯을 줄여 자리를 만들었습니다');
   setSettingsTab(id);
 }
 function settingsToggleHomeWidget(wid) { settingsToggleBoardWidget('home', wid); }

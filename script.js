@@ -56,6 +56,8 @@ function highlightText(text, query) {
 
 // 완료 항목의 시각(HH:MM)을 completedAt(우선) → wdLogAt 순으로 구함
 function doneHM(obj) {
+  var le = (obj && Array.isArray(obj.slots)) ? stepLastEnd(obj) : null;   // To Do 는 마지막 수행 시간의 끝이 종료 시각이다
+  if (le) return pad2(le.getHours()) + ':' + pad2(le.getMinutes());
   if (obj && obj.completedAt) { var c = new Date(obj.completedAt); if (!isNaN(c.getTime())) return String(c.getHours()).padStart(2,'0') + ':' + String(c.getMinutes()).padStart(2,'0'); }
   if (obj && obj.wdTimed && obj.wdLogAt) { var w = new Date(obj.wdLogAt); if (!isNaN(w.getTime())) return String(w.getHours()).padStart(2,'0') + ':' + String(w.getMinutes()).padStart(2,'0'); }
   return null;   // 시간 정보가 없으면 null (과거 '00:00' 오표기 방지)
@@ -1752,7 +1754,7 @@ function toggleStep(taskId, stepId, opts) {
   step.completed = !step.completed;
   step.text = applyDonePrefix(step.text, step.completed);
   var now = new Date();
-  if (step.completed) { step.completedAt = now.toISOString(); delete step.wdTimed; delete step.wdLogAt; if (!(opts && opts.noSlot)) stepDoneSlotAdd(step, now); }
+  if (step.completed) { step.completedAt = now.toISOString(); delete step.wdTimed; delete step.wdLogAt; if (!(opts && opts.noSlot) || !stepSlots(step).length) stepDoneSlotAdd(step, now); stepSyncEnd(step); }
   else { delete step.completedAt; delete step.wdTimed; delete step.wdLogAt; stepDoneSlotDrop(step); }
   saveTasks(); refreshDpSteps(task); renderTasks();
 }
@@ -2753,6 +2755,10 @@ function rpSaveStepText(stepId, el) {
     }
   }
 
+  // 종료일자 = 마지막 수행 시간의 끝이므로, 날짜를 고쳤으면 그 수행 시간도 그 날로 옮긴다
+  if (newPrefix6 !== oldPrefix6) stepShiftEnd(s, new Date(2000 + yy, mo - 1, da));
+  stepSyncEnd(s);
+
   rpState.dirty = true;
   rpRefreshSteps();   // 툴팁(전체 일시)·표시 갱신
 }
@@ -2806,6 +2812,87 @@ function stepDoneSlotDrop(s) {
   if (!s || !Array.isArray(s.slots)) return;
   s.slots = s.slots.filter(function (sl) { return !(sl && sl.dn && slotMin(sl) === STEP_DONE_SLOT_MIN); });
   if (!s.slots.length) delete s.slots;
+}
+
+// ── To Do 의 종료일자(시간) = 마지막 수행 시간의 끝 (2026-12-11 사용자 요청) ──
+//  · 끝낸 To Do 에는 수행 시간이 하나는 있어야 한다. 없으면 종료일자 18:00 에 끝나는 10분 한 줄을 넣는다(stepFillSlot) — 사용자가 나중에 고친다.
+//    예전 Work Diary 에서 손으로 놓은 시각(wdTimed) · 잰 길이(wdDurMin)가 있으면 그것을 그대로 수행 시간으로 옮긴다.
+//  · 수행 시간을 더하고 · 옮기고 · 지우면 종료일자([YYMMDD] · completedAt)가 따라간다(stepSyncEnd).
+//    거꾸로 [YYMMDD] 를 손으로 고치면 마지막 수행 시간이 그 날로 옮겨 간다(stepShiftEnd).
+//  · 안 끝난 To Do 는 종료일자가 없으므로 건드리지 않는다. 자정(00:00)에 끝난 수행 시간은 그 전날 23:59 로 본다.
+//  · 넣은 줄의 id 는 To Do 의 id 다 — 두 기기가 같은 To Do 를 동시에 채워도 같은 줄이 되어 겹치지 않는다(동기화는 id 로 합친다). 표시 bf:true
+var STEP_FILL_HOUR = 18;
+function _stepLastSlot(s) {
+  var best = null, at = null;
+  stepSlots(s).forEach(function (sl) {
+    var a = slotDate(sl && sl.start), b = slotDate(sl && sl.end), t = (b && (!a || b > a)) ? b : a;
+    if (t && (!at || t > at)) { at = t; best = sl; }
+  });
+  return best ? { slot: best, at: at } : null;
+}
+function stepLastEnd(s) {
+  var x = _stepLastSlot(s);
+  if (!x) return null;
+  return (!x.at.getHours() && !x.at.getMinutes()) ? new Date(x.at.getTime() - 60000) : x.at;
+}
+// 종료일자를 마지막 수행 시간에 맞춘다. 바뀐 것이 있으면 true. dayOnly = 날짜가 다를 때만(시각만 다른 것은 둔다)
+function stepSyncEnd(s, dayOnly) {
+  var e = (s && s.completed) ? stepLastEnd(s) : null;
+  if (!e) return false;
+  var p6 = String(e.getFullYear()).slice(2) + pad2(e.getMonth() + 1) + pad2(e.getDate());
+  var t = String(s.text || ''), m = /^\[(\d{6})\]/.exec(t), moved = !m || m[1] !== p6;
+  if (moved) s.text = '[' + p6 + '] ' + t.replace(/^\[\d{6}\]\s?/, '');
+  if (dayOnly && !moved) return false;
+  var c = s.completedAt ? new Date(s.completedAt) : null;
+  if (!c || isNaN(c.getTime()) || Math.floor(c / 60000) !== Math.floor(e / 60000)) { s.completedAt = e.toISOString(); return true; }
+  return moved;
+}
+function stepFillSlot(s) {
+  if (!s || !s.completed || stepSlots(s).length) return false;
+  var L = ((s.wdTimed && s.wdLogAt) || s.wdDurMin) && typeof _calLegacyAt === 'function' ? _calLegacyAt(s) : null;
+  var a, b;
+  if (L) { a = L.a; b = L.b; }
+  else {
+    var m = /^\[(\d{2})(\d{2})(\d{2})\]/.exec(String(s.text || ''));
+    var d = m ? new Date(2000 + +m[1], +m[2] - 1, +m[3]) : s.completedAt ? new Date(s.completedAt) : s.dueDateTime ? new Date(s.dueDateTime) : null;
+    if (!d || isNaN(d.getTime())) return false;
+    b = new Date(d.getFullYear(), d.getMonth(), d.getDate(), STEP_FILL_HOUR, 0, 0, 0);
+    a = new Date(b.getTime() - STEP_DONE_SLOT_MIN * 60000);
+  }
+  var sl = { id: typeof s.id === 'number' ? s.id : newSlotId(), start: slotLocal(a), end: slotLocal(b), bf: true };
+  if (!L) sl.dn = true;   // 완료를 풀면 이 10분 줄은 함께 지워진다(stepDoneSlotDrop)
+  s.slots = [sl];
+  return true;
+}
+// [YYMMDD] 를 손으로 고쳤을 때 — 마지막 수행 시간을 그 날로 옮긴다(시각은 그대로)
+function stepShiftEnd(s, day) {
+  var x = _stepLastSlot(s), e = stepLastEnd(s);
+  if (!x || !e || !day || isNaN(day.getTime())) return;
+  var diff = Math.round((new Date(day.getFullYear(), day.getMonth(), day.getDate()) - new Date(e.getFullYear(), e.getMonth(), e.getDate())) / 86400000);
+  if (!diff) return;
+  ['start', 'end'].forEach(function (k) {
+    var d = slotDate(x.slot[k]);
+    if (d) { d.setDate(d.getDate() + diff); x.slot[k] = slotLocal(d); }
+  });
+}
+function stepKeepOneToast() {
+  if (typeof showNbToast === 'function') showNbToast('끝낸 To Do 에는 수행 시간이 하나는 있어야 해요 — 시간을 고쳐 주세요');
+}
+// 모든 끝낸 To Do 를 규칙에 맞춘다 — 서버 값을 다 받은 뒤 한 번 돈다(firestore-sync.js _checkFirstSynced).
+//  이미 맞으면 아무것도 쓰지 않는다. 옛 앱 · 엑셀처럼 이 규칙을 모르는 길로 끝낸 To Do 도 여기서 채워진다.
+function stepsEnsureWork() {
+  var r = { filled: 0, moved: 0, docs: 0 };
+  tasks.forEach(function (t) {
+    var hit = false;
+    (t.steps || []).forEach(function (s) {
+      if (!s || !s.completed) return;
+      if (stepFillSlot(s)) { r.filled++; hit = true; }
+      if (stepSyncEnd(s, true)) { r.moved++; hit = true; }
+    });
+    if (hit) r.docs++;
+  });
+  if (r.docs) saveTasks();
+  return r;
 }
 
 // ── 패널의 수행 시간 칸 (rpState.steps 사본을 고친다 — 저장 버튼을 눌러야 반영) ──
@@ -2878,6 +2965,9 @@ function rpPatchStepRow(s) {
     if (tb) { tb.textContent = rpStepTimeLabel(s); tb.classList.toggle('has-date', !!stepSlotMin(s)); }
     var cb = row.querySelector('.step-cal-btn:not(.step-time-btn)');
     if (cb) { cb.classList.toggle('has-date', !!s.dueDateTime); cb.innerHTML = rpStepDueLabel(s); }
+    // 수행 시간을 고치면 끝낸 To Do 의 [YYMMDD] 도 바뀐다
+    var nm = row.querySelector('.step-text');
+    if (nm && s.completed && document.activeElement !== nm && nm.textContent !== s.text) { nm.textContent = s.text; nm.title = doneFullTip(s); }
   }
   var sum = document.getElementById('rp-sd-' + s.id + '-sum');
   if (sum) { var m = stepSlotMin(s); sum.textContent = m ? '합계 ' + fmtWorkMin(m) : ''; }
@@ -2890,6 +2980,7 @@ function rpSlotAdd(stepId) {
   var b = new Date(a.getTime() + 3600000);
   if (!Array.isArray(s.slots)) s.slots = [];
   s.slots.push({ id: newSlotId(), start: slotLocal(a), end: slotLocal(b) });
+  stepSyncEnd(s);
   _rpTimeOpen = stepId;
   rpState.dirty = true;
   rpRefreshSteps();
@@ -2897,8 +2988,10 @@ function rpSlotAdd(stepId) {
 function rpSlotDelete(stepId, slotId) {
   var s = rpState.steps.find(function (x) { return x.id === stepId; });
   if (!s || !Array.isArray(s.slots)) return;
+  if (s.completed && s.slots.length <= 1) { stepKeepOneToast(); return; }
   s.slots = s.slots.filter(function (sl) { return sl.id !== slotId; });
   if (!s.slots.length) delete s.slots;
+  stepSyncEnd(s);
   rpState.dirty = true;
   rpRefreshSteps();
 }
@@ -2920,6 +3013,7 @@ function rpSlotEdit(stepId, slotId) {
   if (b <= a) b = new Date(b.getTime() + 86400000);
   sl.start = slotLocal(a);
   sl.end = slotLocal(b);
+  stepSyncEnd(s);   // 끝낸 To Do 면 종료일자([YYMMDD])가 따라간다
   rpState.dirty = true;
   // 다시 그리지 않는다 — 다음 칸으로 옮긴 포커스를 지킨다. '+1'(다음 날 끝남) 표시만 맞춘다.
   var nx = row.querySelector('.rp-slot-next'), over = toDateInputVal(b) !== dv;
@@ -3178,7 +3272,7 @@ function rpToggleStep(stepId) {
   s.text = applyDonePrefix(s.text, s.completed);
   // 완료한 '그 순간'의 시각까지 저장 — 취소 시 제거. 수행 시간 10분 한 줄도 같이 (stepDoneSlotAdd, 2026-12-04)
   var now = new Date();
-  if (s.completed) { s.completedAt = now.toISOString(); delete s.wdTimed; delete s.wdLogAt; stepDoneSlotAdd(s, now); }
+  if (s.completed) { s.completedAt = now.toISOString(); delete s.wdTimed; delete s.wdLogAt; stepDoneSlotAdd(s, now); stepSyncEnd(s); }
   else { delete s.completedAt; delete s.wdTimed; delete s.wdLogAt; stepDoneSlotDrop(s); }
   rpState.dirty = true;
   rpRefreshSteps();

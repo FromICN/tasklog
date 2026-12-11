@@ -345,9 +345,28 @@ function _calDoneDay(o) {
   }
   return null;
 }
+// 완료 표시 자리 = 종료 시각 (2026-12-11 사용자 요청): 끝낸 To Do 는 '마지막 수행 시간이 끝난 시각' 에 놓는다.
+//  수행 시간이 없으면 예전 기록의 완료 시각, 그것도 모르면 완료일([YYMMDD])에 종일로. Task 는 수행 시간이 없으므로 완료일 그대로다.
+//  수행 시간이 자정(00:00)에 끝났으면 그 전날로 본다.
+//  완료일([YYMMDD] · completedAt)도 마지막 수행 시간을 따른다(script.js stepSyncEnd) — 그래서 대개 같은 날이다.
+//  ⚠️ 폰 월간 위젯도 같은 규칙 — native-bridge.js doneDayOf · WidgetCloud.doneDayOf (셋을 같이 고칠 것)
+function _calStepEnd(s) {
+  var e = stepLastEnd(s);   // script.js — 자정에 끝난 것은 전날 23:59
+  if (e) return { date: e, hasTime: true };
+  var L = _calLegacyAt(s);
+  if (L) return { date: L.b, hasTime: true };
+  var d = _calDoneDay(s);
+  return d ? { date: d, hasTime: false } : null;
+}
+// 끝난 Task · To Do 의 달력 날짜 (주간업무 글 — recap.js rcReport 가 달력과 같은 날로 센다)
+function _calDoneDate(o) {
+  if (Array.isArray(o.steps)) return _calDoneDay(o);
+  var e = _calStepEnd(o);
+  return e ? e.date : null;
+}
 // 문서마다 Task 한 줄(또는 막대) + To Do 들. 범위로 거르는 것은 FullCalendar 와 부르는 쪽이 한다.
-//  표시 기준 (2026-11-27 사용자 요청): 끝나기 전 = 마감일(Task 는 아래 _calTaskPlace · 막대), 끝난 뒤 = 완료일.
-//   · 끝난 것은 완료일 칸에 종일 한 줄(anchor 'done') — 끌어 옮기지 않는다(옮기면 마감일이 바뀌어 버린다).
+//  표시 기준 (2026-11-27 사용자 요청): 끝나기 전 = 마감일(Task 는 아래 _calTaskPlace · 막대), 끝난 뒤 = 완료일 — To Do 는 종료 시각(위 _calStepEnd, 2026-12-11).
+//   · 끝난 것은 그 날 칸에 한 줄(anchor 'done') — 끌어 옮기지 않는다(옮기면 마감일이 바뀌어 버린다).
 //   · 끝낸 To Do 에 수행 시간이 있거나 완료 시각을 알면, 주 보기에서는 그 블록(calCollectWork)이 그 To Do 다 — 줄은 그리지 않는다(work 표시).
 //   · 완료일을 모르는 완료(접두어 · completedAt 모두 없음)는 예전처럼 마감일에 둔다.
 //   · 상위 Task 만 끝나고 To Do 는 안 끝났으면 그 To Do 는 마감일 그대로(흐리게).
@@ -359,11 +378,11 @@ function calCollectItems() {
     var place = tDone ? { date: tDone, hasTime: false, anchor: 'done' } : (_calTaskBar(t) || _calTaskPlace(t));
     if (place) out.push({ kind: 'task', taskId: t.id, title: _calCleanTitle(t.text), color: color, keys: keys, date: place.date, end: place.end, anchor: place.anchor, hasTime: place.hasTime, done: !!t.completed, bar: !!t.calBar });
     (t.steps || []).forEach(function (s) {
-      var sDone = s.completed ? _calDoneDay(s) : null;
+      var sEnd = s.completed ? _calStepEnd(s) : null;
       var it = { kind: 'step', taskId: t.id, stepId: s.id, title: _calCleanTitle(s.text), parent: _calCleanTitle(t.text), done: !!s.completed || !!t.completed, color: color, keys: keys, bar: !!s.calBar };
-      if (sDone) {
-        it.date = sDone; it.hasTime = false; it.anchor = 'done';
-        it.work = !!((typeof stepSlots === 'function' && stepSlots(s).length) || _calLegacyAt(s));
+      if (sEnd) {
+        it.date = sEnd.date; it.hasTime = sEnd.hasTime; it.anchor = 'done';
+        it.work = sEnd.hasTime;   // 시각을 안다 = 주 보기에 블록이 있다(calCollectWork)
       } else {
         if (!s.dueDateTime) return;
         var sd = new Date(s.dueDateTime);
@@ -481,7 +500,8 @@ function calYearStep(dir) {
 // ── To Do 수행 시간 블록 (2026-11-27, Work Diary 시간표를 주 보기로 옮겼다) ──
 //  · 수행 시간(step.slots) 한 줄 = 블록 하나. 끌면 옮기고, 아래 끝을 끌면 길이가 바뀐다. Ctrl(⌘)을 누른 채 놓으면 복사
 //    (끝낸 To Do 면 완료일이 마지막 수행 시간으로 바뀐다 — 아래 'Ctrl(⌘)+끌기' 절, 2026-11-30).
-//  · 수행 시간이 없는 '완료된' To Do 는 예전 Work Diary 처럼 완료 시각에 점선 블록(길이 wdDurMin, 없으면 60분).
+//  · 수행 시간이 없는 '완료된' To Do 는 완료 시각에 '끝나는' 점선 블록(길이 wdDurMin, 없으면 60분 — 2026-12-11 사용자 요청 '종료 시간 기준',
+//    예전엔 완료 시각에 시작했다). 예전 Work Diary 에서 끌어 놓은 것(wdTimed · wdLogAt)은 그 자리에서 시작한다.
 //    이 블록을 끌거나 늘리면 그 자리로 수행 시간 한 줄이 생기고 wd* 값은 지운다. 완료일([YYMMDD]) · completedAt 은 바꾸지 않는다.
 //  · 주 보기(시간 칸)에만 그린다. 월 보기에는 마감일(끝난 것은 완료일) 줄만 있다.
 //    끝낸 To Do 는 주 보기에서 이 블록만 그린다 — 완료일 줄은 빠진다(calFcEvents, it.work).
@@ -491,11 +511,20 @@ function _calLegacyAt(s) {
   var m = /^\[(\d{2})(\d{2})(\d{2})\]/.exec(String(s.text || ''));
   if (!m) return null;
   var y = 2000 + +m[1], mo = +m[2] - 1, d = +m[3], src = null;
-  if (s.wdTimed && s.wdLogAt) src = new Date(s.wdLogAt);
-  if ((!src || isNaN(src.getTime())) && s.completedAt) src = new Date(s.completedAt);
-  if (!src || isNaN(src.getTime())) return null;   // 시각이 없는 완료는 마감일 줄로만 보인다
-  var a = new Date(y, mo, d, src.getHours(), src.getMinutes(), 0, 0);
-  return { a: a, b: new Date(a.getTime() + Math.max(CAL_WORK_MIN, s.wdDurMin || 60) * 60000) };
+  var dur = Math.max(CAL_WORK_MIN, s.wdDurMin || 60) * 60000, placed = false;
+  if (s.wdTimed && s.wdLogAt) { src = new Date(s.wdLogAt); placed = !isNaN(src.getTime()); }
+  if (!placed && s.completedAt) src = new Date(s.completedAt);
+  if (!src || isNaN(src.getTime())) return null;   // 시각이 없는 완료는 완료일 줄로만 보인다
+  // 정확히 00:00:00 = 완료일만 적은 것(Task 창에서 [YYMMDD] 를 손으로 고치면 이렇게 남는다) → 시각을 모르는 완료로 본다
+  if (!placed && !src.getHours() && !src.getMinutes() && !src.getSeconds()) return null;
+  var at = new Date(y, mo, d, src.getHours(), src.getMinutes(), 0, 0);
+  if (placed) return { a: at, b: new Date(at.getTime() + dur) };
+  // 완료 시각에 끝난다. 하루는 07:00 에 시작하므로(주 보기 칸) 그 앞으로 넘어가 두 칸에 걸치지 않게 자른다
+  var day0 = new Date(at.getTime() - 7 * 3600000);
+  day0.setHours(7, 0, 0, 0);
+  var a = new Date(Math.max(at.getTime() - dur, day0.getTime()));
+  if (at - a < CAL_WORK_MIN * 60000) a = new Date(at.getTime() - CAL_WORK_MIN * 60000);
+  return { a: a, b: at };
 }
 function calCollectWork(start, end, show) {
   var out = [];
@@ -563,6 +592,11 @@ function calMoveWork(info) {
     s.slots.push({ id: id0, start: slotLocal(a), end: slotLocal(b) });
   }
   if (p.slotId == null) { delete s.wdTimed; delete s.wdLogAt; delete s.wdDurMin; }   // 이제 수행 시간으로 그린다
+  // 옮기거나 늘려도 끝낸 To Do 의 완료일은 마지막 수행 시간의 끝이다 (2026-12-11 사용자 요청). 날짜가 바뀌었을 때만 알린다
+  if (!copy && s.completed) {
+    var day0 = String(s.text || '').slice(0, 8), tail = _calDoneToLastSlot(s);
+    if (String(s.text || '').slice(0, 8) !== day0) msg = '수행 시간을 옮겼습니다' + tail;
+  }
   if (copy) info.revert();
   _calAfterMove();
   if (msg) _calToast(msg);
@@ -581,15 +615,9 @@ function _calSpanText(a, b) { return (a.getMonth() + 1) + '/' + a.getDate() + ' 
 function _calToast(msg) { if (typeof showNbToast === 'function') showNbToast(msg); }
 // 끝낸 To Do 의 완료일([YYMMDD] · completedAt) = 마지막 수행 시간의 끝. 알림 글에 붙일 꼬리를 돌려준다
 function _calDoneToLastSlot(s) {
-  var last = null;
-  stepSlots(s).forEach(function (sl) {
-    var a = slotDate(sl.start), b = slotDate(sl.end), t = (b && (!a || b > a)) ? b : a;
-    if (t && (!last || t > last)) last = t;
-  });
+  stepSyncEnd(s);
+  var last = stepLastEnd(s);
   if (!last) return '';
-  var p6 = String(last.getFullYear()).slice(2) + _calPad(last.getMonth() + 1) + _calPad(last.getDate());
-  s.text = '[' + p6 + '] ' + String(s.text || '').replace(/^\[\d{6}\]\s?/, '');
-  s.completedAt = last.toISOString();
   return ' · 완료일 ' + (last.getMonth() + 1) + '/' + last.getDate() + ' ' + _calHm(last);
 }
 // To Do 줄을 Ctrl 을 누른 채 놓았을 때 — 마감일은 그대로 두고 놓은 자리에 수행 시간 한 줄
@@ -690,8 +718,10 @@ function calWorkDelete(taskId, sid, slotId) {
   var f = _calWorkFind(taskId, sid);
   if (!f || !Array.isArray(f.s.slots)) return;
   calPopClose(true);
+  if (f.s.completed && f.s.slots.length <= 1) { stepKeepOneToast(); return; }
   f.s.slots = f.s.slots.filter(function (x) { return String(x.id) !== String(slotId); });
   if (!f.s.slots.length) delete f.s.slots;
+  stepSyncEnd(f.s);
   _calAfterMove();
 }
 
@@ -735,6 +765,8 @@ function calEnsureFc() {
     //  새벽 2시 항목은 전날 칸 아래쪽에 보인다. 놓은 자리의 실제 날짜 · 시각은 FullCalendar 가 맞게 준다.
     slotMinTime: '07:00:00',
     slotMaxTime: '31:00:00',
+    // 끝 시각이 없는 항목은 1시간짜리로 본다 — 밤 11시 넘어 놓인 것이 월 보기에서 다음 날 칸까지 걸치지 않게 (2026-12-11)
+    nextDayThreshold: '07:00:00',
     scrollTime: '07:00:00',
     slotDuration: '00:30:00',
     snapDuration: '00:15:00',
@@ -1094,8 +1126,8 @@ function calItemPop(p, anchor) {
   var done = !!o.completed;
   var kindLabel = isStep ? 'To Do' : 'Task';
   var rows = '<div class="tlc-pop-row">' + _calEsc(_calItemWhen(p, found)) + '</div>';
-  var dd = done ? _calDoneDay(o) : null;
-  if (dd) rows = '<div class="tlc-pop-row">완료 ' + _calEsc(_calFmtWhen(dd.toISOString(), false)) + '</div>'
+  var de = !done ? null : isStep ? _calStepEnd(o) : { date: _calDoneDay(o), hasTime: false };
+  if (de && de.date) rows = '<div class="tlc-pop-row">완료 ' + _calEsc(_calFmtWhen(de.date.toISOString(), de.hasTime)) + '</div>'
     + (_calItemWhen(p, found) ? '<div class="tlc-pop-row tlc-pop-dim">마감 ' + _calEsc(_calItemWhen(p, found)) + '</div>' : '');
   if (isStep && typeof stepSlotMin === 'function' && stepSlotMin(o)) rows += '<div class="tlc-pop-row tlc-pop-dim">수행 시간 ' + _calEsc(fmtWorkMin(stepSlotMin(o))) + '</div>';
   var proj = _calProjectLine(t);

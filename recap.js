@@ -204,29 +204,48 @@ function renderRecapTrackerWidget() {
     + '</div>'
     + '<div class="rct-grid">' + html + '</div>';
   rcTrackFit();
+  rcTrackWatch();
 }
-// 주 단추를 위젯 칸에 꽉 맞춘다 — 단추가 가장 커지는 열 수를 고른다(연간 달력 rcYearFit 과 같은 방식). 너무 작으면 스크롤로 둔다
-var RCT_GAP = 5;
-function rcTrackFit() {
-  var grid = document.querySelector('#rctrk-body .rct-grid');
+// 주 단추를 위젯 칸에 꽉 맞춘다 — 단추가 가장 커지는 열 수를 고르고, 위젯이 작아지면 단추 · 글자 · 간격도 함께 줄인다.
+//  스크롤바는 생기지 않는다 (2026-12-11 사용자 요청). 번호를 읽기 어려울 만큼 작으면 연도 줄도 접는다(.rct-nohead).
+//  폰은 카드가 내용만큼 자라므로 맞추지 않는다 — 손가락으로 누르기 좋은 높이(CSS 34px)로 둔다.
+var _rctRO = null;   // Task 창이 열려 본문이 좁아질 때처럼 격자 엔진이 모르는 크기 변화도 따라간다
+function rcTrackWatch() {
+  var body = document.getElementById('rctrk-body');
+  if (!body || typeof ResizeObserver !== 'function') return;
+  if (_rctRO) _rctRO.disconnect(); else _rctRO = new ResizeObserver(function () { rcTrackFit(); });
+  _rctRO.observe(body);
+}
+function rcTrackFit(noHead) {
+  var body = document.getElementById('rctrk-body'), grid = body ? body.querySelector('.rct-grid') : null;
   if (!grid) return;
-  grid.classList.remove('rct-fit');
-  grid.style.gridTemplateColumns = grid.style.gridTemplateRows = '';
-  // 폰은 카드가 내용만큼 자라므로 맞추지 않는다 — 손가락으로 누르기 좋은 높이(CSS 34px)로 둔다
-  if (typeof appIsMobileLayout === 'function' && appIsMobileLayout()) return;
-  var n = grid.children.length, W = grid.clientWidth - 4, H = grid.clientHeight - 4;   // 4 = 이번 주 테두리 자리(.rct-grid padding 2px)
-  if (!n || W < 80 || H < 50) return;
-  var best = null;
-  for (var cols = 4; cols <= n; cols++) {
-    var rows = Math.ceil(n / cols);
-    var s = Math.min((W - RCT_GAP * (cols - 1)) / cols, (H - RCT_GAP * (rows - 1)) / rows * 1.3);
-    if (!best || s > best.s) best = { cols: cols, rows: rows, s: s };
-  }
-  if (!best || best.s < 24) return;
+  var st = grid.style, n = grid.children.length;
+  if (typeof appIsMobileLayout === 'function' && appIsMobileLayout()) { body.classList.remove('rct-nohead'); st.cssText = ''; grid.classList.remove('rct-fit'); return; }
   grid.classList.add('rct-fit');
-  grid.style.gridTemplateColumns = 'repeat(' + best.cols + ', minmax(0, 1fr))';
-  grid.style.gridTemplateRows = 'repeat(' + best.rows + ', minmax(0, 1fr))';
-  grid.style.setProperty('--rct-fs', Math.max(11, Math.min(14, best.s * 0.34)).toFixed(1) + 'px');
+  body.classList.toggle('rct-nohead', !!noHead);
+  var W = grid.clientWidth, H = grid.clientHeight;
+  if (!noHead && H < 36) { rcTrackFit(true); return; }
+  if (!n || W < 20 || H < 10) return;
+  var best = null;
+  // 간격을 5px 부터 줄여 본다 — 단추(짧은 쪽)가 간격의 4배는 되어야 그 간격을 쓴다
+  [5, 3, 2, 1].some(function (gap) {
+    var pad = gap > 1 ? 2 : 1, w = W - pad * 2, h = H - pad * 2;
+    best = null;
+    for (var cols = 1; cols <= n; cols++) {
+      var rows = Math.ceil(n / cols), cw = (w - gap * (cols - 1)) / cols, ch = (h - gap * (rows - 1)) / rows;
+      var s = Math.min(cw, ch * 1.3);
+      if (!best || s > best.s) best = { cols: cols, rows: rows, cw: cw, ch: ch, s: s, gap: gap, pad: pad };
+    }
+    return Math.min(best.cw, best.ch) >= gap * 4;
+  });
+  var fs = Math.max(5, Math.min(14, best.cw * 0.5, best.ch * 0.62));
+  if (!noHead && fs < 8) { rcTrackFit(true); return; }   // 번호를 읽기 어려울 만큼 작다 → 연도 줄까지 단추에 준다
+  st.gridTemplateColumns = 'repeat(' + best.cols + ', minmax(0, 1fr))';
+  st.gridTemplateRows = 'repeat(' + best.rows + ', minmax(0, 1fr))';
+  st.gap = best.gap + 'px';
+  st.padding = best.pad + 'px';
+  st.setProperty('--rct-fs', fs.toFixed(1) + 'px');
+  st.setProperty('--rct-r', Math.max(2, Math.min(7, best.ch * 0.25)).toFixed(1) + 'px');
 }
 function rcTrackStep(d) { _rcTrackYear = d ? _rcTrackYear + d : new Date().getFullYear(); renderRecapTrackerWidget(); }
 
@@ -297,7 +316,7 @@ function rcHabitOpen(year, key) {
 }
 
 // ── 주간업무 글 (2026-12-11, 사용자 요청) ──────────────
-//  '금주 실적' · '차주 계획' 을 Task · To Do 에서 저절로 만든다. 날짜 기준은 달력과 같다(완료일 = calpage.js _calDoneDay).
+//  '금주 실적' · '차주 계획' 을 Task · To Do 에서 저절로 만든다. 날짜 기준은 달력과 같다(calpage.js _calDoneDate — To Do 는 마지막 수행 시간이 끝난 날).
 //   · 금주 실적: 그 주에 끝낸 Task · To Do, 그 주에 수행 시간을 적었지만 아직 안 끝난 To Do('진행')
 //   · 차주 계획: 다음 주 마감인 Task · To Do, 다음 주에 시작하는 Task, 이번 주 마감인데 못 끝낸 것('이월')
 //     지난 주를 나중에 쓸 때는 '그 주가 끝난 때' 를 기준으로 본다 — 그 뒤에 끝낸 것도 계획에 남는다(openThen).
@@ -317,7 +336,7 @@ function rcReport(key) {
   var now = getWeekRange(key), nxt = getWeekRange(getNextWeekKey(key));
   function hit(d, w) { return !!d && d >= w.start && d <= w.end; }
   function dt(v) { if (!v) return null; var d = new Date(v); return isNaN(d.getTime()) ? null : d; }
-  function doneAt(o) { return o.completed ? _calDoneDay(o) : null; }
+  function doneAt(o) { return o.completed ? _calDoneDate(o) : null; }
   function openThen(o) { var d = doneAt(o); return !o.completed || !!(d && d > now.end); }
   function title(o) { return jnlCleanText(o.text) || '(이름 없음)'; }
   var done = [], plan = [];

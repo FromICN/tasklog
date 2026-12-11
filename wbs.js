@@ -1634,6 +1634,7 @@ function wbsStepFromTask(t) {
   } else if (due) {
     step.dueDateTime = due; step.hasTime = !!t.hasTime;
   }
+  if (step.completed) { stepFillSlot(step); stepSyncEnd(step, true); }   // 끝낸 To Do 에는 수행 시간이 하나는 있어야 한다 (2026-12-11)
   if (due && start && !sameDay) lost.push('Start ' + _wbsMD(start) + ' (마감 ' + _wbsMD(due) + ' 만 남습니다)');
 
   if (String(t.notes || '').trim()) lost.push('Memo');

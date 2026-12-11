@@ -2452,15 +2452,16 @@ button.rch-row:hover { background: var(--surface-hover); }
 .rcy-fit .tlc-mg { flex: 1 1 auto; min-height: 0; gap: 2px; grid-template-rows: auto repeat(6, minmax(0, 1fr)); }
 .rcy-fit .tlc-mg-d { aspect-ratio: auto; width: 100%; height: 100%; border-radius: var(--radius-xs); font-size: var(--tlc-yfs, 10px); }
 .rcy-fit .tlc-mg-dow { font-size: max(8px, calc(var(--tlc-yfs, 10px) * 0.85)); padding-bottom: 1px; }
-/* Weekly Tracker — 1~53주 번호 단추만 (2026-12-11). 칸에 맞추는 것은 recap.js rcTrackFit, 너무 작으면 이 기본값으로 스크롤한다 */
+/* Weekly Tracker — 1~53주 번호 단추만 (2026-12-11). 열 · 줄 수 · 간격 · 글자 크기는 recap.js rcTrackFit 이 위젯 크기에 맞춰 정한다 — 스크롤하지 않는다 */
 .rct-grid {
-  flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; padding: 2px; box-sizing: border-box;
-  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); grid-auto-rows: 28px; gap: 5px; align-content: start;   /* 5px = RCT_GAP */
+  flex: 1 1 auto; min-height: 0; overflow: hidden; display: grid; padding: 2px; box-sizing: border-box;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); grid-auto-rows: 28px; gap: 5px; align-content: start;
 }
-.rct-grid.rct-fit { align-content: stretch; overflow: hidden; }
+.rct-grid.rct-fit { flex: 1 1 0; align-content: stretch; }
+#rctrk-body.rct-nohead .rcw-head { display: none; }
 .rct-wk {
-  min-width: 0; min-height: 0; padding: 0; border: 1px solid var(--border); border-radius: 7px;
-  background: transparent; color: var(--text-2); font: 600 var(--rct-fs, 12px) var(--tl-sans); cursor: pointer; font-variant-numeric: tabular-nums;
+  min-width: 0; min-height: 0; padding: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--rct-r, 7px);
+  background: transparent; color: var(--text-2); font: 600 var(--rct-fs, 12px)/1 var(--tl-sans); white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums;
 }
 .rct-wk:hover:not(:disabled) { border-color: var(--brand-primary); color: var(--text-1); }
 .rct-wk.done { background: var(--brand-primary); border-color: transparent; color: #fff; }
@@ -2718,3 +2719,14 @@ body .tlc-btn.tlc-report:hover:not(:disabled) { background: color-mix(in srgb, v
 .tlc-fc .fc-event.tlc-bar .tlc-ev-bar { padding: 0 3px; }
 .tlc-fc .tlc-ev-bar .tlc-par { opacity: .8; }
 .tlc-fc .fc-daygrid-block-event.tlc-bar .fc-event-time { font-weight: 500; }
+
+/* ── 배치 편집 중 위젯 고르기 줄 (home.js hwPaletteSync, 2026-12-11) ── */
+.hw-palette { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+.hw-pal-h { margin-right: 4px; font: 700 12px var(--tl-sans); color: var(--text-2); }
+.hw-pal-chip {
+  height: 28px; padding: 0 12px; border: 1px solid var(--border); border-radius: 14px; background: transparent;
+  color: var(--text-3); font: 500 12px var(--tl-sans); white-space: nowrap; cursor: pointer;
+}
+.hw-pal-chip:hover { border-color: var(--brand-primary); color: var(--text-1); }
+.hw-pal-chip.is-on { border-color: transparent; background: var(--tl-soft); color: var(--brand-primary); font-weight: 600; }
+@media (max-width: 768px) { .hw-palette { display: none; } }
