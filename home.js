@@ -504,6 +504,20 @@ function renderHomeMandalartWidget() {
 }
 
 // ── 4. HABIT TRACKER ──────────────────────
+//  **올해 만다라트의 습관만** 보여 준다 (2026-12-11). 예전에는 모든 해의 습관을 늘어놓아서,
+//  이듬해 만다라트를 미리 만들면 같은 습관이 해마다 한 줄씩 반복됐다.
+//  ⚠️ 폰 위젯의 거울(native-bridge.js buildHabits · WidgetCloud.buildHabits)도 같은 규칙이다.
+//
+//  최근 7일이 지난해에 걸치는 1월 초에는, 지난해 날짜를 지난해 만다라트의 같은 습관에서 읽고 쓴다.
+//  실적(mdtHabitYearWeeks)이 그 해 만다라트에서 그 해 날짜만 세기 때문이다.
+function homeHabitOfYear(all, h, year) {
+  if (+h.m.year === year) return h;
+  var name = String(h.a.text).trim();
+  var same = all.filter(function(x) { return +x.m.year === year && String(x.a.text).trim() === name; });
+  // 같은 이름이 둘이면 같은 칸(Section · Project 번호)의 것을 먼저
+  return same.find(function(x) { return x.sg.id === h.sg.id && x.a.id === h.a.id; }) || same[0] || null;
+}
+
 function renderHomeHabitWidget() {
   var el = document.getElementById('habit-body');
   if (!el) return;
@@ -511,12 +525,13 @@ function renderHomeHabitWidget() {
     el.innerHTML = emptyWidget('🌱', '등록된 습관 목표가 없습니다.\n만다라트에서 추가해보세요');
     return;
   }
-  var habits = getAllHabitActions();
-  if (!habits || !habits.length) {
+  var today = new Date();
+  var all = getAllHabitActions() || [];
+  var habits = all.filter(function(h) { return +h.m.year === today.getFullYear(); });
+  if (!habits.length) {
     el.innerHTML = emptyWidget('🌱', '등록된 습관 목표가 없습니다.\n만다라트에서 추가해보세요');
     return;
   }
-  var today = new Date();
   // 요일은 영문 한 글자(2026-11-27 사용자 요청 — 예전 일·월·화…). 마우스를 올리면 한글 요일 · 날짜가 보인다
   var DOW = ['S','M','T','W','T','F','S'];
   var DOW_KO = ['일','월','화','수','목','금','토'];
@@ -529,15 +544,16 @@ function renderHomeHabitWidget() {
     return (x.a.text || '').localeCompare(y.a.text || '', 'ko');
   });
   var html = habits.map(function(h) {
-    var a = h.a, sg = h.sg, log = a.habitLog || {};
-    // 오늘 포함 최근 7일(과거→오늘) 표시 — 모든 칸 클릭 가능
+    var a = h.a;
+    // 오늘 포함 최근 7일(과거→오늘) 표시 — 그 해 만다라트에 없는 날만 빼고 모두 누를 수 있다
     var base = new Date(today.getTime()); base.setHours(0,0,0,0);
     var dots = '';
     for (var j=6; j>=0; j--) {
       var day=new Date(base.getTime()); day.setDate(base.getDate()-j);
-      var dk=fmtKey(day), done=!!log[dk], isToday=(j===0);
-      var cls='habit-dot'+(done?' done':'')+(isToday?' today':'');
-      var oc=' onclick="hpToggleHabitDay(\''+h.m.year+'\','+sg.id+','+a.id+',\''+dk+'\')"';
+      var src=homeHabitOfYear(all, h, day.getFullYear());
+      var dk=fmtKey(day), done=!!(src && src.a.habitLog && src.a.habitLog[dk]), isToday=(j===0);
+      var cls='habit-dot'+(done?' done':'')+(isToday?' today':'')+(src?'':' future');
+      var oc=src ? ' onclick="hpToggleHabitDay(\''+src.m.year+'\','+src.sg.id+','+src.a.id+',\''+dk+'\')"' : '';
       dots += '<div class="'+cls+'"'+oc+' title="'+(day.getMonth()+1)+'/'+day.getDate()+' ('+DOW_KO[day.getDay()]+')"><span class="habit-dot-dow">'+DOW[day.getDay()]+'</span></div>';
     }
     return '<div class="habit-row">'

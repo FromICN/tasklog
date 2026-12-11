@@ -15,7 +15,7 @@
   "auth.js": "a27760e6f9bf",
   "mandalart.js": "b38f72aff2ae",
   "lifewheel.js": "52e2ba192408",
-  "home.js": "bc213eab40f0",
+  "home.js": "1ad1c6d6cc47",
   "habit.js": "863576396495",
   "fullcalendar.min.js": "87306232f16a",
   "calpage.js": "0b44519636a1",
@@ -32,6 +32,6 @@
   "yearsync.js": "20e085b8cc42",
   "script.js": "0e8940bd8afb",
   "layout.js": "70014fb8d1c1",
-  "pwa.js": "139477d5e16b",
+  "pwa.js": "37038f8dd119",
   "mobile-ui.js": "ff2c7494ef27"
 }
