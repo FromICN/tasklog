@@ -1,11 +1,13 @@
 // =============================================================
-//  📅 Calendar 페이지 (사이드바 메뉴) — 본문을 구글 캘린더 구성으로
+//  📅 WEEK · CALENDAR · Gantt 페이지 — 본문을 구글 캘린더 구성으로
+//   · 2026-12-11 사용자 요청: 한 페이지의 보기 탭(주 · 월 · Gantt)이던 것을 메뉴 셋으로 나눴다.
+//     그리는 코드 · 보는 날짜(_cal.date) · 표시/Section 필터는 셋이 함께 쓴다 — 페이지를 옮겨도 보던 날짜가 이어진다.
 //   · 일·주·월·목록 = FullCalendar 표준판(fullcalendar.min.js, MIT)
 //   · 연도 보기·검색 결과 = 이 파일이 직접 그린다.
 //     한 해 1000건을 칸마다 글자로 찍으면 읽을 수 없어서, 연도 보기는 양만 칠한다.
 //   · Task = Due 날짜에 한 줄 / To Do = 자기 마감일에 한 줄 / 완료도 기본으로 보인다(2026-11-10 사용자 요청, 흐리게·취소선)
 //     Task 203건이 모두 Start·Due 를 갖고 있어 막대로 그리면 달력이 덮인다.
-//   · Gantt = 보기 탭 하나(2026-11-10, 사이드바 Gantt 메뉴를 옮겨 왔다). 그리는 것은 gantt.js 다.
+//   · Gantt 페이지의 본문을 그리는 것은 gantt.js 다.
 //   · Google 캘린더 연동은 2026-11-11 사용자 결정으로 없앴다 — 구글 일정은 Task 로 옮겨 TaskLog 안에서만 쓴다.
 //   · TaskLog 의 '일정'(kind:'event')과 반복은 2026-11-10 에 없앴다 — 달력에 그리는 것은 Task 와 To Do 뿐이다.
 // =============================================================
@@ -13,10 +15,10 @@
 // 2026-11-27 사용자 요청: 일 · 목록 보기를 없앴고, 연 보기는 Recap 의 연간 달력 위젯으로 옮겼다(recap.js).
 //  주 보기는 Work Diary 의 시간표를 이어받았다 — 07:00 에 시작해 다음 날 07:00 까지, To Do 수행 시간 블록을 끌고 늘린다.
 //  예전 보기 이름(day · list · year)으로 들어오면 _calViewId 가 주 · 월로 바꾼다(저장된 보기 · 폰 위젯 · 바로가기).
-var CAL_VIEWS = [
-  { id: 'week',  label: '주',   fc: 'timeGridWeek' },
-  { id: 'month', label: '월',   fc: 'dayGridMonth' },
-  { id: 'gantt', label: 'Gantt', fc: null          },   // gantt.js renderGanttView 가 #tlc-gantt 에 그린다
+var CAL_VIEWS = [   // menu = 그 보기를 그리는 메뉴 id (2026-12-11 — 보기마다 페이지 하나)
+  { id: 'week',  menu: 'week',     fc: 'timeGridWeek' },
+  { id: 'month', menu: 'calendar', fc: 'dayGridMonth' },
+  { id: 'gantt', menu: 'gantt',    fc: null           },   // gantt.js renderGanttView 가 #tlc-gantt 에 그린다
 ];
 var CAL_OLD_VIEWS = { day: 'week', list: 'month', year: 'month' };
 function _calViewId(id) { return CAL_OLD_VIEWS[id] || id; }
@@ -65,20 +67,14 @@ function _calSave(key, val) {
 function _calFirstDay() { return (typeof appWeekStart === 'function' && appWeekStart() === 'sun') ? 0 : 1; }
 function _calViewDef(id) { id = _calViewId(id); return CAL_VIEWS.find(function (v) { return v.id === id; }) || CAL_VIEWS[0]; }
 
-// PC 는 주, 폰은 월이 기본(2026-11-27 — 목록 보기를 없앴다). 마지막에 본 보기를 기기별로 기억한다.
-function _calInitialView() {
-  var saved = null;
-  try { saved = _calViewId(localStorage.getItem('cal-view-' + _calProfile())); } catch (e) {}
-  if (CAL_VIEWS.some(function (v) { return v.id === saved; })) return saved;
-  return _calProfile() === 'mobile' ? 'month' : 'week';
-}
-
-// 다른 메뉴(홈 Gantt 위젯 제목 등)에서 Calendar 를 특정 보기로 열 때 — navToMenu 가 렌더 전에 부른다
-function calPresetView(id) {
-  id = _calViewId(id);
-  if (!CAL_VIEWS.some(function (v) { return v.id === id; })) return;
-  _cal.view = id;
-  _calSave('cal-view-' + _calProfile(), id);
+// 보기(week · month · gantt)가 지금 페이지가 아니면 그 페이지로 옮긴다. 옮겼으면 true —
+//  navToMenu 가 본문을 이미 그렸다(날짜 · 검색은 부르는 쪽이 먼저 맞춰 둔다).
+function _calGoPage(view) {
+  var menu = _calViewDef(view).menu;
+  if (typeof currentMenu !== 'undefined' && currentMenu === menu) return false;
+  if (typeof navToMenu !== 'function') return false;
+  navToMenu(menu);
+  return true;
 }
 
 // ── 무엇을 보여 줄지 (기기별) ──
@@ -1146,9 +1142,6 @@ function calScrollList() {
 
 // ── 상단 도구 ──
 function calToolsHtml() {
-  var views = CAL_VIEWS.map(function (v) {
-    return '<button type="button" class="tlc-seg-btn" data-view="' + v.id + '" onclick="calSetView(\'' + v.id + '\')">' + v.label + '</button>';
-  }).join('');
   return '<div class="tlc-tools">'
     + '<div class="tlc-group tlc-group-nav">'
     +   '<button type="button" class="tlc-btn tlc-create" onclick="calCreate()" aria-label="만들기"><span aria-hidden="true">+</span><span class="tlc-create-label"> 만들기</span></button>'
@@ -1174,9 +1167,19 @@ function calToolsHtml() {
     +     '<button type="button" class="tlc-btn" id="tlc-show-btn" onclick="calToggleMenu(\'show\')">표시 ▾</button>'
     +     '<div class="tlc-menu tlc-menu-right" id="tlc-menu-show" hidden></div>'
     +   '</span>'
-    +   '<div class="tlc-seg" role="group" aria-label="보기">' + views + '</div>'
+    // WEEK 에만 — 보고 있는 주의 주간업무(금주 실적 · 차주 계획 · 회고)를 쓰는 창 (recap.js rcWeekOpen)
+    +   (_cal.view === 'week' ? '<button type="button" class="tlc-btn tlc-report" id="tlc-report-btn" onclick="calWeekReport()">주간업무 작성</button>' : '')
     + '</div>'
     + '</div>';
+}
+// 주 제목 — 하루를 다음 날 07:00 까지 그려서(slotMaxTime) FullCalendar 제목은 끝 날짜가 하루 더 나온다(7일 – 14일)
+function _calWeekTitle(s) {
+  var e = new Date(s.getFullYear(), s.getMonth(), s.getDate() + 6);
+  var y = s.getFullYear() !== e.getFullYear(), m = y || s.getMonth() !== e.getMonth();
+  // 폰은 자리가 좁아 올해면 연도를 뺀다
+  var yr = (_calProfile() === 'mobile' && !y && s.getFullYear() === new Date().getFullYear()) ? '' : s.getFullYear() + '년 ';
+  return yr + (s.getMonth() + 1) + '월 ' + s.getDate() + '일 – '
+    + (y ? e.getFullYear() + '년 ' : '') + (m ? (e.getMonth() + 1) + '월 ' : '') + e.getDate() + '일';
 }
 function calSyncTools() {
   var title = _calEl('tlc-title');
@@ -1186,6 +1189,7 @@ function calSyncTools() {
     else if (_cal.view === 'year') text = calYearShown() + '년';
     else if (_cal.view === 'list') text = appPeriodLabel() + ' 목록';
     else if (_cal.view === 'gantt') text = _cal.date.getFullYear() + '년 ' + (_cal.date.getMonth() + 1) + '월';
+    else if (_cal.view === 'week' && _cal.fc) text = _calWeekTitle(_cal.fc.view.currentStart);
     else text = _cal.fc ? _cal.fc.view.title : '';
     title.textContent = text + ' ▾';
   }
@@ -1217,16 +1221,27 @@ function calSyncTools() {
   var prev = _calEl('tlc-prev'), next = _calEl('tlc-next');
   if (prev) prev.disabled = inYear && calYearStep(-1) === null;
   if (next) next.disabled = inYear && calYearStep(1) === null;
-  document.querySelectorAll('.tlc-seg-btn').forEach(function (b) {
-    b.classList.toggle('is-on', !_cal.query && b.getAttribute('data-view') === _cal.view);
-  });
+  // 아직 오지 않은 주의 주간업무는 쓰지 않는다(Weekly Tracker 와 같다)
+  var rep = _calEl('tlc-report-btn');
+  if (rep) {
+    var ahead = typeof getWeekKey === 'function' && calReportWeekKey() > getWeekKey();
+    rep.disabled = ahead;
+    rep.title = ahead ? '아직 오지 않은 주입니다' : '금주 실적 · 차주 계획 · 회고 쓰기';
+  }
+}
+// WEEK 가 보여 주는 주의 주차 키. 일요일에 시작하는 달력이면 그 주의 수요일이 든 주(월 ~ 일)로 본다
+function calReportWeekKey() {
+  var s = (_cal.fc && _cal.fc.view && _cal.fc.view.type === 'timeGridWeek') ? _cal.fc.view.currentStart : _cal.date;
+  return getWeekKey(new Date(s.getFullYear(), s.getMonth(), s.getDate() + 3));
+}
+function calWeekReport() {
+  calCloseMenus();
+  if (typeof rcWeekOpen === 'function' && typeof getWeekKey === 'function') rcWeekOpen(calReportWeekKey());
 }
 function calSetView(id) {
   calCloseMenus();
-  _cal.view = _calViewDef(id).id;
-  _calSave('cal-view-' + _calProfile(), _cal.view);   // 예전 이름은 _calViewDef 가 주 · 월로 바꿔 준다
-  _cal.scrollTo = (_cal.view === 'list') ? _calKey(_cal.date) : null;
   _calClearSearch();
+  if (_calGoPage(id)) return;
   calRefresh();
 }
 function calStep(dir) {
@@ -1273,8 +1288,7 @@ function calGoDate(key, view) {
   _calClearSearch();
   var p = key.split('-');
   _cal.date = new Date(+p[0], +p[1] - 1, +p[2]);
-  if (view) { view = _calViewId(view); _cal.view = view; _calSave('cal-view-' + _calProfile(), view); }
-  if (_cal.view === 'list') _cal.scrollTo = key;
+  if (view && _calGoPage(view)) return;
   if (_cal.fc) _cal.fc.gotoDate(_cal.date);
   calRefresh();
 }
@@ -1628,20 +1642,21 @@ function calWatchSize() {
   _cal.ro.observe(body);
 }
 
-// ── 메인 렌더 ──
-function renderCalendarView() {
+// ── 메인 렌더 — 메뉴 셋(script.js MENU_RENDERERS)이 보기만 다르게 부른다 ──
+function renderWeekView()     { calRenderPage('week'); }
+function renderCalendarView() { calRenderPage('month'); }
+function renderGanttPage()    { calRenderPage('gantt'); }
+function calRenderPage(view) {
   var content = _calEl('page-content');
   if (!content) return;
-  if (_calEl('tlc-body')) { calRefresh(); return; }
+  // 같은 페이지가 이미 있으면(저장 · 원격 반영 뒤) 다시 만들지 않는다 — 보던 날짜 · 스크롤이 그대로다
+  if (_calEl('tlc-body') && _cal.view === view) { calRefresh(); return; }
 
   calDestroyFc();
   calPopClose(true);
   _cal.menu = null;
-  if (_cal.view) _cal.view = _calViewId(_cal.view);
-  if (!_cal.view) {
-    _cal.view = _calInitialView();
-    if (_cal.view === 'list') _cal.scrollTo = _calKey(new Date());
-  }
+  if (_cal.view !== view) _calClearSearch();   // 다른 페이지에서 찾던 검색어를 물려받지 않는다
+  _cal.view = view;
   content.innerHTML = '<div class="tlc-page">' + calToolsHtml()
     + '<div class="tlc-body" id="tlc-body">'
     +   '<div class="tlc-fc" id="tlc-fc"></div>'
@@ -1676,7 +1691,7 @@ var CAL_KEYS = {
   KeyT: function () { calToday(); }, KeyJ: function () { calStep(1); }, KeyN: function () { calStep(1); },
   KeyK: function () { calStep(-1); }, KeyP: function () { calStep(-1); }, KeyC: function () { calCreate(); },
 };
-var CAL_KEY_HELP = [['T', '오늘'], ['W · M · G', '주 · 월 · Gantt'], ['J · N', '다음'], ['K · P', '이전'], ['C', '만들기'], ['/', '검색'], ['?', '이 도움말'], ['Esc', '닫기']];
+var CAL_KEY_HELP = [['T', '오늘'], ['W · M · G', 'WEEK · CALENDAR · Gantt'], ['J · N', '다음'], ['K · P', '이전'], ['C', '만들기'], ['/', '검색'], ['?', '이 도움말'], ['Esc', '닫기']];
 function calKeyHelp() {
   var html = '<div class="tlc-pop-title"><span>단축키</span></div>'
     + CAL_KEY_HELP.map(function (k) { return '<div class="tlc-key-row"><span class="tlc-key">' + k[0] + '</span><span>' + k[1] + '</span></div>'; }).join('');

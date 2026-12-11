@@ -3655,6 +3655,8 @@ var _SVG = {
   calendar:  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M200-80q-33 0-56.5-23.5T120-160v-560q0-33 23.5-56.5T200-800h40v-80h80v80h320v-80h80v80h40q33 0 56.5 23.5T840-720v560q0 33-23.5 56.5T760-80H200Zm0-80h560v-400H200v400Zm0-480h560v-80H200v80Zm0 0v-80 80Zm280 240q-17 0-28.5-11.5T440-440q0-17 11.5-28.5T480-480q17 0 28.5 11.5T520-440q0 17-11.5 28.5T480-400Zm-160 0q-17 0-28.5-11.5T280-440q0-17 11.5-28.5T320-480q17 0 28.5 11.5T360-440q0 17-11.5 28.5T320-400Zm320 0q-17 0-28.5-11.5T600-440q0-17 11.5-28.5T640-480q17 0 28.5 11.5T680-440q0 17-11.5 28.5T640-400ZM480-240q-17 0-28.5-11.5T440-280q0-17 11.5-28.5T480-320q17 0 28.5 11.5T520-280q0 17-11.5 28.5T480-240Zm-160 0q-17 0-28.5-11.5T280-280q0-17 11.5-28.5T320-320q17 0 28.5 11.5T360-280q0 17-11.5 28.5T320-240Zm320 0q-17 0-28.5-11.5T600-280q0-17 11.5-28.5T640-320q17 0 28.5 11.5T680-280q0 17-11.5 28.5T640-240Z"/></svg>',
   habit:     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6"/></svg>',
   // Recap = 히트맵 (2026-11-30 사용자 요청) — 3×3 칸, 진하기가 다른 네모. 글자색(currentColor)의 투명도로만 칠해 테마 · 켜진 칸을 그대로 따른다
+  // WEEK = 세로로 나뉜 판(일곱 칸 시간표). Gantt 는 예전 Gantt 메뉴 아이콘(project)을 쓴다
+  week:      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M9 4.5v15M15 4.5v15"/></svg>',
   recap:     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><rect x="2.5" y="2.5" width="5.4" height="5.4" rx="1.3" fill-opacity=".3"/><rect x="9.3" y="2.5" width="5.4" height="5.4" rx="1.3" fill-opacity=".65"/><rect x="16.1" y="2.5" width="5.4" height="5.4" rx="1.3"/><rect x="2.5" y="9.3" width="5.4" height="5.4" rx="1.3" fill-opacity=".65"/><rect x="9.3" y="9.3" width="5.4" height="5.4" rx="1.3"/><rect x="16.1" y="9.3" width="5.4" height="5.4" rx="1.3" fill-opacity=".3"/><rect x="2.5" y="16.1" width="5.4" height="5.4" rx="1.3"/><rect x="9.3" y="16.1" width="5.4" height="5.4" rx="1.3" fill-opacity=".3"/><rect x="16.1" y="16.1" width="5.4" height="5.4" rx="1.3" fill-opacity=".65"/></svg>',
 };
 
@@ -3666,17 +3668,22 @@ var _SVG = {
 //  순서 자체(Home · Calendar · MVV …)는 그대로라 저장된 순서와 폰 하단 탭은 바뀌지 않는다.
 // 2026-11-27 사용자 요청: Recap 을 새로 만들고(recap.js) Work Diary 를 없앴다 — 시간표는 Calendar 주 보기로,
 //  Weekly Tracker 는 Recap 위젯으로 갔다. 옛 id 'journal' 은 navToMenu 가 Recap 으로 바꿔 연다.
+// 2026-12-11 사용자 요청: Calendar 의 주 · 월 · Gantt 를 페이지 셋으로 나눴다 — WEEK · CALENDAR · Gantt (그리는 것은 모두 calpage.js).
+//  Home 은 이름만 'Today' 가 되었다(id 는 'home' 그대로 — 저장 키 · 바로가기가 쓴다).
+//  여기 순서는 폰 기본 순서이기도 하다. WEEK · Gantt 를 맨 뒤에 두어 폰 하단 탭 네 개가 그대로다(폰에서는 '전체' 에서 연다).
 var MENUS = [
-  { id:'home',      icon:_SVG.home,      label:'Home',         short:'Home' },
+  { id:'home',      icon:_SVG.home,      label:'Today',        short:'Today' },
   { id:'recap',     icon:_SVG.recap,     label:'Recap',        short:'Recap' },
   { divider:true },
-  { id:'calendar',  icon:_SVG.calendar,  label:'Calendar',     short:'Cal'  },
+  { id:'calendar',  icon:_SVG.calendar,  label:'CALENDAR',     short:'Cal'  },
   { id:'mvv',       icon:_SVG.mvv,       label:'MVV',          short:'MVV'  },
   { id:'wheel',     icon:_SVG.wheel,     label:'LW',           short:'LW'   },
   { id:'mandalart', icon:_SVG.mandalart, label:'M',            short:'M'    },
   { id:'cloud',     icon:_SVG.cloud,     label:'Web',          short:'Web'  },
   { id:'habit',     icon:_SVG.habit,     label:'HT',           short:'HT'   },
   { id:'wbs',       icon:_SVG.wbs,       label:'WBS',          short:'WBS'  },
+  { id:'week',      icon:_SVG.week,      label:'WEEK',         short:'Week' },
+  { id:'gantt',     icon:_SVG.project,   label:'Gantt',        short:'Gantt'},
 ];
 
 // 사이드바 구분선 위치 — 구분선 위 묶음(MENUS 의 divider 앞: Home · Calendar) 중
@@ -3690,7 +3697,7 @@ var MENU_HEAD_IDS = MENUS.slice(0, MENU_DIVIDER_AT).map(function(m) { return m.i
 // 2026-11-27 사용자 요청: 묶음(Life Log · Task Log)을 없앴다 — 이름 없는 한 묶음이라 설정 › 메뉴에서 어디로든 옮길 수 있다.
 //  PC 기본 순서는 예전 묶음 순서 그대로(+ Recap 은 Home 다음).
 var MENU_GROUPS = [
-  { id: 'all', label: '', ids: ['home', 'recap', 'mvv', 'wheel', 'mandalart', 'habit', 'calendar', 'cloud', 'wbs'] },
+  { id: 'all', label: '', ids: ['home', 'recap', 'mvv', 'wheel', 'mandalart', 'habit', 'week', 'calendar', 'gantt', 'cloud', 'wbs'] },
 ];
 function menuGroupOf(id) {
   for (var i = 0; i < MENU_GROUPS.length; i++) if (MENU_GROUPS[i].ids.indexOf(id) >= 0) return i;
@@ -3698,14 +3705,14 @@ function menuGroupOf(id) {
 }
 
 var MENU_TITLES = {
-  home:'Home', cloud:'Web', mvv:'Mission Vision Value',
-  wheel:'Life Wheel', mandalart:'Mandalart', calendar:'Calendar',
+  home:'Today', cloud:'Web', mvv:'Mission Vision Value',
+  wheel:'Life Wheel', mandalart:'Mandalart', week:'WEEK', calendar:'CALENDAR', gantt:'Gantt',
   wbs:'Work Breakdown Structure', journal:'Work Diary',
   habit:'Habit Tracker', recap:'Recap',
 };
 
 var MENU_EMOJI = {
-  home:'🏠', cloud:'☁️', mvv:'🎯', calendar:'📅',
+  home:'🏠', cloud:'☁️', mvv:'🎯', week:'🗓', calendar:'📅', gantt:'📊',
   wheel:'🎡', mandalart:'🔮',
   wbs:'🌳', journal:'📓', habit:'🌱', recap:'🟩',
 };
@@ -3723,8 +3730,8 @@ var MENU_VIS_KEY = { desktop: 'app-menu-visible-desktop', mobile: 'app-menu-visi
 //  · 데스크탑: 전부 표시
 //  · 모바일  : Web · Calendar · Habit Tracker · Mandalart · WBS 만 표시
 var MENU_VIS_DEFAULTS = {
-  desktop: { home:true,  recap:true,  cloud:true, calendar:true, mvv:true,  wheel:true,  mandalart:true, habit:true, wbs:true },
-  mobile:  { home:false, recap:false, cloud:true, calendar:true, mvv:false, wheel:false, mandalart:true, habit:true, wbs:true },
+  desktop: { home:true,  recap:true,  cloud:true, week:true, calendar:true, gantt:true, mvv:true,  wheel:true,  mandalart:true, habit:true, wbs:true },
+  mobile:  { home:false, recap:false, cloud:true, week:true, calendar:true, gantt:true, mvv:false, wheel:false, mandalart:true, habit:true, wbs:true },
 };
 
 // mobile-ui.js 와 같은 기준(768px)을 쓴다 — 두 곳이 어긋나면 폰에서
@@ -3817,6 +3824,8 @@ function getMenuOrderRaw(profile) {
   // 저장된 순서에 없던 메뉴는 기본 순서에서 바로 앞에 있는 메뉴 뒤에 끼운다(2026-11-27 Recap — 예전엔 맨 뒤에 붙였다)
   base.forEach(function(id, bi) {
     if (out.indexOf(id) >= 0) return;
+    // PC 의 WEEK 는 CALENDAR 바로 앞 — 사용자가 CALENDAR 를 옮겨 두었어도 셋이 나란히 있게 (2026-12-11)
+    if (id === 'week' && profile === 'desktop' && out.indexOf('calendar') >= 0) { out.splice(out.indexOf('calendar'), 0, id); return; }
     var at = 0;
     for (var k = bi - 1; k >= 0; k--) { var p = out.indexOf(base[k]); if (p >= 0) { at = p + 1; break; } }
     out.splice(at, 0, id);
@@ -3878,8 +3887,8 @@ function initSidebarCollapse() {
 // PC 위쪽 메뉴에 쓰는 짧은 이름 (사용자가 적은 이름 그대로). 전체 이름은 title 로 남긴다.
 //  (2026-11-27 왼쪽 레일을 없애고 메뉴를 위쪽 막대로 옮겼다 — layout.js tlMenuRender. 아래 레일 그리기는 숨은 사이드바용으로 남아 있다)
 var RAIL_LABEL = {
-  home:'Home', mvv:'MVV', wheel:'Life Wheel', mandalart:'Mandalart', habit:'Habit Tracker',
-  calendar:'Calendar', cloud:'Web', journal:'Work Diary', wbs:'WBS', recap:'Recap', search:'검색 결과',
+  home:'Today', mvv:'MVV', wheel:'Life Wheel', mandalart:'Mandalart', habit:'Habit Tracker',
+  week:'WEEK', calendar:'CALENDAR', gantt:'Gantt', cloud:'Web', journal:'Work Diary', wbs:'WBS', recap:'Recap', search:'검색 결과',
 };
 function railMenuBtn(m) {
   var full = MENU_TITLES[m.id] || m.label;
@@ -3949,7 +3958,7 @@ function initSidebar() {
 // ============================================
 var TABBAR_MAX = 4;
 var TABBAR_LABEL = {
-  home:'Home', calendar:'Calendar', mvv:'MVV', wheel:'Life Wheel',
+  home:'Today', week:'WEEK', calendar:'CALENDAR', gantt:'Gantt', mvv:'MVV', wheel:'Life Wheel',
   mandalart:'Mandalart', cloud:'Web', habit:'Habit', journal:'Diary', wbs:'WBS', recap:'Recap',
 };
 var TABBAR_ALL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
@@ -4029,14 +4038,16 @@ function renderTabbar() {
 // 메뉴 id → 각 화면 렌더 함수 이름
 var MENU_RENDERERS = {
   home:      'renderHomeView',
+  week:      'renderWeekView',
   calendar:  'renderCalendarView',
+  gantt:     'renderGanttPage',
   cloud:     'renderNotesView',
   mvv:       'renderMVVPage',
   wheel:     'renderLifeWheelView',
   mandalart: 'renderMdtView',
-  // 'project' = 예전 Gantt 메뉴. navToMenu 가 Calendar 의 Gantt 탭으로 바꿔 연다.
-  //  홈 Gantt 위젯 제목과 ?page=project 바로가기가 아직 이 id 로 온다(pwa.js 는 여기 있는지로 판단한다).
-  project:   'renderCalendarView',
+  // 'project' = 예전 Gantt 메뉴. navToMenu 가 Gantt 페이지로 바꿔 연다.
+  //  ?page=project 바로가기가 아직 이 id 로 올 수 있다(pwa.js 는 여기 있는지로 판단한다).
+  project:   'renderGanttPage',
   wbs:       'renderWbsView',
   // 'journal' = 예전 Work Diary(2026-11-27 없앰). navToMenu 가 Recap 으로 바꿔 연다.
   journal:   'renderRecapView',
@@ -4062,12 +4073,9 @@ document.addEventListener('keydown', function (e) {
 // 🧭 화면 전환 엔진
 function navToMenu(id) {
   if (!id) return;
-  // 예전 Gantt 메뉴 → Calendar 의 Gantt 탭 (2026-11-10)
-  if (id === 'project') {
-    id = 'calendar';
-    if (typeof calPresetView === 'function') calPresetView('gantt');
-  }
-  // 예전 Work Diary → Recap (2026-11-27 — 회고는 Recap 의 Weekly Tracker 에서 쓴다, 시간표는 Calendar 주 보기)
+  // 예전 Gantt 메뉴의 id → Gantt 페이지 (2026-11-10 ~ 12-11 에는 Calendar 의 탭이었다)
+  if (id === 'project') id = 'gantt';
+  // 예전 Work Diary → Recap (2026-11-27 — 회고는 Recap 의 Weekly Tracker 에서 쓴다, 시간표는 WEEK)
   if (id === 'journal') id = 'recap';
   currentMenu = id;
 
@@ -4149,6 +4157,8 @@ function bootApp() {
   try { localStorage.removeItem('app-menu-order-desktop'); localStorage.removeItem('app-menu-order-mobile'); } catch (e) {}
   // PC 메뉴 순서 키를 v3 로 올렸다(2026-11-26, Life Log · Task Log 묶음). 옛 PC 순서는 치운다.
   try { localStorage.removeItem('app-menu-order-v2-desktop'); } catch (e) {}
+  // 달력의 마지막 보기(주 · 월 · Gantt)는 페이지가 나뉘며 쓰지 않는다 (2026-12-11)
+  try { localStorage.removeItem('cal-view-desktop'); localStorage.removeItem('cal-view-mobile'); } catch (e) {}
   // (열린 메뉴 탭 app-open-tabs 는 2026-11-27 여섯 번째 손질에서 되살렸다 — 지우지 않는다)
   // 구글 캘린더 연동은 2026-11-11 사용자 결정으로 없앴다. 이 기기에 남은 캐시·설정을 치운다
   //  (구글 일정 캐시는 한 해에 약 56KB 라 저장소를 많이 먹었다).

@@ -1917,7 +1917,7 @@ body .tlc-sec-only:hover { background: var(--surface-hover); color: var(--brand-
   min-height: 40px; padding: 4px 0; border-top: 1px solid var(--tl-rule-soft);
 }
 .tl-pm-tools .topbar-right > div:not(:empty)::before { flex: 0 0 auto; color: var(--text-2); font-size: 12.5px; }
-.tl-pm-tools #topbar-home-slot::before { content: "Home 위젯"; }
+.tl-pm-tools #topbar-home-slot::before { content: "Today 위젯"; }
 body:has(.recap-page) .tl-pm-tools #topbar-home-slot::before { content: "Recap 위젯"; }
 .tl-pm-tools #topbar-mdt-year-slot:has(select)::before,
 .tl-pm-tools #topbar-habit-year-slot::before { content: "연도"; }
@@ -1935,12 +1935,12 @@ body:has(.recap-page) .tl-pm-tools #topbar-home-slot::before { content: "Recap �
 
 @media (max-width: 768px) {
   /* 'Section ▾' 가 생기며 폰 달력 도구 줄이 넘쳤다(검색칸은 이미 18px 로 찌그러져 있었다).
-     둘째 줄을 [검색 · Section · 표시] / [보기 단추] 두 줄로 나눈다 */
+     둘째 줄은 [검색 · Section · 표시], WEEK 는 그 아래 줄에 [주간업무 작성] (2026-12-11 — 예전 보기 단추 자리) */
   body #tlc-sect-btn,
   body #tlc-show-btn { padding-left: 9px; padding-right: 9px; }
   body .tlc-group-side { flex-wrap: wrap; row-gap: 6px; }
   body .tlc-group-side .tlc-search { flex: 1 1 100px; min-width: 100px; }
-  body .tlc-group-side .tlc-seg { flex: 1 1 100%; justify-content: space-between; }
+  body .tlc-group-side .tlc-report { flex: 1 1 100%; }
   /* 완료 ✓ 는 ::after 로 그리는데, mobile.css 의 '누르는 범위 넓히기'(::after inset:-11px)가 같은 자리를 써서
      폰에서 ✓ 가 동그라미 왼쪽 위로 밀려 있었다(예전부터, 2026-11-26 To Do 창을 보다 찾음). 완료된 칸은 ✓ 를 지킨다 */
   .task-check.is-done::after,
@@ -2411,7 +2411,35 @@ body.tlc-drag-copy.tlc-drag-step .fc-timegrid-event.fc-event-mirror::after { con
 .rcw-nav:disabled { opacity: .35; cursor: default; }
 .rcw-today { margin-left: 4px; height: 24px; padding: 0 9px; border: 1px solid var(--border); border-radius: 12px; background: transparent; color: var(--text-2); font: 600 11.5px var(--tl-sans); cursor: pointer; }
 .rcw-sum { margin-left: auto; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
-#rcyear-body, #rctrk-body { display: flex; flex-direction: column; min-height: 0; }
+#rcyear-body, #rctrk-body, #rchabit-body { display: flex; flex-direction: column; min-height: 0; }
+/* Habit Tracker (연) — 습관마다 한 줄: 이름 │ 주 칸 52~53개 │ 달성률 (recap.js renderRecapHabitWidget, 2026-12-11) */
+#rchabit-body { container-type: inline-size; }
+.rch-wrap { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.rch-row {
+  flex: 1 1 0; min-height: 16px; max-height: 34px; width: 100%; box-sizing: border-box;
+  display: grid; grid-template-columns: minmax(84px, 27%) minmax(0, 1fr) 38px; align-items: center; gap: 8px;
+  padding: 0 4px; border: 0; border-radius: 6px; background: transparent; text-align: left; cursor: pointer;
+}
+button.rch-row:hover { background: var(--surface-hover); }
+#page-content button.rch-row { background: transparent; }
+#page-content button.rch-row:hover { background: var(--surface-hover); }
+.rch-name { font: 500 12px var(--tl-sans); color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rch-rate { font: 600 11.5px var(--tl-sans); color: var(--text-2); text-align: right; font-variant-numeric: tabular-nums; }
+.rch-rate.ok { color: var(--brand-primary); }
+.rch-strip { height: 100%; display: grid; grid-template-columns: repeat(var(--n), minmax(2px, 1fr)); gap: 1px; align-items: center; }
+.rch-c { display: block; height: min(14px, 62%); border-radius: 2px; background: color-mix(in srgb, var(--text-3) 18%, transparent); }
+.rch-c.l1 { background: color-mix(in srgb, var(--c) 28%, transparent); }
+.rch-c.l2 { background: color-mix(in srgb, var(--c) 58%, transparent); }
+.rch-c.l3 { background: var(--c); }
+.rch-c.is-future { opacity: .4; }
+.rch-c.is-now { box-shadow: 0 0 0 1px var(--text-2); }
+.rch-row.rch-months { flex: 0 0 15px; min-height: 15px; cursor: default; position: sticky; top: 0; z-index: 1; background: var(--card-solid); border-radius: 0; }
+.rch-months .rch-strip { align-items: end; }
+.rch-months .rch-strip span { font: 500 10px var(--tl-sans); color: var(--text-3); white-space: nowrap; overflow: visible; }
+@container (max-width: 440px) {
+  .rch-row { grid-template-columns: minmax(70px, 30%) minmax(0, 1fr) 34px; gap: 6px; padding: 0 2px; }
+  .rch-months .rch-strip span:nth-child(even) { visibility: hidden; }
+}
 .rcy-wrap { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .rcy-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 14px; padding: 0; }
 .rcy-grid .tlc-ymonth-t { margin: 0 0 2px; font-size: 12px; }
@@ -2436,10 +2464,10 @@ body.tlc-drag-copy.tlc-drag-step .fc-timegrid-event.fc-event-mirror::after { con
 .rct-wk.done.is-now { box-shadow: 0 0 0 2px var(--main-bg), 0 0 0 3.5px var(--brand-primary); }
 .rct-wk.future { opacity: .35; cursor: default; }
 .rct-wk.is-pad { visibility: hidden; }
-/* 주간 회고 쓰기 창 */
+/* 주간업무 쓰기 창 — 금주 실적 │ 차주 계획 / Weekly Review │ Retrospective (2026-12-11, 예전 주간 회고 창) */
 .rcwk-overlay { position: fixed; inset: 0; z-index: 1400; display: grid; place-items: center; background: rgba(0,0,0,.45); }
 .rcwk {
-  width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow-y: auto; box-sizing: border-box;
+  width: min(880px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow-y: auto; box-sizing: border-box;
   padding: 14px 18px 16px; border-radius: 16px; background: var(--card-solid, var(--main-bg));
   border: 1px solid var(--border); box-shadow: 0 18px 44px rgba(0,0,0,.38);
 }
@@ -2449,7 +2477,18 @@ body.tlc-drag-copy.tlc-drag-step .fc-timegrid-event.fc-event-mirror::after { con
 .rcwk-x { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-2); font-size: 14px; cursor: pointer; }
 .rcwk-x:hover { background: var(--surface-hover); color: var(--text-1); }
 .rcwk-sec { padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; }
-.rcwk-sec + .rcwk-sec { margin-top: 10px; }
+.rcwk-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.rcwk-two > .rcwk-sec { display: flex; flex-direction: column; min-width: 0; }
+.rcwk-bar { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.rcwk-chips { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+.rcwk-chip {
+  height: 26px; padding: 0 11px; border: 1px solid var(--border); border-radius: 13px; background: transparent;
+  color: var(--text-3); font: 500 12px var(--tl-sans); text-decoration: line-through; cursor: pointer;
+}
+.rcwk-chip.is-on { border-color: transparent; background: var(--tl-soft); color: var(--brand-primary); font-weight: 600; text-decoration: none; }
+.rcwk-reload { flex: 0 0 auto; height: 26px; padding: 0 8px; border: 0; border-radius: 7px; background: transparent; color: var(--text-2); font: 500 12px var(--tl-sans); white-space: nowrap; cursor: pointer; }
+.rcwk-reload:hover { background: var(--surface-hover); color: var(--text-1); }
+.rcwk-h small { margin-left: 7px; font-size: 11px; font-weight: 500; letter-spacing: 0; color: var(--text-3); }
 .rcwk-h { margin-bottom: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--text-2); }
 .rcwk-eval { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 0; }
 .rcwk-q { font-size: 13.5px; color: var(--text-1); }
@@ -2461,6 +2500,17 @@ body.tlc-drag-copy.tlc-drag-step .fc-timegrid-event.fc-event-mirror::after { con
   width: 100%; min-height: 140px; box-sizing: border-box; padding: 10px 12px; resize: vertical;
   border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--text-1); font: 400 14px/1.6 var(--tl-sans);
 }
+.rcwk-two > .rcwk-sec > .rcwk-ta { flex: 1 1 auto; }
+.rcwk-ta-l { min-height: 260px; font-size: 13.5px; }
+@media (max-width: 768px) {
+  .rcwk { padding: 12px 12px 14px; }
+  .rcwk-two { grid-template-columns: minmax(0, 1fr); }
+  .rcwk-ta-l { min-height: 200px; }
+  .rcwk-foot .rcwk-saved { font-size: 11px; }
+}
+/* WEEK 도구 줄의 '주간업무 작성' (calpage.js calToolsHtml) */
+body .tlc-btn.tlc-report { border-color: transparent; background: var(--tl-soft); color: var(--brand-primary); font-weight: 600; }
+body .tlc-btn.tlc-report:hover:not(:disabled) { background: color-mix(in srgb, var(--brand-primary) 18%, transparent); }
 .rcwk-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .rcwk-saved { flex: 1 1 auto; font-size: 12px; color: var(--text-3); }
 .rcwk-foot .btn-primary.is-dirty::after { content: " *"; }

@@ -105,8 +105,10 @@ var FS_VIEW_DEPS = {
   mandalart: ['my-tasklog-data', 'my-tasklog-mandalart', 'my-tasklog-lifewheel'],
   habit:     ['my-tasklog-mandalart'],
   wbs:       ['my-tasklog-data', 'my-tasklog-mandalart', 'my-tasklog-lifewheel'],
-  // Section 색·필터와 Gantt 탭(2026-11-10 사이드바에서 옮겨 옴)이 만다라트를 읽는다
+  // Section 색·필터가 만다라트를 읽는다 (WEEK · CALENDAR · Gantt 는 2026-12-11 에 메뉴 셋으로 나뉘었다)
+  week:      ['my-tasklog-data', 'my-tasklog-mandalart'],
   calendar:  ['my-tasklog-data', 'my-tasklog-mandalart'],
+  gantt:     ['my-tasklog-data', 'my-tasklog-mandalart'],
 };
 
 // localStorage 키 → 안전한 문서 ID

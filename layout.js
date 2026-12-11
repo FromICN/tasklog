@@ -582,7 +582,7 @@ function tlPaintAppbarAccount(user, displayName) {
 //  · 닫기: 바깥 누르기 · Esc · ✕ · 메뉴 이동 · 위젯 배치 · 저장을 누른 뒤
 //  폰은 우클릭이 없어 예전 오른쪽 위 줄 그대로다.
 // ============================================================
-var TL_PM_PERIOD_MENUS = ['cloud', 'wbs', 'calendar'];   // 표시 기간이 걸리는 화면 (settings.js APP_PERIOD_MENUS + Calendar 목록·연도·검색)
+var TL_PM_PERIOD_MENUS = ['cloud', 'wbs', 'gantt', 'week', 'calendar'];   // 표시 기간이 걸리는 화면 (settings.js APP_PERIOD_MENUS + WEEK · CALENDAR 의 검색)
 function tlPmEnabled() { return typeof appMenuProfile !== 'function' || appMenuProfile() === 'desktop'; }
 function tlPmEl() {
   var pm = document.getElementById('tl-pagemenu');

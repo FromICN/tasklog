@@ -183,7 +183,7 @@ function buildSettingsModal() {
     + buildSettingsTabBtn('general',  '일반')
     + buildSettingsTabBtn('display',  '화면')
     + buildSettingsTabBtn('menus',    '메뉴')
-    + buildSettingsTabBtn('home',     'Home')
+    + buildSettingsTabBtn('home',     'Today')
     + buildSettingsTabBtn('recap',    'Recap')
     + buildSettingsTabBtn('backup',   '백업 & 복원')
     + buildSettingsTabBtn('version',  '버전')
@@ -414,7 +414,7 @@ function buildTabMenus() {
     + ' onclick="settingsResetMenus()">' + (prof === 'mobile' ? '모바일' : '데스크탑') + ' 기본값으로 되돌리기</button>'
     + '</div>'
     + '<div class="settings-row-desc" style="margin-top:18px;">'
-    + 'Home · Recap 화면에 올릴 위젯은 <a href="#" onclick="setSettingsTab(\'home\');return false;">Home 탭</a> · '
+    + 'Today · Recap 화면에 올릴 위젯은 <a href="#" onclick="setSettingsTab(\'home\');return false;">Today 탭</a> · '
     + '<a href="#" onclick="setSettingsTab(\'recap\');return false;">Recap 탭</a>에서 고릅니다.</div>';
 }
 
@@ -424,7 +424,7 @@ function buildTabMenus() {
 //  자리와 크기는 여전히 Home 화면에서 끌어 정한다(여기서는 켜고 끄기만).
 //  배치는 이 기기에만 저장된다(home-layout-v9 는 동기화 대상이 아니다).
 // 색은 위젯 목록(home.js HW_WIDGET_CATALOG) 자리로 정한다 — Home 탭과 Recap 탭에서 같은 위젯은 같은 색 (2026-11-30)
-var HW_MAP_COLORS = ['#0C5DED', '#E8590C', '#2B8A3E', '#7048E8', '#C2255C', '#0B7285', '#5C940D', '#862E9C', '#B08800'];
+var HW_MAP_COLORS = ['#0C5DED', '#E8590C', '#2B8A3E', '#7048E8', '#C2255C', '#0B7285', '#5C940D', '#862E9C', '#B08800', '#495057'];
 
 // ── Recap 탭 (2026-11-30, 사용자 요청) ──
 //  Home 탭과 같은 화면을 Recap 판(recap.js RECAP_BOARD)으로 그린다 — 지도 · 켜고 끄기 · 기본값 · 배치 바꾸기.
@@ -433,7 +433,7 @@ function settingsBoard(id) {
   if (id === 'recap') return (typeof RECAP_BOARD !== 'undefined') ? RECAP_BOARD : null;
   return (typeof HW_HOME_BOARD !== 'undefined') ? HW_HOME_BOARD : null;
 }
-function settingsBoardName(id) { return id === 'recap' ? 'Recap' : 'Home'; }
+function settingsBoardName(id) { return id === 'recap' ? 'Recap' : 'Today'; }   // Home → Today (2026-12-11, id 는 'home' 그대로)
 function buildTabHome() { return buildTabBoard('home'); }
 function buildTabRecap() { return buildTabBoard('recap'); }
 function buildTabBoard(id) {
@@ -506,7 +506,7 @@ function buildTabBoardInner(id) {
     + NAME + ' 화면(' + HW_COLS + '×' + HW_ROWS + ' 격자)에 올릴 위젯을 고릅니다. 켜면 빈 칸을 찾아 앉습니다.'
     + ' 자리와 크기는 ' + NAME + ' 화면에서 배치 편집을 켜고(아래 단추, 또는 화면 빈 곳 우클릭 › 위젯 배치) 머리글을 끌어 옮기고,'
     + ' 오른쪽 아래 모서리를 끌어 조정합니다. 다른 위젯 위에 놓으면 크기가 달라도 서로 자리를 바꿉니다.'
-    + ' Home 과 Recap 은 같은 위젯 목록을 씁니다 — 같은 위젯을 두 화면에 함께 둘 수 있고, 켜고 끄기 · 자리는 화면마다 따로입니다.'
+    + ' Today 와 Recap 은 같은 위젯 목록을 씁니다 — 같은 위젯을 두 화면에 함께 둘 수 있고, 켜고 끄기 · 자리는 화면마다 따로입니다.'
     + ' 이 기기에만 저장됩니다.</div>'
     + mobileNote
     + map
@@ -841,7 +841,7 @@ function weekColDow(colIdx) {
 //  { mode:'all' }                  전체
 // ============================================
 var APP_PERIOD_KEY = 'app-display-period';
-var APP_PERIOD_MENUS = ['wbs', 'cloud'];   // Board 메뉴는 없앴고 Gantt 는 Calendar 탭이 되었다(2026-11-10)
+var APP_PERIOD_MENUS = ['wbs', 'cloud', 'gantt'];   // Gantt 는 2026-12-11 에 다시 메뉴가 되었다
 var _appPeriodCache = null;
 
 function appPeriod() {
@@ -865,7 +865,7 @@ function appSetPeriod(p) {
   if (typeof currentMenu === 'undefined') return;
   // Web 은 보드만 다시 그린다. 페이지 전체를 그리면 작성칸 초안이 지워진다
   if (currentMenu === 'cloud' && typeof renderNoteBoard === 'function' && document.getElementById('nb-board')) { renderNoteBoard(); return; }
-  if (currentMenu !== 'calendar' && APP_PERIOD_MENUS.indexOf(currentMenu) < 0) return;
+  if (['week', 'calendar'].indexOf(currentMenu) < 0 && APP_PERIOD_MENUS.indexOf(currentMenu) < 0) return;
   var fn = (typeof MENU_RENDERERS !== 'undefined') ? MENU_RENDERERS[currentMenu] : null;
   if (fn && typeof window[fn] === 'function') window[fn]();
 }
@@ -967,7 +967,7 @@ function buildPeriodInner() {
     }
     html += '<div class="nb-period-range">' + inp('from', '시작 YYYY-MM-DD') + '<span class="nb-period-sep">~</span>' + inp('to', '종료 YYYY-MM-DD') + '</div>';
   }
-  html += '<div class="settings-row-desc set-period-desc">Board · WBS · Web · Gantt와 Calendar의 목록·연도·검색에 적용됩니다. 일·주·월 달력 칸은 보는 날짜를 그대로 보여 줍니다. 끝내지 않은 지난 일은 기간 밖이어도 Board · WBS · Web · Gantt에 남습니다. 이 기기에만 저장됩니다.</div>';
+  html += '<div class="settings-row-desc set-period-desc">WBS · Web · Gantt와 WEEK · CALENDAR의 검색에 적용됩니다. 달력 칸은 보는 날짜를 그대로 보여 줍니다. 끝내지 않은 지난 일은 기간 밖이어도 WBS · Web · Gantt에 남습니다. 이 기기에만 저장됩니다.</div>';
   return html;
 }
 function _settingsPeriodRefresh() {

@@ -320,7 +320,7 @@ function buildCalHeader(label) {
   return '<div class="cal-header">'
     + '<div style="display:flex;align-items:center;gap:6px;">'
     + '<button class="cal-arrow" onclick="homeCalPrev()" aria-label="이전">‹</button>'
-    + '<button type="button" class="cal-month-label hcal-open" onclick="homeCalOpen()" title="Calendar 월 탭에서 보기">' + label + '</button>'
+    + '<button type="button" class="cal-month-label hcal-open" onclick="homeCalOpen()" title="CALENDAR 에서 보기">' + label + '</button>'
     + '<button class="cal-arrow" onclick="homeCalNext()" aria-label="다음">›</button>'
     + '</div>'
     + '</div>';
@@ -1600,7 +1600,7 @@ var HW_LKEY_V8 = 'home-layout-v8';
 
 // ── 위젯 목록 — Home 과 Recap 이 함께 쓴다 (2026-11-30, 사용자 요청) ──
 //  위젯은 이 목록 하나에만 있고, 두 판(Home · Recap) 모두 여기서 고른다. 판마다 다른 것은 기본 자리(def) · 기본 표시(on)뿐 —
-//  home: {...} / recap: {...}. 배치 · 켜고 끄기는 판마다 따로 저장된다(home-layout-v9 · recap-layout-v1).
+//  home: {...} / recap: {...}. 배치 · 켜고 끄기는 판마다 따로 저장된다(home-layout-v9 · recap-layout-v2).
 //  카드 id · 본문 id 가 판과 상관없이 같다 — 한 화면에는 판 하나만 그리므로 겹치지 않는다. 그리는 함수는 요소 id 로만 찾는다.
 //  Recap 위젯(연간 달력 · Weekly Tracker)을 그리는 함수는 recap.js 에 있다(이름으로 부르므로 로드 순서와 상관없다).
 //  name = 설정 목록 · 자리 바꾸기 안내에 쓰는 이름(Calendar 가 둘이라 월 · 연으로 가른다). 카드 머리글은 title 그대로.
@@ -1612,25 +1612,28 @@ var HW_WIDGET_CATALOG = [
     home:{ def:{c:3,r:1,w:2,h:2}, on:true },  recap:{ def:{c:1,r:1,w:2,h:2}, on:false } },
   { id:'focus-widget',     title:'Focus On',       nav:null,        body:'focus-body',     render:'renderFocusWidget',
     home:{ def:{c:5,r:1,w:2,h:2}, on:true },  recap:{ def:{c:1,r:1,w:2,h:2}, on:false } },
-  { id:'habit-widget',     title:'Habit Tracker',  nav:'habit',     body:'habit-body',     render:'renderHomeHabitWidget',
+  { id:'habit-widget',     title:'Habit Tracker',  name:'Habit Tracker · 7일', nav:'habit',     body:'habit-body',     render:'renderHomeHabitWidget',
     home:{ def:{c:1,r:3,w:3,h:3}, on:true },  recap:{ def:{c:1,r:1,w:3,h:3}, on:false } },
   { id:'mandalart-widget', title:'Mandalart',      nav:'mandalart', body:'mandalart-body', render:'renderHomeMandalartWidget',
-    home:{ def:{c:4,r:3,w:2,h:3}, on:true },  recap:{ def:{c:1,r:1,w:2,h:5}, on:true } },
+    home:{ def:{c:4,r:3,w:2,h:3}, on:true },  recap:{ def:{c:1,r:1,w:2,h:3}, on:true } },
   { id:'wheel-widget',     title:'Life Wheel',     nav:'wheel',     body:'wheel-body',     render:'renderHomeLifeWheel',
     home:{ def:{c:6,r:3,w:1,h:2}, on:true },  recap:{ def:{c:1,r:1,w:1,h:2}, on:false } },
   // Home 의 6열 5행 한 칸은 Gantt 몫으로 비워 둔다 — 격자가 꽉 차 있으면 켤 때 빈자리를 못 찾아 남과 겹친다
-  { id:'gantt-widget',     title:'Gantt',          nav:'project',   body:'gantt-body',     render:'renderHomeGanttMini',
+  { id:'gantt-widget',     title:'Gantt',          nav:'gantt',     body:'gantt-body',     render:'renderHomeGanttMini',
     home:{ def:{c:6,r:5,w:1,h:1}, on:false }, recap:{ def:{c:1,r:1,w:2,h:2}, on:false } },
   // 아래 둘은 2026-11-27 Recap 과 함께 생겼다 (recap.js)
   { id:'rc-year-widget',   title:'Calendar',       name:'Calendar · 연',  nav:'calendar',  body:'rcyear-body',    render:'renderRecapYearWidget',
     home:{ def:{c:1,r:1,w:3,h:3}, on:false }, recap:{ def:{c:3,r:1,w:4,h:3}, on:true } },
   { id:'rc-track-widget',  title:'Weekly Tracker', nav:null,        body:'rctrk-body',     render:'renderRecapTrackerWidget',
-    home:{ def:{c:1,r:1,w:3,h:2}, on:false }, recap:{ def:{c:3,r:4,w:4,h:2}, on:true } },
+    home:{ def:{c:1,r:1,w:3,h:2}, on:false }, recap:{ def:{c:4,r:4,w:3,h:2}, on:true } },
+  // 2026-12-11 사용자 요청: 습관마다 올해 1~12월 달성을 색 칸(히트맵)으로 — 7일짜리 Habit Tracker 와는 다른 위젯이다
+  { id:'rc-habit-widget',  title:'Habit Tracker',  name:'Habit Tracker · 연', nav:'habit', body:'rchabit-body', render:'renderRecapHabitWidget',
+    home:{ def:{c:1,r:1,w:3,h:2}, on:false }, recap:{ def:{c:1,r:4,w:3,h:2}, on:true } },
 ];
 // 판마다 설정 목록에 늘어놓을 순서 — 그 판에서 원래 쓰던 위젯이 먼저
 var HW_BOARD_ORDER = {
-  home:  ['cal-widget', 'web-widget', 'focus-widget', 'habit-widget', 'mandalart-widget', 'wheel-widget', 'gantt-widget', 'rc-year-widget', 'rc-track-widget'],
-  recap: ['mandalart-widget', 'rc-year-widget', 'rc-track-widget', 'cal-widget', 'web-widget', 'focus-widget', 'habit-widget', 'wheel-widget', 'gantt-widget'],
+  home:  ['cal-widget', 'web-widget', 'focus-widget', 'habit-widget', 'mandalart-widget', 'wheel-widget', 'gantt-widget', 'rc-year-widget', 'rc-track-widget', 'rc-habit-widget'],
+  recap: ['mandalart-widget', 'rc-year-widget', 'rc-track-widget', 'rc-habit-widget', 'cal-widget', 'web-widget', 'focus-widget', 'habit-widget', 'wheel-widget', 'gantt-widget'],
 };
 // 판 하나의 위젯 목록 — 격자 엔진이 읽는 모양 { id, title, name, nav, body, render, def, on }
 function hwBoardWidgets(boardId) {
@@ -1698,7 +1701,8 @@ function hwLoadLayout() {
   var raw = null;
   try { raw = localStorage.getItem(HW_LKEY); } catch (e) {}
   if (raw == null) {
-    var mig = (_hwBoard.id === 'home') ? hwMigrateV8() : null;   // 옛 v8 배치는 Home 에만 있다
+    // 옛 배치가 있으면 옮겨 온다 — Home 은 v8, Recap 은 v1 (recap.js recapMigrateV1)
+    var mig = (_hwBoard.id === 'home') ? hwMigrateV8() : (typeof _hwBoard.migrate === 'function' ? _hwBoard.migrate() : null);
     if (mig) { hwSaveLayout(mig); return mig; }
     return {};
   }
