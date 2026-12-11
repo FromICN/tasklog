@@ -164,10 +164,10 @@ function notesDistinctSections() {
   var pushT = function(t){ present[notesTaskSectionKey(t)] = notesSectionLabel(t); };
   getActiveTasks().forEach(pushT);
   getActiveSteps().forEach(function(e){ pushT(e.task); });
-  var keys = Object.keys(present);
+  var keys = Object.keys(present), yr = appGetYear();
   keys.sort(function(a, b){
     if (a === '_') return 1; if (b === '_') return -1;
-    return (+a) - (+b);
+    return mdtSectionRank(yr, a) - mdtSectionRank(yr, b);
   });
   return keys.map(function(k){ return { key: k, label: (k === '_') ? '📂 미분류' : present[k] }; });
 }

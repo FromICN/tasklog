@@ -262,7 +262,8 @@ function switchMdtYear(year) {
 
 // ── 렌더링 ──
 
-// 외부 3×3 그리드: MDT_MAP[i] = subGoals 배열 인덱스 (null = 핵심목표)
+// 외부 3×3 그리드: MDT_MAP[i] = 화면 자리 0..7 (null = 핵심목표)
+//  ⚠️ 자리는 subGoals 배열 인덱스가 아니다 — 그 자리에 올 Section 은 mdtGridOrder 가 정한다.
 var MDT_MAP = [0,1,2,3,null,4,5,6,7];
 // 내부 3×3 그리드: ACT_MAP[i] = actions 배열 인덱스 (null = 중앙 = 세부목표명)
 var ACT_MAP = [0,1,2,3,null,4,5,6,7];
@@ -356,13 +357,47 @@ function saveQuarterNote(year, idx, text) {
   saveMandalarts();
 }
 
+// 화면 자리(0..7) → subGoals 배열 인덱스. Life Wheel · '달성 현황' 에서 끌어 정한 순서를 그대로 따른다.
+//  배열 자체는 옮기지 않는다 — Life Wheel 과 배열 자리로 짝을 짓기 때문이다(lwSyncToMandalart).
+function mdtGridOrder(m) { return tlGetSectionOrder(m.year); }
+
+// 화면에 늘어놓는 순서의 Section 목록 — 만다라트 밖의 화면(WBS · HT · 달력 필터 · Project 목록 · 주간업무)도 이 함수를 쓴다.
+//  ⚠️ 새 배열을 돌려준다. m.subGoals 자체를 정렬하지 말 것(위와 같은 까닭).
+function mdtSectionsOrdered(m) {
+  if (!m || !Array.isArray(m.subGoals)) return [];
+  var out = [];
+  mdtGridOrder(m).forEach(function(i) { if (m.subGoals[i]) out.push(m.subGoals[i]); });
+  m.subGoals.forEach(function(sg) { if (sg && out.indexOf(sg) === -1) out.push(sg); });   // 8개를 넘는 예전 데이터
+  return out;
+}
+// Section 번호(id)들을 그 해의 화면 순서로 놓을 때 쓰는 자리값. 그 해 만다라트에 없는 번호는 번호 순으로 뒤에.
+function mdtSectionRank(year, sgId) {
+  var list = mdtSectionsOrdered(getMdt(parseInt(year, 10)));
+  for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(sgId)) return i;
+  return 100 + (parseInt(sgId, 10) || 0);
+}
+
+// 3×3 표 안쪽 (Section 카드 8 + 가운데 핵심목표)
+function buildMdtGridCells(m) {
+  var order = mdtGridOrder(m);
+  return MDT_MAP.map(function(slot) {
+    if (slot === null) return renderCoreCard(m);
+    var sg = m.subGoals[order[slot]];
+    return sg ? renderSubGoalCard(m, sg) : '<div class="mdt-outer-card"></div>';
+  }).join('');
+}
+
+// 순서를 바꾼 뒤 3×3 표만 다시 그린다 (오른쪽 실적 패널은 그대로)
+function refreshMdtGrid(year) {
+  var m = getMdt(year);
+  var el = document.querySelector('.mdt-main-grid-wrap > .mdt-grid');
+  if (!m || !el) return;
+  el.innerHTML = buildMdtGridCells(m);
+  mdtAutoFitText(el);
+}
+
 function renderMdtGrid(m) {
-  var grid = '<div class="mdt-main-grid-wrap"><div class="mdt-grid">';
-  for (var i = 0; i < 9; i++) {
-    var idx = MDT_MAP[i];
-    grid += (idx === null) ? renderCoreCard(m) : renderSubGoalCard(m, m.subGoals[idx]);
-  }
-  grid += '</div></div>';
+  var grid = '<div class="mdt-main-grid-wrap"><div class="mdt-grid">' + buildMdtGridCells(m) + '</div></div>';
   var perf = '<div class="mdt-perf-panel" id="mdt-perf-panel">' + buildMdtPerfPanelHtml(m.year) + '</div>';
   return '<div class="mdt-body">' + grid + perf + '</div>';
 }
@@ -408,15 +443,16 @@ function renderSubGoalCard(m, sg) {
 
 // ── 핵심목표 카드 (내부 3×3 = 세부목표명 주변 + 핵심목표 중앙) ──
 function renderCoreCard(m) {
-  var cells = MDT_MAP.map(function(sgIdx) {
-    if (sgIdx === null) {
+  var order = mdtGridOrder(m);
+  var cells = MDT_MAP.map(function(slot) {
+    if (slot === null) {
       return '<div class="mdt-inner-center mdt-core-center">'
         + '<div class="mdt-ic-emoji" style="font-size:22px;">'+(m.coreGoal.emoji||'🎯')+'</div>'
         + '<div class="mdt-core-text mdt-fit-text" data-fit-base="13" data-year="'+m.year+'">'
         + escMdt(m.coreGoal.text)+'</div>'
         + '</div>';
     }
-    var sg = m.subGoals[sgIdx];
+    var sg = m.subGoals[order[slot]];
     if (!sg) return '<div class="mdt-inner-cell"></div>';
     return '<div class="mdt-inner-cell mdt-core-sg-ref"'
       + ' onclick="event.stopPropagation();openSgDetail('+m.year+','+sg.id+')" title="'+escMdt(sg.text)+' 관리 페이지 열기">'
@@ -2761,6 +2797,7 @@ function mdtSecDrop(ev, idx) {
   var year = (typeof currentMdtYear !== 'undefined' && currentMdtYear) ? currentMdtYear : (typeof appGetYear === 'function' ? appGetYear() : null);
   tlSetSectionOrder(year, tlMoveInOrder(tlGetSectionOrder(year), from, idx, after));
   if (typeof renderMdtPerfPanel === 'function') renderMdtPerfPanel(year);
+  if (typeof refreshMdtGrid === 'function') refreshMdtGrid(year);   // 왼쪽 3×3 표도 같은 순서로
 }
 
 // ── 만다라트 Project(action 카드) 순서 변경 ──

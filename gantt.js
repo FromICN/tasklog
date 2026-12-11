@@ -232,7 +232,7 @@ function ganttDistinctSections(baseTasks) {
   var keys = Object.keys(present);
   keys.sort(function(a, b){
     if (a === '_') return 1; if (b === '_') return -1;
-    return (+a) - (+b);
+    return mdtSectionRank(ganttYear, a) - mdtSectionRank(ganttYear, b);
   });
   return keys.map(function(k){ return { key: k, label: (k === '_') ? '📂 미분류' : present[k] }; });
 }

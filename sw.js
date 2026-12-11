@@ -12,7 +12,7 @@
       (수동 편집 시 index.html의 ?v= 와 어긋나 캐시가 영원히 낡은 채로 남는다.)
    ============================================================ */
 
-const CACHE_VERSION = 'v20261211d'; /* @@BUILD:VERSION */
+const CACHE_VERSION = 'v20261211f'; /* @@BUILD:VERSION */
 const STATIC_CACHE  = `tasklog-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `tasklog-runtime-${CACHE_VERSION}`;
 
@@ -36,26 +36,26 @@ const PRECACHE_URLS = [
   './backup-core.js?v=20261126d',
   './backup-xlsx.js?v=20261209b',
   './auth.js?v=20261127b',
-  './mandalart.js?v=20261209b',
+  './mandalart.js?v=20261211f',
   './lifewheel.js?v=20261127b',
-  './home.js?v=20261211d',
-  './habit.js?v=20260824a',
+  './home.js?v=20261211f',
+  './habit.js?v=20261211f',
   './fullcalendar.min.js?v=6.1.22',
-  './calpage.js?v=20261211d',
-  './gantt.js?v=20261127b',
-  './notes.js?v=20261211c',
+  './calpage.js?v=20261211f',
+  './gantt.js?v=20261211f',
+  './notes.js?v=20261211f',
   './journal.js?v=20261211c',
-  './recap.js?v=20261211d',
-  './wbs.js?v=20261211d',
+  './recap.js?v=20261211f',
+  './wbs.js?v=20261211f',
   './mvv.js?v=20261104a',
   './settings.js?v=20261211d',
   './drive.js?v=20260722',
   './firestore-sync.js?v=20261211d',
   './todo.js?v=20261110o',
   './yearsync.js?v=20260722',
-  './script.js?v=20261211d',
+  './script.js?v=20261211f',
   './layout.js?v=20261211b',
-  './pwa.js?v=20261211d',
+  './pwa.js?v=20261211f',
   './mobile-ui.js?v=20261127c',
   './tasklog-icon.svg',
   './favicon-32.png',

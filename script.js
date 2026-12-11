@@ -1413,7 +1413,7 @@ function getMdtSectionGroups(years) {
   }
   var out = [];
   mdts.forEach(function(m) {
-    (m.subGoals || []).forEach(function(sg) {
+    mdtSectionsOrdered(m).forEach(function(sg) {   // Life Wheel · 만다라트에서 끌어 정한 순서
       if (!sg.text || !String(sg.text).trim()) return;
       var key = m.year + ':' + sg.id;
       out.push({ year: m.year, sgId: sg.id, sgText: sg.text, sgEmoji: sg.emoji || '', key: key,

@@ -586,7 +586,7 @@ function wbsDistinctSections() {
   var mdt = wbsLiveMdt();
   var ordered = [];
   if (mdt && Array.isArray(mdt.subGoals)) {
-    mdt.subGoals.forEach(function(sg) {
+    mdtSectionsOrdered(mdt).forEach(function(sg) {
       var k = String(sg.id);
       if (present[k]) { ordered.push({ key: k, label: wbsGoalText(sg.id, 'Section') }); delete present[k]; }
     });
@@ -1319,11 +1319,11 @@ function buildWbsTree() {
     groups[sk][ak].push(task);
   });
 
-  // 표시 순서: 해당 연도 만다라트 subGoal 순서 → (없는 sgId는 뒤에 숫자순) → 미분류
+  // 표시 순서: 해당 연도 만다라트에서 끌어 정한 Section 순서(mdtSectionsOrdered) → (없는 sgId는 뒤에 숫자순) → 미분류
   var mdt = wbsLiveMdt();
   var order = [];
   if (mdt && Array.isArray(mdt.subGoals)) {
-    mdt.subGoals.forEach(function(sg) { if (groups[String(sg.id)]) order.push(String(sg.id)); });
+    mdtSectionsOrdered(mdt).forEach(function(sg) { if (groups[String(sg.id)]) order.push(String(sg.id)); });
   }
   Object.keys(groups).filter(function(k){ return k !== '_' && order.indexOf(k) === -1; })
     .sort(function(a,b){ return +a - +b; })

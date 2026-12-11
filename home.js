@@ -1441,6 +1441,13 @@ function renderHomeLifeWheel() {
         if (nm) labels[i] = nm;
         if (s.color) colors[i] = s.color;
       });
+      // 바퀴도 Life Wheel 페이지에서 끌어 정한 순서로 돌려 놓는다 (데이터 자리는 그대로)
+      if (typeof tlGetSectionOrder === 'function') {
+        var ord = tlGetSectionOrder(yr.year);
+        scores = ord.map(function(i) { return scores[i]; });
+        labels = ord.map(function(i) { return labels[i]; });
+        colors = ord.map(function(i) { return colors[i]; });
+      }
     }
   }
   el.innerHTML = '<div class="wheel-wrap">' + buildWheelSVG(scores, labels, colors) + '</div>';

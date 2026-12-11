@@ -17,13 +17,14 @@ function htYear() {
   return new Date().getFullYear();
 }
 
-// 해당 연도의 습관형 실행항목 목록 (Section 순 → 항목 순)
+// 해당 연도의 습관형 실행항목 목록 (끌어 정한 Section 순 → 항목 순)
 function htHabits(year) {
   if (typeof loadMandalarts === 'function') loadMandalarts();
   var m = (typeof getMdt === 'function') ? getMdt(year) : null;
   if (!m || !m.subGoals) return [];
   var out = [];
-  m.subGoals.forEach(function(sg, i) {
+  mdtSectionsOrdered(m).forEach(function(sg) {
+    var i = m.subGoals.indexOf(sg);   // secIdx 는 화면 순서가 아니라 배열 자리다
     (sg.actions || []).forEach(function(a) {
       if (a.trackingType !== 'habit' || !a.text || !a.text.trim()) return;
       out.push({ sg: sg, a: a, secIdx: i });

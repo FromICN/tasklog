@@ -173,7 +173,7 @@ function calFilterHtml() {
   if (!years.length) html += '<div class="tlc-menu-note">이 기간의 만다라트가 없습니다</div>';
   years.forEach(function (y) {
     if (years.length > 1) html += '<div class="tlc-f-year">' + y + '년</div>';
-    (getMdt(y).subGoals || []).forEach(function (sg) {
+    mdtSectionsOrdered(getMdt(y)).forEach(function (sg) {
       var acts = (sg.actions || []).filter(function (a) { return a.text && String(a.text).trim(); });
       var key = y + ':' + sg.id;
       var hiddenP = acts.filter(function (a) { return f.p[key + ':' + a.id]; }).length;
@@ -219,7 +219,7 @@ function _calSecKeys(name) {
 function calSecList() {
   var years = calFilterYears(), seen = {}, out = [];
   years.forEach(function (y) {   // calFilterYears 는 최근 해부터 준다
-    (getMdt(y).subGoals || []).forEach(function (sg) {
+    mdtSectionsOrdered(getMdt(y)).forEach(function (sg) {
       var n = _calSecNorm(sg.text);
       if (!n || seen[n]) return;
       seen[n] = true;

@@ -372,7 +372,7 @@ function rcReport(key) {
   });
   // Section 은 그 해 만다라트 순서, '기타'(Section 없음)는 맨 뒤
   var order = {}, secs = {}, m = (typeof getMdt === 'function') ? getMdt(now.start.getFullYear()) : null;
-  ((m && m.subGoals) || []).forEach(function (sg, i) { order[rcSecNorm(sg.text)] = i; });
+  mdtSectionsOrdered(m).forEach(function (sg, i) { order[rcSecNorm(sg.text)] = i; });
   function rank(s) { var k = rcSecNorm(s); return s === RC_SEC_NONE ? 999 : (order[k] === undefined ? 500 : order[k]); }
   done.concat(plan).forEach(function (x) {
     var k = rcSecNorm(x.sec);
