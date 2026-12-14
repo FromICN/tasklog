@@ -183,7 +183,7 @@ function buildSettingsModal() {
     + buildSettingsTabBtn('general',  'General')
     + buildSettingsTabBtn('display',  'Display')
     + buildSettingsTabBtn('menus',    'Menus')
-    + buildSettingsTabBtn('home',     'Today')
+    + buildSettingsTabBtn('home',     'Home')
     + buildSettingsTabBtn('recap',    'Recap')
     + buildSettingsTabBtn('backup',   'Backup')
     + buildSettingsTabBtn('version',  'Version')
@@ -433,7 +433,7 @@ function settingsBoard(id) {
   if (id === 'recap') return (typeof RECAP_BOARD !== 'undefined') ? RECAP_BOARD : null;
   return (typeof HW_HOME_BOARD !== 'undefined') ? HW_HOME_BOARD : null;
 }
-function settingsBoardName(id) { return id === 'recap' ? 'Recap' : 'Today'; }   // Home → Today (2026-12-11, id 는 'home' 그대로)
+function settingsBoardName(id) { return id === 'recap' ? 'Recap' : 'Home'; }   // Home → Today (2026-12-11, id 는 'home' 그대로)
 function buildTabHome() { return buildTabBoard('home'); }
 function buildTabRecap() { return buildTabBoard('recap'); }
 function buildTabBoard(id) {
@@ -458,6 +458,8 @@ function buildTabBoardInner(id) {
   var catalog = (typeof HW_WIDGET_CATALOG !== 'undefined') ? HW_WIDGET_CATALOG : HOME_WIDGETS;
   catalog.forEach(function(w, i) { colorOf[w.id] = HW_MAP_COLORS[i % HW_MAP_COLORS.length]; });
   function wName(w) { return w.name || w.title; }
+  // PC 는 줄 배치(2026-12-14) — 줄 지도 · 줄 높이 · 줄 순서. 폰은 아래 예전 격자 지도
+  if (typeof hwFlowMode === 'function' && hwFlowMode() && typeof hwFlowRows === 'function') return buildTabBoardFlow(id, colorOf, wName);
 
   // 격자 지도 — 홈과 같은 열 너비·행 높이 비율(fr)로 그린다
   var cols = (typeof hwTrackFr === 'function') ? hwTrackFr('cols') : new Array(HW_COLS).fill(1);
@@ -516,6 +518,68 @@ function buildTabBoardInner(id) {
     + editBtn
     + '<button class="btn-secondary" onclick="settingsResetBoardWidgets(\'' + id + '\')">' + NAME + ' — reset layout</button>'
     + '</div>';
+}
+
+// ── 줄 배치 설정 (PC, 2026-12-14) ──
+function buildTabBoardFlow(id, colorOf, wName) {
+  var NAME = settingsBoardName(id), rows = hwFlowRows(), where = {};
+  var map = rows.map(function(r, ri) {
+    var sum = r.items.reduce(function(s, it) { return s + it.w; }, 0) || 1;
+    r.items.forEach(function(it) { where[it.id] = 'Row ' + (ri + 1) + ' · ' + Math.round(it.w / sum * 100) + '% wide · ' + r.h + ' px high'; });
+    return '<div class="hwrow">'
+      + '<div class="hwrow-ord">'
+      + '<button type="button" class="hwrow-btn" title="Move row up"' + (ri ? '' : ' disabled') + ' onclick="settingsFlowRowMove(\'' + id + '\',' + ri + ',-1)">&#8593;</button>'
+      + '<button type="button" class="hwrow-btn" title="Move row down"' + (ri < rows.length - 1 ? '' : ' disabled') + ' onclick="settingsFlowRowMove(\'' + id + '\',' + ri + ',1)">&#8595;</button>'
+      + '</div>'
+      + '<div class="hwrow-line" style="height:' + Math.max(30, Math.min(90, Math.round(r.h / 6))) + 'px">'
+      + r.items.map(function(it) {
+        var w = hwDef(it.id) || { id: it.id };
+        return '<div class="hwrow-w" style="flex:' + it.w + ' 1 0;--hwmap-c:' + colorOf[it.id] + '" title="' + sEsc(wName(w)) + '"><span>' + sEsc(wName(w)) + '</span><em>' + Math.round(it.w / sum * 100) + '%</em></div>';
+      }).join('')
+      + '</div>'
+      + '<label class="hwrow-h"><input type="text" inputmode="numeric" value="' + r.h + '" aria-label="Row ' + (ri + 1) + ' height in px"'
+      + ' onchange="settingsFlowRowH(\'' + id + '\',' + ri + ',this.value)"> px</label>'
+      + '</div>';
+  }).join('');
+  var list = HOME_WIDGETS.map(function(w) {
+    var on = hwVisible(w.id);
+    return '<div class="settings-row hwset-row">'
+      + '<span class="hwset-dot" style="background:' + (on ? colorOf[w.id] : 'transparent') + ';border-color:' + colorOf[w.id] + '"></span>'
+      + '<div class="hwset-name"><div class="settings-row-label">' + sEsc(wName(w)) + '</div>'
+      + '<div class="settings-row-desc">' + (on ? (where[w.id] || '') : 'Off') + '</div></div>'
+      + buildToggle('hwvis-' + id + '-' + w.id, on, "settingsToggleBoardWidget('" + id + "','" + w.id + "')")
+      + '</div>';
+  }).join('');
+  return '<div class="settings-section-head" style="margin-top:8px;">' + NAME + ' layout</div>'
+    + '<div class="settings-row-desc" style="margin-bottom:10px;">On the page: drag a widget title to move it, drag the gap between widgets to change widths, drag the gap below a row to change its height. Widgets in one row share the height.</div>'
+    + '<div class="hwrows">' + map + '</div>'
+    + '<div class="settings-section-head" style="margin-top:16px;">Widgets</div>'
+    + list
+    + '<div class="hwset-foot">'
+    + '<button class="btn-primary hwset-edit" onclick="settingsEditBoard(\'' + id + '\')">Open ' + NAME + '</button>'
+    + '<button class="btn-secondary" onclick="settingsResetBoardWidgets(\'' + id + '\')">Reset layout</button>'
+    + '</div>';
+}
+function settingsFlowEdit(id, fn) {
+  var b = settingsBoard(id);
+  if (!b || typeof hwWithBoard !== 'function') return;
+  hwWithBoard(b, function () { var rows = hwFlowRows(); if (fn(rows) !== false) hwFlowSave(rows); });
+  if (typeof currentMenu !== 'undefined' && currentMenu === id && typeof window[b.render] === 'function') window[b.render]();
+  setSettingsTab(id);
+}
+function settingsFlowRowMove(id, ri, d) {
+  settingsFlowEdit(id, function (rows) {
+    var j = ri + d;
+    if (j < 0 || j >= rows.length) return false;
+    var t = rows[ri]; rows[ri] = rows[j]; rows[j] = t;
+  });
+}
+function settingsFlowRowH(id, ri, v) {
+  settingsFlowEdit(id, function (rows) {
+    var h = parseInt(String(v).replace(/[^0-9]/g, ''), 10);
+    if (!rows[ri] || !(h > 0)) return false;
+    rows[ri].h = Math.max(HW_FLOW_MINH, Math.min(HW_FLOW_MAXH, h));
+  });
 }
 
 function settingsToggleBoardWidget(id, wid) {

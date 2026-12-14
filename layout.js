@@ -779,7 +779,7 @@ function tlMenuRender() { tlTabsRender(); tlSideRender(); }
 var TL_SIDE_TOP = ['home', 'recap'];
 var TL_SIDE_GROUPS = [
   { id: 'life', name: 'Life Log', ids: ['mvv', 'wheel', 'mandalart', 'habit'] },
-  { id: 'task', name: 'Task Log', ids: ['week', 'calendar', 'gantt', 'cloud', 'wbs'] }
+  { id: 'task', name: 'Task Log', ids: ['cloud', 'week', 'calendar', 'gantt', 'wbs'] }
 ];
 var TL_SIDE_ICO = {
   search: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>',

@@ -3222,27 +3222,29 @@ body:not(.light-mode) .home-page .hwb-item { background: #252525 !important; box
   /* ── Today · Recap: 문서 흐름 (시안의 두 칸) ── */
   .home-page:has(#nt-flow) { max-width: 1120px; margin: 0 auto; padding: 0 8px 72px; box-sizing: border-box; }
   .tl-panes > .main-content:has(#nt-flow) > .topbar { max-width: 1120px; width: 100%; margin: 0 auto; box-sizing: border-box; padding-left: 10px; padding-right: 10px; }
-  .nt-flow-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-    gap: 40px 48px;
-    align-items: start;
-  }
-  .nt-flow-grid > .card { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: auto !important; }
-  .nt-flow-grid > .card.nt-wide { grid-column: 1 / -1; }
-  .nt-flow-grid .card-header { min-height: 36px; }
-  .nt-flow-grid .card-title { font-size: 16px !important; }
-  /* 내용만큼 자라는 위젯 */
-  #nt-flow #sched-body, #nt-flow #habit-body, #nt-flow #gantt-body, #nt-flow #mandalart-body, #nt-flow #rchabit-body {
-    height: auto !important; max-height: none !important; overflow: visible !important; flex: none !important;
-  }
-  /* 크기를 스스로 맞추는 위젯은 높이를 정해 준다 */
-  #nt-flow #cal-body     { height: 300px; flex: none; }
-  #nt-flow #focus-body   { height: 220px; flex: none; }
-  #nt-flow #web-body     { height: 340px; flex: none; }
-  #nt-flow #rctrk-body   { height: 190px; flex: none; }
-  #nt-flow #rcyear-body  { height: 460px; flex: none; }
-  #nt-flow #wheel-body   { height: 280px; flex: none; }
+  /* 줄 배치 (2026-12-14 사용자 요청 — 같은 줄의 위젯은 같은 높이, 위치 · 폭 · 높이를 언제나 조정) */
+  .nt-flow-rows { display: flex; flex-direction: column; }
+  .nt-row { display: flex; align-items: stretch; min-width: 0; }
+  .nt-row > .card { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: auto !important; flex-basis: 0; }
+  .nt-row .card-header { min-height: 36px; cursor: grab; }
+  .nt-row .card-title { font-size: 16px !important; }
+  .nt-row > .card > div:not(.card-header) { flex: 1 1 auto !important; min-height: 0 !important; height: auto !important; max-height: none !important; overflow: auto !important; }
+  /* 손잡이 = 위젯 사이 · 줄 사이의 빈칸 그 자체 */
+  .nt-vgrip { flex: 0 0 40px; position: relative; cursor: col-resize; }
+  .nt-hgrip { height: 36px; position: relative; cursor: row-resize; flex: none; }
+  .nt-vgrip::after, .nt-hgrip::after { content: ''; position: absolute; background: var(--brand-primary); opacity: 0; transition: opacity .12s; border-radius: 2px; }
+  .nt-vgrip::after { left: 19px; width: 2px; top: 0; bottom: 0; }
+  .nt-hgrip::after { top: 17px; height: 2px; left: 0; right: 0; }
+  .nt-vgrip:hover::after, .nt-hgrip:hover::after, .nt-vgrip.is-drag::after, .nt-hgrip.is-drag::after { opacity: .55; }
+  .nt-size-tip { position: fixed; z-index: 950; pointer-events: none; padding: 3px 7px; border-radius: 4px; background: var(--text-1); color: var(--main-bg); font-size: 12px; white-space: nowrap; }
+  /* 옮기기 */
+  body.nt-moving, body.nt-moving * { cursor: grabbing !important; user-select: none !important; }
+  .nt-row > .card.is-moving { opacity: .35; }
+  .nt-drop-mark { position: fixed; z-index: 940; pointer-events: none; background: var(--brand-primary); border-radius: 2px; }
+  .nt-move-ghost { position: fixed; z-index: 945; pointer-events: none; padding: 5px 10px; border-radius: 5px; background: var(--main-bg); color: var(--text-1); font-size: 13px; font-weight: 600; box-shadow: 0 4px 14px rgba(15,15,15,.16); border: 1px solid var(--tl-rule); }
+  body.nt-resizing, body.nt-resizing * { user-select: none !important; }
+  body.nt-resizing.is-col, body.nt-resizing.is-col * { cursor: col-resize !important; }
+  body.nt-resizing.is-row, body.nt-resizing.is-row * { cursor: row-resize !important; }
   /* 위젯 안 글자를 시안의 크기 하나로 */
   #nt-flow .cal-num { font-size: 13px !important; }
   #nt-flow .cal-dh { font-size: 12px !important; }
@@ -3258,3 +3260,16 @@ body:not(.light-mode) .home-page .hwb-item { background: #252525 !important; box
 /* flow page: the old grid page was fixed to the viewport with overflow hidden - let it grow and scroll */
 @media (min-width: 769px) { .home-page:has(#nt-flow) { height: auto !important; min-height: 0 !important; overflow: visible !important; display: block !important; } }
 
+
+/* settings - row layout map (2026-12-14) */
+.hwrows { display:flex; flex-direction:column; gap:6px; }
+.hwrow { display:flex; align-items:center; gap:8px; }
+.hwrow-ord { display:flex; flex-direction:column; gap:2px; }
+.hwrow-btn { width:22px; height:18px; padding:0; border:1px solid var(--tl-rule); border-radius:4px; background:transparent; color:var(--text-2); font-size:11px; line-height:1; cursor:pointer; }
+.hwrow-btn:disabled { opacity:.3; cursor:default; }
+.hwrow-line { flex:1; display:flex; gap:6px; min-width:0; }
+.hwrow-w { min-width:0; display:flex; flex-direction:column; justify-content:center; padding:2px 8px; border-radius:4px; background:color-mix(in srgb, var(--hwmap-c) 22%, transparent); border:1px solid color-mix(in srgb, var(--hwmap-c) 55%, transparent); font-size:12px; overflow:hidden; }
+.hwrow-w span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text-1); }
+.hwrow-w em { font-style:normal; font-size:11px; color:var(--text-3); }
+.hwrow-h { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--text-3); }
+.hwrow-h input { width:52px; padding:3px 6px; font-size:12px; }

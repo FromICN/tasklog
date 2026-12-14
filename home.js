@@ -2057,13 +2057,58 @@ function hwToast(msg) { if (typeof showNbToast === 'function') showNbToast(msg);
 //  켜고 끄기는 예전 그대로(설정 · Edit layout 의 이름표). 끌어 옮기기 · 크기 바꾸기는 이 모드에 없다. 폰은 예전처럼 한 줄.
 var HW_FLOW_WIDE = { 'gantt-widget': 1, 'rc-year-widget': 1 };
 function hwFlowMode() { return window.innerWidth > 768; }
+// ── 줄 배치 (2026-12-14 사용자 요청: 위젯은 언제나 조정, 같은 줄의 위젯은 같은 높이, 위치 · 가로 · 세로 조정) ──
+//  배치 = 줄 목록. 줄 = { h: 높이 px, items: [{ id, w: 폭 몫 }] } — 판의 배치 키(home-layout-v10 · recap-layout-v2)의 flow 에 둔다.
+//  · 옮기기: 위젯 제목 줄을 끌어 다른 위젯 옆(그 줄에 들어감, 한 줄 3개까지)이나 줄 사이(새 줄)에 놓는다
+//  · 가로: 같은 줄 두 위젯 사이 빈칸을 끈다(두 위젯이 폭을 주고받는다)
+//  · 세로: 줄 아래 빈칸을 끈다(그 줄 위젯 모두 같은 높이)
+//  저장된 줄이 없으면 판의 위젯 순서대로 두 개씩(넓은 위젯은 혼자) 줄을 만든다. 폰은 예전처럼 한 줄 격자.
+var HW_FLOW_H = { 'sched-widget': 340, 'cal-widget': 340, 'gantt-widget': 220, 'habit-widget': 280, 'focus-widget': 280,
+  'web-widget': 360, 'rc-track-widget': 360, 'mandalart-widget': 320, 'wheel-widget': 320, 'rc-year-widget': 480, 'rc-habit-widget': 320 };
+var HW_FLOW_MAX = 3, HW_FLOW_MINW = 180, HW_FLOW_MINH = 120, HW_FLOW_MAXH = 1400;
+function hwFlowDefH(id) { return HW_FLOW_H[id] || 300; }
+function hwFlowRows() {
+  var vis = hwVisibleWidgets().map(function (w) { return w.id; });
+  var L = hwLoadLayout(), rows = [], used = {}, saved = Array.isArray(L.flow);
+  (L.flow || []).forEach(function (r) {
+    var items = (r && r.items || []).filter(function (it) { return it && vis.indexOf(it.id) >= 0 && !used[it.id]; })
+      .map(function (it) { used[it.id] = 1; return { id: it.id, w: (it.w > 0 ? +it.w : 1) }; });
+    if (items.length) rows.push({ h: Math.max(HW_FLOW_MINH, +r.h || hwFlowDefH(items[0].id)), items: items });
+  });
+  var pend = null;
+  vis.filter(function (id) { return !used[id]; }).forEach(function (id) {
+    if (!saved && !HW_FLOW_WIDE[id] && pend) {
+      pend.items.push({ id: id, w: 1 }); pend.h = Math.max(pend.h, hwFlowDefH(id)); pend = null; return;
+    }
+    var r = { h: hwFlowDefH(id), items: [{ id: id, w: HW_FLOW_WIDE[id] ? 1 : 1.65 }] };
+    rows.push(r);
+    pend = (!saved && !HW_FLOW_WIDE[id]) ? r : null;
+  });
+  return rows;
+}
+function hwFlowSave(rows) {
+  var L = hwLoadLayout();
+  L.flow = rows.filter(function (r) { return r.items.length; }).map(function (r) {
+    return { h: Math.round(r.h), items: r.items.map(function (it) { return { id: it.id, w: Math.round(it.w * 1000) / 1000 }; }) };
+  });
+  hwSaveLayout(L);
+}
+function hwFlowHtml() {
+  return hwFlowRows().map(function (r, ri) {
+    return '<div class="nt-row" data-row="' + ri + '" style="height:' + r.h + 'px">'
+      + r.items.map(function (it, i) {
+        var w = hwDef(it.id);
+        if (!w) return '';
+        var c = buildCardShell(w.id, w.title, w.nav, w.body, null)
+          .replace('<div class="card" id=', '<div class="card" style="flex-grow:' + it.w + '" data-flow-row="' + ri + '" data-flow-i="' + i + '" id=');
+        return (i ? '<div class="nt-vgrip" data-row="' + ri + '" data-i="' + i + '" title="Drag to change widths"></div>' : '') + c;
+      }).join('')
+      + '</div><div class="nt-hgrip" data-row="' + ri + '" title="Drag to change the height of this row"></div>';
+  }).join('');
+}
 function buildHomeLayout() {
   if (hwFlowMode()) {
-    var fcards = hwVisibleWidgets().map(function (w) {
-      var c = buildCardShell(w.id, w.title, w.nav, w.body, null);
-      return HW_FLOW_WIDE[w.id] ? c.replace('<div class="card" ', '<div class="card nt-wide" ') : c;
-    }).join('');
-    return '<div class="home-page"><div class="nt-flow-grid" id="nt-flow">' + fcards + '</div></div>';
+    return '<div class="home-page"><div class="nt-flow-rows" id="nt-flow">' + hwFlowHtml() + '</div></div>';
   }
   var cards = hwVisibleWidgets().map(function (w) {
     var p = hwPlace(w.id);
@@ -2117,7 +2162,7 @@ function hwInitLayout() {
   var grid = document.getElementById('home-grid');
   if (!grid) {
     // Notion 흐름(PC) — 격자 손잡이 없이 크기 반응만 (calSyncScale · focusSyncDial …)
-    if (document.getElementById('nt-flow')) { hwPaletteSync(); hwSyncResponsive(); }
+    if (document.getElementById('nt-flow')) { hwPaletteSync(); hwFlowInit(); hwSyncResponsive(); }
     return;
   }
   hwPaletteSync();   // 격자 높이가 달라지므로 경계선 손잡이를 놓기 전에
@@ -2148,11 +2193,11 @@ function renderHomeEditBtn() {
   slot.innerHTML = _hwEditOn
     ? '<button type="button" class="btn-primary hw-edit-btn is-on" onclick="hwSetEditMode(false)" aria-pressed="true">Done</button>'
     : '<button type="button" class="btn-secondary hw-edit-btn" onclick="hwSetEditMode(true)" aria-pressed="false"'
-      + ' title="Add, remove, move and resize widgets">'
+      + ' title="Add or remove widgets — drag a title to move, drag the gaps to resize">'
       + '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
       + '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/>'
       + '<rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 14v6M14 17h6"/></svg>'
-      + '<span>Edit layout</span></button>';
+      + '<span>Widgets</span></button>';
 }
 
 function hwSetEditMode(on) {
@@ -2536,6 +2581,150 @@ function hwAddResizeGrip(card, id) {
 }
 
 // ── 크기에 반응하는 위젯들 한꺼번에 갱신 ──
+// ── 줄 배치 조작 ──
+function hwFlowTip(text, x, y) {
+  var t = document.getElementById('nt-size-tip');
+  if (!text) { if (t) t.remove(); return; }
+  if (!t) { t = document.createElement('div'); t.id = 'nt-size-tip'; t.className = 'nt-size-tip'; document.body.appendChild(t); }
+  t.textContent = text; t.style.left = (x + 14) + 'px'; t.style.top = (y + 14) + 'px';
+}
+function hwFlowInit() {
+  var flow = document.getElementById('nt-flow');
+  if (!flow || flow._ntInit) return;
+  flow._ntInit = true;
+  flow.addEventListener('mousedown', function (e) {
+    if (e.button !== 0) return;
+    var g = e.target.closest('.nt-vgrip, .nt-hgrip');
+    if (g) { e.preventDefault(); return g.classList.contains('nt-vgrip') ? hwFlowColDrag(e, g) : hwFlowRowDrag(e, g); }
+    var head = e.target.closest('.card-header');
+    if (!head || e.target.closest('button, a, input, select, textarea, label, .nt-tools')) return;
+    hwFlowMoveStart(e, head.closest('.card'));
+  });
+}
+function hwFlowEnd(move, up) {
+  document.addEventListener('mousemove', move);
+  document.addEventListener('mouseup', function fin(ev) {
+    document.removeEventListener('mousemove', move);
+    document.removeEventListener('mouseup', fin);
+    up(ev);
+  });
+}
+// 가로: 두 위젯 사이 빈칸
+function hwFlowColDrag(e, g) {
+  var ri = +g.dataset.row, i = +g.dataset.i, rows = hwFlowRows(), r = rows[ri];
+  var a = g.previousElementSibling, b = g.nextElementSibling;
+  if (!r || !a || !b) return;
+  var wa = a.getBoundingClientRect().width, wb = b.getBoundingClientRect().width, sum = r.items[i - 1].w + r.items[i].w;
+  var rowW = g.parentElement.getBoundingClientRect().width, x0 = e.clientX, moved = false;
+  g.classList.add('is-drag'); document.body.classList.add('nt-resizing', 'is-col');
+  hwFlowEnd(function (ev) {
+    var na = Math.max(HW_FLOW_MINW, Math.min(wa + wb - HW_FLOW_MINW, wa + ev.clientX - x0));
+    r.items[i - 1].w = sum * na / (wa + wb); r.items[i].w = sum - r.items[i - 1].w;
+    a.style.flexGrow = r.items[i - 1].w; b.style.flexGrow = r.items[i].w; moved = true;
+    hwFlowTip(Math.round(na / rowW * 100) + '% | ' + Math.round((wa + wb - na) / rowW * 100) + '%', ev.clientX, ev.clientY);
+    hwSyncResponsive();
+  }, function () {
+    g.classList.remove('is-drag'); document.body.classList.remove('nt-resizing', 'is-col'); hwFlowTip('');
+    if (moved) { hwFlowSave(rows); hwSyncResponsive(); }
+  });
+}
+// 세로: 줄 아래 빈칸 — 그 줄 위젯 모두 같은 높이
+function hwFlowRowDrag(e, g) {
+  var ri = +g.dataset.row, rows = hwFlowRows(), r = rows[ri], row = g.previousElementSibling;
+  if (!r || !row) return;
+  var h0 = row.getBoundingClientRect().height, y0 = e.clientY, moved = false;
+  g.classList.add('is-drag'); document.body.classList.add('nt-resizing', 'is-row');
+  hwFlowEnd(function (ev) {
+    r.h = Math.round(Math.max(HW_FLOW_MINH, Math.min(HW_FLOW_MAXH, h0 + ev.clientY - y0)));
+    row.style.height = r.h + 'px'; moved = true;
+    hwFlowTip(r.h + ' px', ev.clientX, ev.clientY);
+    hwSyncResponsive();
+  }, function () {
+    g.classList.remove('is-drag'); document.body.classList.remove('nt-resizing', 'is-row'); hwFlowTip('');
+    if (moved) { hwFlowSave(rows); hwSyncResponsive(); }
+  });
+}
+// 옮기기: 제목 줄을 끌어 다른 위젯 옆이나 줄 사이에
+function hwFlowDropAt(x, y, id) {
+  var flow = document.getElementById('nt-flow');
+  if (!flow) return null;
+  var fr = flow.getBoundingClientRect(), rowEls = Array.prototype.slice.call(flow.querySelectorAll('.nt-row'));
+  for (var k = 0; k < rowEls.length; k++) {
+    var rr = rowEls[k].getBoundingClientRect();
+    if (y < rr.top || y > rr.bottom) continue;
+    var cards = Array.prototype.slice.call(rowEls[k].querySelectorAll(':scope > .card')).filter(function (c) { return c.id !== id; });
+    if (cards.length && cards.length < HW_FLOW_MAX) {
+      var idx = cards.filter(function (c) { var b = c.getBoundingClientRect(); return b.left + b.width / 2 < x; }).length;
+      var mx = idx === 0 ? cards[0].getBoundingClientRect().left - 20 : cards[idx - 1].getBoundingClientRect().right + 20;
+      return { kind: 'join', row: k, at: idx, mark: { left: mx - 1, top: rr.top, width: 3, height: rr.height } };
+    }
+    if (cards.length) {   // 이미 3개 — 위아래 가까운 쪽 새 줄로
+      var below = y > rr.top + rr.height / 2;
+      return { kind: 'new', row: below ? k + 1 : k, mark: { left: fr.left, top: (below ? rr.bottom + 17 : rr.top - 19), width: fr.width, height: 3 } };
+    }
+  }
+  var at = rowEls.filter(function (el) { var b = el.getBoundingClientRect(); return b.top + b.height / 2 < y; }).length;
+  var ty = at === 0 ? (rowEls[0] ? rowEls[0].getBoundingClientRect().top - 19 : fr.top)
+    : rowEls[at - 1].getBoundingClientRect().bottom + 17;
+  return { kind: 'new', row: at, mark: { left: fr.left, top: ty, width: fr.width, height: 3 } };
+}
+function hwFlowMoveStart(e, card) {
+  if (!card) return;
+  var id = card.id, x0 = e.clientX, y0 = e.clientY, on = false, drop = null, ghost = null, mark = null;
+  var title = (card.querySelector('.card-title') || {}).textContent || '';
+  hwFlowEnd(function (ev) {
+    if (!on) {
+      if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 6) return;
+      on = true; document.body.classList.add('nt-moving'); card.classList.add('is-moving');
+      ghost = document.createElement('div'); ghost.className = 'nt-move-ghost'; ghost.textContent = title; document.body.appendChild(ghost);
+      mark = document.createElement('div'); mark.className = 'nt-drop-mark'; document.body.appendChild(mark);
+    }
+    ev.preventDefault();
+    ghost.style.left = (ev.clientX + 12) + 'px'; ghost.style.top = (ev.clientY + 10) + 'px';
+    drop = hwFlowDropAt(ev.clientX, ev.clientY, id);
+    if (drop) { var m = drop.mark; mark.style.cssText = 'left:' + m.left + 'px;top:' + m.top + 'px;width:' + m.width + 'px;height:' + m.height + 'px'; }
+    // 화면 끝에 가까우면 페이지를 굴린다
+    var sc = document.getElementById('page-content');
+    if (sc) { var sb = sc.getBoundingClientRect(); if (ev.clientY > sb.bottom - 40) sc.scrollTop += 18; else if (ev.clientY < sb.top + 40) sc.scrollTop -= 18; }
+  }, function () {
+    if (!on) return;
+    document.body.classList.remove('nt-moving'); card.classList.remove('is-moving');
+    if (ghost) ghost.remove(); if (mark) mark.remove();
+    // 끌기 뒤에 따라오는 click(제목 = 그 페이지로 가기)을 한 번 막는다
+    var stop = function (ce) { ce.stopPropagation(); ce.preventDefault(); };
+    window.addEventListener('click', stop, true);
+    setTimeout(function () { window.removeEventListener('click', stop, true); }, 0);
+    if (!drop) return;
+    hwFlowApplyMove(id, drop);
+  });
+}
+function hwFlowApplyMove(id, drop) {
+  var rows = hwFlowRows(), src = null, item = null;
+  rows.forEach(function (r) { r.items.forEach(function (it, i) { if (it.id === id) { src = r; item = it; } }); });
+  if (!src) return;
+  var target = drop.kind === 'join' ? rows[drop.row] : null;
+  var before = drop.kind === 'new' ? rows[drop.row] : null;   // 이 줄 앞에 새 줄 (없으면 맨 끝)
+  var at = drop.at;
+  if (target === src) {   // 같은 줄 안에서 자리만
+    src.items.splice(src.items.indexOf(item), 1);
+    src.items.splice(Math.min(at, src.items.length), 0, item);
+  } else {
+    src.items.splice(src.items.indexOf(item), 1);
+    if (target) {
+      var avg = target.items.reduce(function (s, it) { return s + it.w; }, 0) / target.items.length;
+      item.w = avg || 1;
+      target.items.splice(Math.min(at, target.items.length), 0, item);
+    } else {
+      if (!src.items.length && before === src) return;   // 혼자 있던 줄을 제자리에 — 바뀐 것 없음
+      var nr = { h: src.h, items: [{ id: id, w: 1 }] };
+      var bi = before ? rows.indexOf(before) : rows.length;
+      rows.splice(bi < 0 ? rows.length : bi, 0, nr);
+    }
+  }
+  hwFlowSave(rows.filter(function (r) { return r.items.length; }));
+  hwRenderBoard();
+}
+
 function hwSyncResponsive() {
   if (typeof recapSyncResponsive === 'function') recapSyncResponsive();   // Recap 위젯 (recap.js)
   if (typeof calSyncScale === 'function') calSyncScale();
@@ -2550,6 +2739,7 @@ function hwSyncResponsive() {
 (function watchHomeResize() {
   var t = null;
   window.addEventListener('resize', function () {
+    if (document.getElementById('nt-flow')) { clearTimeout(t); t = setTimeout(hwSyncResponsive, 80); return; }
     if (!document.getElementById('home-grid')) return;
     if (t) clearTimeout(t);
     t = setTimeout(function () {

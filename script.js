@@ -3787,19 +3787,19 @@ var _SVG = {
 //  Home 은 이름만 'Today' 가 되었다(id 는 'home' 그대로 — 저장 키 · 바로가기가 쓴다).
 //  여기 순서는 폰 기본 순서이기도 하다. WEEK · Gantt 를 맨 뒤에 두어 폰 하단 탭 네 개가 그대로다(폰에서는 '전체' 에서 연다).
 var MENUS = [
-  { id:'home',      icon:_SVG.home,      label:'Today',        short:'Today' },
+  { id:'home',      icon:_SVG.home,      label:'Home',         short:'Home' },
   { id:'recap',     icon:_SVG.recap,     label:'Recap',        short:'Recap' },
   { divider:true },
   // 2026-12-14 사용자 요청: 이름을 영어 한 가지로 (CALENDAR · WEEK 대문자, LW · M · HT 약자 → 이름)
-  { id:'calendar',  icon:_SVG.calendar,  label:'Calendar',     short:'Calendar' },
+  { id:'calendar',  icon:_SVG.calendar,  label:'Month',        short:'Month' },
   { id:'mvv',       icon:_SVG.mvv,       label:'MVV',          short:'MVV'  },
   { id:'wheel',     icon:_SVG.wheel,     label:'Life Wheel',   short:'Wheel' },
   { id:'mandalart', icon:_SVG.mandalart, label:'Mandalart',    short:'Mandalart' },
-  { id:'cloud',     icon:_SVG.cloud,     label:'Web',          short:'Web'  },
+  { id:'cloud',     icon:_SVG.cloud,     label:'Day',          short:'Day'  },
   { id:'habit',     icon:_SVG.habit,     label:'Habits',       short:'Habits' },
   { id:'wbs',       icon:_SVG.wbs,       label:'WBS',          short:'WBS'  },
   { id:'week',      icon:_SVG.week,      label:'Week',         short:'Week' },
-  { id:'gantt',     icon:_SVG.project,   label:'Gantt',        short:'Gantt'},
+  { id:'gantt',     icon:_SVG.project,   label:'Timeline',     short:'Timeline'},
 ];
 
 // 사이드바 구분선 위치 — 구분선 위 묶음(MENUS 의 divider 앞: Home · Calendar) 중
@@ -3813,7 +3813,8 @@ var MENU_HEAD_IDS = MENUS.slice(0, MENU_DIVIDER_AT).map(function(m) { return m.i
 // 2026-11-27 사용자 요청: 묶음(Life Log · Task Log)을 없앴다 — 이름 없는 한 묶음이라 설정 › 메뉴에서 어디로든 옮길 수 있다.
 //  PC 기본 순서는 예전 묶음 순서 그대로(+ Recap 은 Home 다음).
 var MENU_GROUPS = [
-  { id: 'all', label: '', ids: ['home', 'recap', 'mvv', 'wheel', 'mandalart', 'habit', 'week', 'calendar', 'gantt', 'cloud', 'wbs'] },
+  // 2026-12-14 사용자 요청: Day(Web) · Week · Month(Calendar) · Timeline(Gantt) · WBS
+  { id: 'all', label: '', ids: ['home', 'recap', 'mvv', 'wheel', 'mandalart', 'habit', 'cloud', 'week', 'calendar', 'gantt', 'wbs'] },
 ];
 function menuGroupOf(id) {
   for (var i = 0; i < MENU_GROUPS.length; i++) if (MENU_GROUPS[i].ids.indexOf(id) >= 0) return i;
@@ -3821,8 +3822,9 @@ function menuGroupOf(id) {
 }
 
 var MENU_TITLES = {
-  home:'Today', cloud:'Web', mvv:'Mission Vision Value',
-  wheel:'Life Wheel', mandalart:'Mandalart', week:'Week', calendar:'Calendar', gantt:'Gantt',
+  // 2026-12-14 사용자 요청: Today → Home, Web → Day, Calendar → Month, Gantt → Timeline (id 는 그대로)
+  home:'Home', cloud:'Day', mvv:'Mission Vision Value',
+  wheel:'Life Wheel', mandalart:'Mandalart', week:'Week', calendar:'Month', gantt:'Timeline',
   wbs:'Work Breakdown Structure', journal:'Work Diary',
   habit:'Habits', recap:'Recap', search:'Search results',
 };
@@ -3946,6 +3948,19 @@ function getMenuOrderRaw(profile) {
     for (var k = bi - 1; k >= 0; k--) { var p = out.indexOf(base[k]); if (p >= 0) { at = p + 1; break; } }
     out.splice(at, 0, id);
   });
+  // 2026-12-14 사용자 요청 — PC 의 Day · Week · Month · Timeline · WBS 순서를 저장된 순서에도 한 번 맞춘다(그 다섯이 있던 자리에 이 순서로)
+  if (profile === 'desktop') {
+    try {
+      if (!localStorage.getItem('app-menu-order-1214')) {
+        var want = ['cloud', 'week', 'calendar', 'gantt', 'wbs'];
+        var slots = [], have = want.filter(function(id) { return out.indexOf(id) >= 0; });
+        out.forEach(function(id, i) { if (want.indexOf(id) >= 0) slots.push(i); });
+        slots.forEach(function(s, k) { out[s] = have[k]; });
+        localStorage.setItem('app-menu-order-1214', '1');
+        if (localStorage.getItem(MENU_ORDER_KEY.desktop)) localStorage.setItem(MENU_ORDER_KEY.desktop, JSON.stringify(out));
+      }
+    } catch (e) {}
+  }
   return out;
 }
 
@@ -4003,8 +4018,8 @@ function initSidebarCollapse() {
 // PC 위쪽 메뉴에 쓰는 짧은 이름 (사용자가 적은 이름 그대로). 전체 이름은 title 로 남긴다.
 //  (2026-11-27 왼쪽 레일을 없애고 메뉴를 위쪽 막대로 옮겼다 — layout.js tlMenuRender. 아래 레일 그리기는 숨은 사이드바용으로 남아 있다)
 var RAIL_LABEL = {
-  home:'Today', mvv:'MVV', wheel:'Life Wheel', mandalart:'Mandalart', habit:'Habits',
-  week:'Week', calendar:'Calendar', gantt:'Gantt', cloud:'Web', journal:'Work Diary', wbs:'WBS', recap:'Recap', search:'Search results',
+  home:'Home', mvv:'MVV', wheel:'Life Wheel', mandalart:'Mandalart', habit:'Habits',
+  week:'Week', calendar:'Month', gantt:'Timeline', cloud:'Day', journal:'Work Diary', wbs:'WBS', recap:'Recap', search:'Search results',
 };
 function railMenuBtn(m) {
   var full = MENU_TITLES[m.id] || m.label;
@@ -4074,8 +4089,8 @@ function initSidebar() {
 // ============================================
 var TABBAR_MAX = 4;
 var TABBAR_LABEL = {
-  home:'Today', week:'Week', calendar:'Calendar', gantt:'Gantt', mvv:'MVV', wheel:'Life Wheel',
-  mandalart:'Mandalart', cloud:'Web', habit:'Habits', journal:'Diary', wbs:'WBS', recap:'Recap',
+  home:'Home', week:'Week', calendar:'Month', gantt:'Timeline', mvv:'MVV', wheel:'Life Wheel',
+  mandalart:'Mandalart', cloud:'Day', habit:'Habits', journal:'Diary', wbs:'WBS', recap:'Recap',
 };
 var TABBAR_ALL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 
