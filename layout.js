@@ -553,6 +553,9 @@ function tlPaintAppbarAccount(user, displayName) {
   var av = document.getElementById('tl-appbar-avatar');
   if (!av) return;
   var name = user ? (displayName || '') : '';
+  var sn = document.getElementById('tl-side-name');
+  if (sn) sn.textContent = name || (user && user.email ? user.email.split('@')[0] : 'TaskLog');
+  tlSideAcctUser = { user: user, name: displayName };
   // 누르면 내 계정 · 설정 창(settings.js) — 2026-11-27 ⚙ 단추와 합쳤다
   var tip = 'Account and settings' + (user ? ' — ' + (name || 'Profile') + (user.email ? ' · ' + user.email : '') : ' (not signed in)');
   av.title = tip;
@@ -771,6 +774,7 @@ function tlTabsRender() {
   if (tlMdropIsOpen()) tlMdropRender();
 }
 // initSidebar 가 부른다 (메뉴 표시 · 순서가 바뀔 때)
+var tlSideAcctUser = null;
 function tlMenuRender() { tlTabsRender(); tlSideRender(); }
 
 // ── PC 왼쪽 페이지 트리 (2026-12-14 3단계 — 시안의 사이드바) ──
@@ -788,16 +792,43 @@ var TL_SIDE_ICO = {
 };
 function tlSideFold() { try { return JSON.parse(localStorage.getItem('tl-side-fold') || '{}') || {}; } catch (e) { return {}; } }
 function tlSideToggle(g) { var f = tlSideFold(); f[g] = !f[g]; try { localStorage.setItem('tl-side-fold', JSON.stringify(f)); } catch (e) {} tlSideRender(); }
+// 위쪽 막대의 경로 — 'Task Log / Day' (2026-12-14 사용자 요청)
+function tlCrumbRender(curId) {
+  var bar = document.getElementById('tl-appbar');
+  if (!bar) return;
+  var c = document.getElementById('tl-crumb');
+  if (!c) { c = document.createElement('nav'); c.id = 'tl-crumb'; c.className = 'tl-crumb'; c.setAttribute('aria-label', 'Location'); bar.insertBefore(c, bar.firstChild); }
+  var id = curId || ((typeof currentMenu !== 'undefined') ? currentMenu : '');
+  var grp = null;
+  TL_SIDE_GROUPS.forEach(function (g) { if (g.ids.indexOf(id) >= 0) grp = g; });
+  var parts = ['<span class="tl-crumb-root">TaskLog</span>'];
+  if (grp) parts.push('<span class="tl-crumb-grp">' + grp.name + '</span>');
+  if (id) parts.push('<span class="tl-crumb-cur" aria-current="page">' + tlEsc(id === 'search' ? 'Search results' : tlMenuName(id)) + '</span>');
+  c.innerHTML = parts.join('<span class="tl-crumb-sep">/</span>');
+}
 function tlSideSearch() { var i = document.getElementById('tl-search-input'); if (i) i.focus(); }
 function tlSideRender(curId) {
   var app = document.querySelector('.app'), cw = document.querySelector('.content-wrapper');
   if (!app || !cw || typeof orderedMenus !== 'function' || typeof getMenuVis !== 'function') return;
-  var nav = document.getElementById('tl-side');
-  if (!nav) {
-    nav = document.createElement('nav');
-    nav.id = 'tl-side'; nav.className = 'tl-side'; nav.setAttribute('aria-label', 'Pages');
-    app.insertBefore(nav, cw);
+  var side = document.getElementById('tl-side');
+  if (!side) {
+    // 2026-12-14 사용자 요청: 프로필(누르면 설정) · 검색칸을 왼쪽 메뉴 맨 위로. 위쪽 막대의 그 요소를 그대로 옮겨 온다(id · 동작 그대로)
+    side = document.createElement('aside');
+    side.id = 'tl-side'; side.className = 'tl-side';
+    side.innerHTML = '<div class="tl-side-top"><div class="tl-side-acct" id="tl-side-acct"></div></div><nav class="tl-side-nav" id="tl-side-nav" aria-label="Pages"></nav>';
+    app.insertBefore(side, cw);
+    var acct = side.querySelector('#tl-side-acct'), av = document.getElementById('tl-appbar-avatar'), sr = document.getElementById('tl-search');
+    if (av) {
+      acct.appendChild(av);
+      var nm = document.createElement('button');
+      nm.type = 'button'; nm.className = 'tl-side-name'; nm.id = 'tl-side-name'; nm.textContent = 'TaskLog';
+      nm.onclick = function () { if (typeof openSettings === 'function') openSettings(); };
+      acct.appendChild(nm);
+    }
+    if (sr) side.querySelector('.tl-side-top').appendChild(sr);
   }
+  var nav = document.getElementById('tl-side-nav');
+  tlCrumbRender(curId);
   var vis = getMenuVis('desktop');
   var all = orderedMenus('desktop').filter(function (m) { return vis[m.id] !== false; });
   var cur = curId || ((typeof currentMenu !== 'undefined') ? currentMenu : '');
@@ -807,10 +838,7 @@ function tlSideRender(curId) {
       + ' onclick="navToMenu(\'' + m.id + '\')"><span class="tl-side-ico">' + m.icon + '</span><span class="tl-side-lbl">' + tlEsc(tlMenuName(m.id)) + '</span></button>';
   }
   var used = {}, fold = tlSideFold();
-  var html = '<div class="tl-side-ws"><span class="tl-side-logo">T</span><span>TaskLog</span></div>'
-    + '<button type="button" class="tl-side-item" onclick="tlSideSearch()"><span class="tl-side-ico">' + TL_SIDE_ICO.search + '</span><span class="tl-side-lbl">Search</span></button>'
-    + '<button type="button" class="tl-side-item" onclick="openSettings()"><span class="tl-side-ico">' + TL_SIDE_ICO.gear + '</span><span class="tl-side-lbl">Settings</span></button>'
-    + '<div class="tl-side-gap"></div>';
+  var html = '';
   all.forEach(function (m) { if (TL_SIDE_TOP.indexOf(m.id) >= 0) { html += item(m); used[m.id] = 1; } });
   TL_SIDE_GROUPS.forEach(function (g) {
     var ms = all.filter(function (m) { return g.ids.indexOf(m.id) >= 0; });

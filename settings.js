@@ -226,19 +226,25 @@ var TASKLOG_VERSION = {
   name: '1',                 // 공식 버전 1 (사용자 지정, 2026-11-26)
   date: '2026-11-26',        // 공식 배포일
   firstBuild: 'v20261126c',  // 버전 1 의 첫 빌드
-  url: 'fromicn.github.io/tasklog'
+  url: 'fromicn.github.io/tasklog',
+  // 2026-12-14 사용자 요청 '버전 정보 업데이트' — 공식 번호는 그대로 1, 그 위의 최신 개편을 적는다
+  update: '1.1', updateDate: '2026-12-14', updateName: 'Notion redesign'
 };
+// 지금 메뉴 구성 (2026-12-14) — 메뉴를 바꾸면 여기도
 var TASKLOG_V1_MENUS = [
-  ['Home', 'Widget dashboard on a 6×5 grid'],
-  ['Calendar', 'Day, week, month, year, list and Gantt views'],
-  ['MVV', 'Why · How · What · Action Plan'],
-  ['LW', 'Life Wheel — 8 areas, goals and core values'],
-  ['M', 'Mandalart — project results by section'],
-  ['Web', 'Archiving, Task and To-do columns'],
-  ['HT', 'Habits — yearly habit calendar'],
-  ['WD', 'Work Diary — weekly timetable and review'],
+  ['Home', 'Widgets in rows — move, resize, up to 3 per row'],
+  ['Recap', 'Year calendar, Mandalart, habits and weekly reviews'],
+  ['MVV', 'Mission · Vision · Value'],
+  ['Life Wheel', '8 areas, goals and core values'],
+  ['Mandalart', 'Projects, results and plans by section'],
+  ['Habits', 'Yearly habit calendar'],
+  ['Day', 'Archiving, Task and To-do columns'],
+  ['Week', 'Week timetable and weekly report'],
+  ['Month', 'Month calendar'],
+  ['Timeline', 'Gantt timeline of open tasks'],
   ['WBS', 'Section › Project › Task › To-do tree']
 ];
+var TASKLOG_V1_ORIG = 'Version 1.0 (2026-11-26): Home, Calendar, MVV, Life Wheel, Mandalart, Web, Habits, Work Diary, WBS';
 function tasklogRunEnv() {
   try { if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) return 'Android app'; } catch (e) {}
   if (document.documentElement.classList.contains('pwa-standalone')) return 'Installed web app (PWA)';
@@ -258,17 +264,19 @@ function buildTabVersion() {
     return '<li><span class="ver-menu-name">' + sEsc(m[0]) + '</span><span class="ver-menu-desc">' + sEsc(m[1]) + '</span></li>';
   }).join('');
   return '<div class="ver-hero">'
-    +   '<div class="ver-hero-name">TaskLog <b>v' + sEsc(v.name) + '</b></div>'
-    +   '<div class="ver-hero-sub">Official version ' + sEsc(v.name) + ' · ' + sEsc(v.date) + '</div>'
+    +   '<div class="ver-hero-name">TaskLog <b>v' + sEsc(v.update || v.name) + '</b></div>'
+    +   '<div class="ver-hero-sub">' + sEsc(v.updateName || '') + ' · ' + sEsc(v.updateDate || v.date) + '</div>'
     + '</div>'
     + '<div class="settings-section-head">About</div>'
-    + row('Version', '<span class="ver-badge">Official</span> ' + sEsc(v.name) + '.0')
-    + row('Released', sEsc(v.date))
+    + row('Version', sEsc(v.update || (v.name + '.0')))
+    + row('Updated', sEsc(v.updateDate || v.date), sEsc(v.updateName || ''))
+    + row('Official version', '<span class="ver-badge">Official</span> ' + sEsc(v.name) + '.0', 'Released ' + sEsc(v.date))
     + row('Build', sEsc(build || '—'), 'First build of version ' + sEsc(v.name) + ': ' + sEsc(v.firstBuild) + ')')
     + row('Running as', sEsc(tasklogRunEnv()))
     + row('Web address', sEsc(v.url))
-    + '<div class="settings-section-head">Version ' + sEsc(v.name) + ' contents</div>'
+    + '<div class="settings-section-head">Menus</div>'
     + '<ul class="ver-menus">' + menus + '</ul>'
+    + '<div class="settings-row-desc" style="margin-top:10px;">' + sEsc(TASKLOG_V1_ORIG) + '</div>'
     + '';
 }
 
@@ -547,6 +555,7 @@ function buildTabBoardFlow(id, colorOf, wName) {
       + '<span class="hwset-dot" style="background:' + (on ? colorOf[w.id] : 'transparent') + ';border-color:' + colorOf[w.id] + '"></span>'
       + '<div class="hwset-name"><div class="settings-row-label">' + sEsc(wName(w)) + '</div>'
       + '<div class="settings-row-desc">' + (on ? (where[w.id] || '') : 'Off') + '</div></div>'
+      + (on ? settingsFlowPlaceSel(id, w.id, rows) : '')
       + buildToggle('hwvis-' + id + '-' + w.id, on, "settingsToggleBoardWidget('" + id + "','" + w.id + "')")
       + '</div>';
   }).join('');
@@ -559,6 +568,32 @@ function buildTabBoardFlow(id, colorOf, wName) {
     + '<button class="btn-primary hwset-edit" onclick="settingsEditBoard(\'' + id + '\')">Open ' + NAME + '</button>'
     + '<button class="btn-secondary" onclick="settingsResetBoardWidgets(\'' + id + '\')">Reset layout</button>'
     + '</div>';
+}
+// 위젯을 둘 줄 — 한 줄에 3개까지 (2026-12-14 사용자 요청 '가로 3개까지')
+function settingsFlowPlaceSel(id, wid, rows) {
+  var cur = -1;
+  rows.forEach(function (r, ri) { r.items.forEach(function (it) { if (it.id === wid) cur = ri; }); });
+  var opts = rows.map(function (r, ri) {
+    var full = ri !== cur && r.items.length >= HW_FLOW_MAX;
+    return '<option value="' + ri + '"' + (ri === cur ? ' selected' : '') + (full ? ' disabled' : '') + '>Row ' + (ri + 1) + (full ? ' (full)' : '') + '</option>';
+  }).join('') + '<option value="new">New row</option>';
+  return '<select class="settings-select hwset-place" aria-label="Row" onchange="settingsFlowPlace(\'' + id + '\',\'' + wid + '\',this.value)">' + opts + '</select>';
+}
+function settingsFlowPlace(id, wid, v) {
+  settingsFlowEdit(id, function (rows) {
+    var src = null, item = null;
+    rows.forEach(function (r) { r.items.forEach(function (it) { if (it.id === wid) { src = r; item = it; } }); });
+    if (!src) return false;
+    var dst = v === 'new' ? null : rows[+v];
+    if (dst === src) return false;
+    if (dst && dst.items.length >= HW_FLOW_MAX) return false;
+    src.items.splice(src.items.indexOf(item), 1);
+    if (dst) {
+      item.w = dst.items.reduce(function (s, it) { return s + it.w; }, 0) / dst.items.length || 1;
+      dst.items.push(item);
+    } else rows.push({ h: src.h, items: [{ id: wid, w: 1 }] });
+    for (var i = rows.length - 1; i >= 0; i--) if (!rows[i].items.length) rows.splice(i, 1);
+  });
 }
 function settingsFlowEdit(id, fn) {
   var b = settingsBoard(id);

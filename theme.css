@@ -3273,3 +3273,40 @@ body:not(.light-mode) .home-page .hwb-item { background: #252525 !important; box
 .hwrow-w em { font-style:normal; font-size:11px; color:var(--text-3); }
 .hwrow-h { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--text-3); }
 .hwrow-h input { width:52px; padding:3px 6px; font-size:12px; }
+
+/* =========================================================
+   2026-12-14 사용자 요청 — 프로필 · 검색을 왼쪽 메뉴 위로, Settings 항목 없앰, 위쪽 막대 = 경로, 왼쪽 메뉴 폭 10% 줄임
+   ========================================================= */
+@media (min-width: 769px) {
+  .tl-side { flex: 0 0 216px; width: 216px; min-width: 0; overflow: visible; z-index: 60; padding: 0; gap: 0; }
+  .tl-side-top { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px 10px 10px; }
+  .tl-side-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; padding: 4px 8px 24px; }
+  .tl-side-acct { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tl-side .tl-appbar-avatar { flex: 0 0 26px; width: 26px; height: 26px; margin: 0; font-size: 12px; }
+  .tl-side-name {
+    flex: 1 1 auto; min-width: 0; padding: 4px 6px; border: 0; border-radius: 5px; background: transparent !important;
+    color: var(--text-1); font: 600 14px var(--tl-sans); text-align: left; cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tl-side-name:hover { background: var(--sidebar-hover) !important; }
+  /* 검색칸: 메뉴 폭 그대로, 좁은 창에서도 돋보기로 접지 않는다 */
+  .tl-side .tl-search,
+  .tl-side .tl-search:focus-within,
+  .tl-side .tl-search.is-open {
+    flex: none; width: auto; min-width: 0; margin: 0; height: 30px; padding: 0 3px 0 10px; border-radius: 6px;
+    justify-content: flex-start; cursor: text; z-index: auto;
+  }
+  .tl-side .tl-search:not(:focus-within):not(.is-open) .tl-search-input { position: static; width: auto; height: 100%; opacity: 1; pointer-events: auto; }
+  .tl-side .tl-search-ico { width: 15px; height: 15px; }
+  .tl-side .tl-search-input { font-size: 13px; }
+  .tl-side .tl-search-pop { left: 0; right: auto; width: min(460px, calc(100vw - 40px)); }
+
+  /* 위쪽 막대: 경로만 */
+  .tl-crumb { display: flex; align-items: center; gap: 6px; min-width: 0; padding-left: 16px; font-size: 14px; color: var(--text-3); white-space: nowrap; overflow: hidden; }
+  .tl-crumb-sep { color: var(--tl-rule); }
+  .tl-crumb-cur { color: var(--text-1); }
+}
+@media (max-width: 768px) { .tl-crumb { display: none; } }
+
+/* 설정 — 위젯을 어느 줄에 둘지 (한 줄 3개까지) */
+.hwset-place { margin-right: 10px; padding: 3px 6px; font-size: 12px; }

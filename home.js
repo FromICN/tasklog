@@ -191,8 +191,8 @@ function renderHomeScheduleWidget() {
   var p = homeCalSelectedKey.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
   var isToday = homeCalSelectedKey === fmtKey(new Date());
   var label = (isToday ? 'Today · ' : '') + ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dt.getDay()] + ', ' + NT_MONTHS[dt.getMonth()] + ' ' + dt.getDate();
-  hwTools('sched-widget', '<span class="nt-sub">' + label + '</span>'
-    + ntBtn('Filter', "_schSet('hideDone')", { ico: NT_ICO.filter, on: _sch.hideDone, title: _sch.hideDone ? 'Showing open items only' : 'Hide done items' })
+  // 2026-12-14 사용자 요청: 날짜 글(Today · 요일 · 날짜)을 뺐다 — 고른 날은 Calendar 위젯에 칠해진다
+  hwTools('sched-widget', ntBtn('Filter', "_schSet('hideDone')", { ico: NT_ICO.filter, on: _sch.hideDone, title: _sch.hideDone ? 'Showing open items only' : 'Hide done items' })
     + ntBtn(_sch.sort === 'time' ? 'Time' : 'Name', "_schSet('sort')", { ico: NT_ICO.sort, title: 'Sort by time or name' })
     + ntBtn('', "_schSet('search')", { ico: NT_ICO.search, aria: 'Search', on: _sch.searching })
     + '<button type="button" class="nt-new" onclick="_schNew()">New</button>');
