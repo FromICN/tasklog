@@ -697,6 +697,14 @@ function hwSyncFlowColumns(hostId, minCol) {
   var host = document.getElementById(hostId);
   var wrap = host ? host.querySelector('.hw-flow') : null;
   if (!wrap) return;
+  // Notion 흐름(PC)에서는 높이가 내용만큼이라 열을 나누지 않는다 — 한 칸 표 (2026-12-14)
+  if (host.closest && host.closest('#nt-flow')) {
+    wrap.style.gridTemplateColumns = 'minmax(0, 1fr)';
+    wrap.style.gridTemplateRows = '';
+    wrap.style.gridAutoFlow = 'row';
+    wrap.classList.remove('is-scroll');
+    return;
+  }
   var rows = wrap.children;
   if (!rows.length) return;
 
@@ -1808,15 +1816,16 @@ var HW_WIDGET_CATALOG = [
   { id:'rc-year-widget',   title:'Calendar',       name:'Calendar · Year',  nav:'calendar',  body:'rcyear-body',    render:'renderRecapYearWidget',
     home:{ def:{c:1,r:1,w:3,h:3}, on:false }, recap:{ def:{c:3,r:1,w:4,h:3}, on:true } },
   { id:'rc-track-widget',  title:'Weekly reviews', nav:null,        body:'rctrk-body',     render:'renderRecapTrackerWidget',
-    home:{ def:{c:1,r:1,w:3,h:2}, on:false }, recap:{ def:{c:4,r:4,w:3,h:2}, on:true } },
+    home:{ def:{c:1,r:1,w:3,h:2}, on:true }, recap:{ def:{c:4,r:4,w:3,h:2}, on:true } },
   // 2026-12-11 사용자 요청: 습관마다 올해 1~12월 달성을 색 칸(히트맵)으로 — 7일짜리 Habit Tracker 와는 다른 위젯이다
   { id:'rc-habit-widget',  title:'Habits',         name:'Habits · Year', nav:'habit', body:'rchabit-body', render:'renderRecapHabitWidget',
     home:{ def:{c:1,r:1,w:3,h:2}, on:false }, recap:{ def:{c:1,r:4,w:3,h:2}, on:true } },
 ];
 // 판마다 설정 목록에 늘어놓을 순서 — 그 판에서 원래 쓰던 위젯이 먼저
 var HW_BOARD_ORDER = {
-  home:  ['sched-widget', 'cal-widget', 'gantt-widget', 'focus-widget', 'habit-widget', 'web-widget', 'mandalart-widget', 'wheel-widget', 'rc-year-widget', 'rc-track-widget', 'rc-habit-widget'],
-  recap: ['mandalart-widget', 'rc-year-widget', 'rc-track-widget', 'rc-habit-widget', 'sched-widget', 'cal-widget', 'web-widget', 'focus-widget', 'habit-widget', 'wheel-widget', 'gantt-widget'],
+  // 흐름 모드(PC)에서는 이 순서대로 두 칸에 차례로 앉는다 — 시안: Schedule | Calendar / Timeline / Habits | Focus / Web | Weekly reviews
+  home:  ['sched-widget', 'cal-widget', 'gantt-widget', 'habit-widget', 'focus-widget', 'web-widget', 'rc-track-widget', 'mandalart-widget', 'wheel-widget', 'rc-year-widget', 'rc-habit-widget'],
+  recap: ['rc-year-widget', 'mandalart-widget', 'rc-habit-widget', 'rc-track-widget', 'sched-widget', 'cal-widget', 'web-widget', 'focus-widget', 'habit-widget', 'wheel-widget', 'gantt-widget'],
 };
 // 판 하나의 위젯 목록 — 격자 엔진이 읽는 모양 { id, title, name, nav, body, render, def, on }
 function hwBoardWidgets(boardId) {
@@ -2042,7 +2051,20 @@ function hwPaletteToggle(id) {
 function hwToast(msg) { if (typeof showNbToast === 'function') showNbToast(msg); else alert(msg); }
 
 // ── 그리기 ──────────────────────────────────
+// ── Notion 페이지 흐름 (2026-12-14 3단계, 사용자 '시안과 너무 다르다') ──
+//  PC 에서는 화면 높이에 맞춰 30칸에 끼워 넣는 격자 대신, 시안처럼 두 칸짜리 문서 흐름으로 늘어놓는다 —
+//  위젯은 내용만큼 높이를 갖고 페이지가 스크롤한다. 순서는 판의 위젯 목록 순서(HW_BOARD_ORDER), 넓은 위젯은 두 칸.
+//  켜고 끄기는 예전 그대로(설정 · Edit layout 의 이름표). 끌어 옮기기 · 크기 바꾸기는 이 모드에 없다. 폰은 예전처럼 한 줄.
+var HW_FLOW_WIDE = { 'gantt-widget': 1, 'rc-year-widget': 1 };
+function hwFlowMode() { return window.innerWidth > 768; }
 function buildHomeLayout() {
+  if (hwFlowMode()) {
+    var fcards = hwVisibleWidgets().map(function (w) {
+      var c = buildCardShell(w.id, w.title, w.nav, w.body, null);
+      return HW_FLOW_WIDE[w.id] ? c.replace('<div class="card" ', '<div class="card nt-wide" ') : c;
+    }).join('');
+    return '<div class="home-page"><div class="nt-flow-grid" id="nt-flow">' + fcards + '</div></div>';
+  }
   var cards = hwVisibleWidgets().map(function (w) {
     var p = hwPlace(w.id);
     return buildCardShell(w.id, w.title, w.nav, w.body, p);
@@ -2093,7 +2115,11 @@ function hwApplyPlace(el, p) {
 function hwInitLayout() {
   hwGuideHide();   // 다시 그리면 안내선 칸도 같이 지워진다 — 표시 상태를 맞춰 둔다
   var grid = document.getElementById('home-grid');
-  if (!grid) return;
+  if (!grid) {
+    // Notion 흐름(PC) — 격자 손잡이 없이 크기 반응만 (calSyncScale · focusSyncDial …)
+    if (document.getElementById('nt-flow')) { hwPaletteSync(); hwSyncResponsive(); }
+    return;
+  }
   hwPaletteSync();   // 격자 높이가 달라지므로 경계선 손잡이를 놓기 전에
   hwApplyTracks(grid);
   hwVisibleWidgets().forEach(function (w) {

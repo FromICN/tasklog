@@ -721,6 +721,7 @@ function tlMenuOnNav(id) {
   var t = tlTabsLoad();
   if (tlMenuValid(id) && t.indexOf(id) < 0) { t.push(id); tlTabsSave(); }
   tlTabsRender();
+  tlSideRender(id);
 }
 function tlTabClose(id, ev) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
@@ -770,7 +771,59 @@ function tlTabsRender() {
   if (tlMdropIsOpen()) tlMdropRender();
 }
 // initSidebar 가 부른다 (메뉴 표시 · 순서가 바뀔 때)
-function tlMenuRender() { tlTabsRender(); }
+function tlMenuRender() { tlTabsRender(); tlSideRender(); }
+
+// ── PC 왼쪽 페이지 트리 (2026-12-14 3단계 — 시안의 사이드바) ──
+//  Today · Recap 은 맨 위, 나머지는 Life Log · Task Log 폴더(접고 펴기, 이 기기에 기억). 폴더 안 순서 · 표시는 설정 › 메뉴 그대로.
+//  ☰ · 열린 탭 줄은 PC 에서 감춘다(theme.css). 폰은 하단 탭 · More 그대로.
+var TL_SIDE_TOP = ['home', 'recap'];
+var TL_SIDE_GROUPS = [
+  { id: 'life', name: 'Life Log', ids: ['mvv', 'wheel', 'mandalart', 'habit'] },
+  { id: 'task', name: 'Task Log', ids: ['week', 'calendar', 'gantt', 'cloud', 'wbs'] }
+];
+var TL_SIDE_ICO = {
+  search: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>',
+  gear: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></svg>',
+  caret: '<svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M1.5 3h7L5 7.5z"/></svg>'
+};
+function tlSideFold() { try { return JSON.parse(localStorage.getItem('tl-side-fold') || '{}') || {}; } catch (e) { return {}; } }
+function tlSideToggle(g) { var f = tlSideFold(); f[g] = !f[g]; try { localStorage.setItem('tl-side-fold', JSON.stringify(f)); } catch (e) {} tlSideRender(); }
+function tlSideSearch() { var i = document.getElementById('tl-search-input'); if (i) i.focus(); }
+function tlSideRender(curId) {
+  var app = document.querySelector('.app'), cw = document.querySelector('.content-wrapper');
+  if (!app || !cw || typeof orderedMenus !== 'function' || typeof getMenuVis !== 'function') return;
+  var nav = document.getElementById('tl-side');
+  if (!nav) {
+    nav = document.createElement('nav');
+    nav.id = 'tl-side'; nav.className = 'tl-side'; nav.setAttribute('aria-label', 'Pages');
+    app.insertBefore(nav, cw);
+  }
+  var vis = getMenuVis('desktop');
+  var all = orderedMenus('desktop').filter(function (m) { return vis[m.id] !== false; });
+  var cur = curId || ((typeof currentMenu !== 'undefined') ? currentMenu : '');
+  function item(m) {
+    var on = m.id === cur;
+    return '<button type="button" class="tl-side-item' + (on ? ' is-on' : '') + '"' + (on ? ' aria-current="page"' : '')
+      + ' onclick="navToMenu(\'' + m.id + '\')"><span class="tl-side-ico">' + m.icon + '</span><span class="tl-side-lbl">' + tlEsc(tlMenuName(m.id)) + '</span></button>';
+  }
+  var used = {}, fold = tlSideFold();
+  var html = '<div class="tl-side-ws"><span class="tl-side-logo">T</span><span>TaskLog</span></div>'
+    + '<button type="button" class="tl-side-item" onclick="tlSideSearch()"><span class="tl-side-ico">' + TL_SIDE_ICO.search + '</span><span class="tl-side-lbl">Search</span></button>'
+    + '<button type="button" class="tl-side-item" onclick="openSettings()"><span class="tl-side-ico">' + TL_SIDE_ICO.gear + '</span><span class="tl-side-lbl">Settings</span></button>'
+    + '<div class="tl-side-gap"></div>';
+  all.forEach(function (m) { if (TL_SIDE_TOP.indexOf(m.id) >= 0) { html += item(m); used[m.id] = 1; } });
+  TL_SIDE_GROUPS.forEach(function (g) {
+    var ms = all.filter(function (m) { return g.ids.indexOf(m.id) >= 0; });
+    ms.forEach(function (m) { used[m.id] = 1; });
+    if (!ms.length) return;
+    var open = !fold[g.id];
+    html += '<button type="button" class="tl-side-group' + (open ? '' : ' is-folded') + '" aria-expanded="' + open + '" onclick="tlSideToggle(\'' + g.id + '\')">' + TL_SIDE_ICO.caret + '<span>' + g.name + '</span></button>';
+    if (open) html += '<div class="tl-side-tree">' + ms.map(item).join('') + '</div>';
+  });
+  var rest = all.filter(function (m) { return !used[m.id]; });
+  if (rest.length) html += '<div class="tl-side-tree">' + rest.map(item).join('') + '</div>';
+  nav.innerHTML = html;
+}
 
 // ── ☰ 메뉴 목록 ──
 function tlMdropIsOpen() { var d = document.getElementById('tl-mdrop'); return !!(d && !d.hidden); }

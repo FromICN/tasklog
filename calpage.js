@@ -1344,6 +1344,11 @@ function calSyncTools() {
     else if (_cal.view === 'list') text = appPeriodLabel();
     else if (_cal.view === 'gantt') text = ['January','February','March','April','May','June','July','August','September','October','November','December'][_cal.date.getMonth()] + ' ' + _cal.date.getFullYear();
     else if (_cal.view === 'week' && _cal.fc) text = _calWeekTitle(_cal.fc.view.currentStart);
+    else if (_cal.fc && _cal.view === 'month') {
+      // 2026-12-14: 폰은 자리가 좁아 'Dec 2026' (PC 는 'December 2026')
+      var md = _cal.fc.getDate();
+      text = (_calProfile() === 'mobile' ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] : ['January','February','March','April','May','June','July','August','September','October','November','December'])[md.getMonth()] + ' ' + md.getFullYear();
+    }
     else text = _cal.fc ? _cal.fc.view.title : '';
     title.textContent = text + ' ▾';
   }

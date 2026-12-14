@@ -3170,3 +3170,91 @@ body:not(.light-mode) .home-page .hwb-item { background: #252525 !important; box
 .tlc-btn:not(.tlc-create):hover { background: var(--surface-hover) !important; }
 .tlc-create { background: var(--brand-primary) !important; color: #fff !important; border: 0 !important; border-radius: 4px !important; }
 #tlc-search { border-radius: 4px !important; }
+
+/* phone: the New button keeps its word (the old + sign is gone) */
+@media (max-width: 768px) { body .tlc-create .tlc-create-label { display: inline !important; } body .tlc-create { width: auto !important; padding: 0 14px !important; } }
+
+
+/* =========================================================
+   2026-12-14 Notion 3단계 — 시안과 같게: 왼쪽 페이지 트리 · 문서 흐름 페이지
+   (사용자: '목업과 너무 다르다 — 메뉴 · 화면이 엉망')
+   ========================================================= */
+@media (min-width: 769px) {
+  /* ── 왼쪽 페이지 트리 ── */
+  .tl-side {
+    flex: 0 0 240px; box-sizing: border-box; height: 100vh; position: sticky; top: 0; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 1px; padding: 10px 8px 24px;
+    background: var(--sidebar-bg); border-right: 1px solid var(--tl-rule-soft);
+    font-size: 14px; color: var(--text-2);
+  }
+  .tl-side-ws { display: flex; align-items: center; gap: 8px; padding: 6px 8px 10px; font-weight: 600; color: var(--text-1); }
+  .tl-side-logo {
+    width: 22px; height: 22px; border-radius: 4px; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--text-1); color: var(--main-bg); font-size: 12px; font-weight: 700;
+  }
+  .tl-side-item {
+    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 0 8px; box-sizing: border-box;
+    border: 0; border-radius: 5px; background: transparent !important; color: var(--text-2);
+    font: inherit; font-size: 14px; text-align: left; cursor: pointer;
+  }
+  .tl-side-item:hover { background: var(--sidebar-hover) !important; color: var(--text-1); }
+  .tl-side-item.is-on { background: var(--sidebar-active) !important; color: var(--text-1); font-weight: 600; }
+  .tl-side-ico { width: 18px; height: 18px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .tl-side-ico svg { width: 16px; height: 16px; }
+  .tl-side-lbl { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl-side-gap { height: 12px; flex: none; }
+  .tl-side-group {
+    display: flex; align-items: center; gap: 6px; margin-top: 12px; min-height: 26px; padding: 0 8px;
+    border: 0; border-radius: 4px; background: transparent !important; color: var(--text-3);
+    font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; text-align: left;
+  }
+  .tl-side-group:hover { background: var(--sidebar-hover) !important; }
+  .tl-side-group svg { transition: transform .12s; }
+  .tl-side-group.is-folded svg { transform: rotate(-90deg); }
+  .tl-side-tree { margin-left: 15px; padding-left: 6px; border-left: 1px solid var(--tl-rule); display: flex; flex-direction: column; gap: 1px; }
+  .tl-side-item:focus-visible, .tl-side-group:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
+
+  /* 위쪽 막대: 메뉴는 왼쪽 트리가 맡는다 — ☰ · 열린 탭은 감추고 검색 · 계정만 */
+  #tl-hamb, #tl-otabs, #tl-mdrop { display: none !important; }
+  .content-wrapper { flex: 1 1 auto; min-width: 0; }
+
+  /* ── Today · Recap: 문서 흐름 (시안의 두 칸) ── */
+  .home-page:has(#nt-flow) { max-width: 1120px; margin: 0 auto; padding: 0 8px 72px; box-sizing: border-box; }
+  .tl-panes > .main-content:has(#nt-flow) > .topbar { max-width: 1120px; width: 100%; margin: 0 auto; box-sizing: border-box; padding-left: 10px; padding-right: 10px; }
+  .nt-flow-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    gap: 40px 48px;
+    align-items: start;
+  }
+  .nt-flow-grid > .card { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: auto !important; }
+  .nt-flow-grid > .card.nt-wide { grid-column: 1 / -1; }
+  .nt-flow-grid .card-header { min-height: 36px; }
+  .nt-flow-grid .card-title { font-size: 16px !important; }
+  /* 내용만큼 자라는 위젯 */
+  #nt-flow #sched-body, #nt-flow #habit-body, #nt-flow #gantt-body, #nt-flow #mandalart-body, #nt-flow #rchabit-body {
+    height: auto !important; max-height: none !important; overflow: visible !important; flex: none !important;
+  }
+  /* 크기를 스스로 맞추는 위젯은 높이를 정해 준다 */
+  #nt-flow #cal-body     { height: 300px; flex: none; }
+  #nt-flow #focus-body   { height: 220px; flex: none; }
+  #nt-flow #web-body     { height: 340px; flex: none; }
+  #nt-flow #rctrk-body   { height: 190px; flex: none; }
+  #nt-flow #rcyear-body  { height: 460px; flex: none; }
+  #nt-flow #wheel-body   { height: 280px; flex: none; }
+  /* 위젯 안 글자를 시안의 크기 하나로 */
+  #nt-flow .cal-num { font-size: 13px !important; }
+  #nt-flow .cal-dh { font-size: 12px !important; }
+  #nt-flow .hgw-pct { display: none; }
+  #nt-flow .hgw-name { font-size: 13px; }
+  #nt-flow .habit-name { font-size: 14px; }
+  #nt-flow .habit-row { padding: 7px 0; border-bottom-color: var(--tl-rule-soft); }
+  #nt-flow .fw-select { border: 0; background: transparent; padding-left: 0; font-size: 14px; color: var(--text-1); }
+  #nt-flow .fw-sess-head { font-size: 12px; color: var(--text-3); }
+}
+@media (max-width: 768px) { .tl-side { display: none; } }
+
+/* flow page: the old grid page was fixed to the viewport with overflow hidden - let it grow and scroll */
+@media (min-width: 769px) { .home-page:has(#nt-flow) { height: auto !important; min-height: 0 !important; overflow: visible !important; display: block !important; } }
+

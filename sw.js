@@ -12,7 +12,7 @@
       (수동 편집 시 index.html의 ?v= 와 어긋나 캐시가 영원히 낡은 채로 남는다.)
    ============================================================ */
 
-const CACHE_VERSION = 'v20261214h'; /* @@BUILD:VERSION */
+const CACHE_VERSION = 'v20261214m'; /* @@BUILD:VERSION */
 const STATIC_CACHE  = `tasklog-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `tasklog-runtime-${CACHE_VERSION}`;
 
@@ -28,7 +28,7 @@ const PRECACHE_URLS = [
   './login.css?v=20260720b',
   './mobile.css?v=20261125a',
   './fonts/pretendard.css?v=20260809a',
-  './theme.css?v=20261214h',
+  './theme.css?v=20261214m',
   './calpage.css?v=20261214a',
   './config.js?v=20261111i',
   './firebase-init.js?v=20260808a',
@@ -38,10 +38,10 @@ const PRECACHE_URLS = [
   './auth.js?v=20261214h',
   './mandalart.js?v=20261214h',
   './lifewheel.js?v=20261214h',
-  './home.js?v=20261214h',
+  './home.js?v=20261214l',
   './habit.js?v=20261214h',
   './fullcalendar.min.js?v=6.1.22',
-  './calpage.js?v=20261214h',
+  './calpage.js?v=20261214j',
   './gantt.js?v=20261214h',
   './notes.js?v=20261214h',
   './journal.js?v=20261214h',
@@ -54,8 +54,8 @@ const PRECACHE_URLS = [
   './todo.js?v=20261214h',
   './yearsync.js?v=20260722',
   './script.js?v=20261214h',
-  './layout.js?v=20261214h',
-  './pwa.js?v=20261214h',
+  './layout.js?v=20261214k',
+  './pwa.js?v=20261214m',
   './mobile-ui.js?v=20261214h',
   './tasklog-icon.svg',
   './favicon-32.png',
