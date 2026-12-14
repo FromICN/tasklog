@@ -238,7 +238,8 @@ function rcTrackFit(noHead) {
     }
     return Math.min(best.cw, best.ch) >= gap * 4;
   });
-  var fs = Math.max(5, Math.min(14, best.cw * 0.5, best.ch * 0.62));
+  // 글자는 11px 까지 (2026-12-14 사용자 요청 — 다른 위젯 글자와 맞춘다. 예전 14px · 굵기 600 은 혼자 컸다)
+  var fs = Math.max(5, Math.min(11, best.cw * 0.42, best.ch * 0.5));
   if (!noHead && fs < 8) { rcTrackFit(true); return; }   // 번호를 읽기 어려울 만큼 작다 → 연도 줄까지 단추에 준다
   st.gridTemplateColumns = 'repeat(' + best.cols + ', minmax(0, 1fr))';
   st.gridTemplateRows = 'repeat(' + best.rows + ', minmax(0, 1fr))';

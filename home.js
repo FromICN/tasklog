@@ -136,21 +136,36 @@ function renderCalDetail() {
       var time = (it.anchor === 'bar' && it.end - it.date > 86400000) ? '기간'
         : it.hasTime ? String(it.date.getHours()).padStart(2, '0') + ':' + String(it.date.getMinutes()).padStart(2, '0')
         : '종일';
-      var mark = (typeof _calMarkHtml === 'function')
-        ? _calMarkHtml(it.kind, it.color, it.done)
-        : '<i class="tlc-mark' + (it.kind === 'step' ? ' tlc-mark-step' : '') + '"></i>';
-      return '<div class="cal-detail-item hcal-item' + (it.done ? ' is-done' : '') + '" style="border-left-color:' + hwEsc(it.color) + ';"'
+      // 2026-12-14 사용자 요청: 끝낸 것은 취소선 대신 맨 앞 네모에 체크. 모양은 참고 페이지의 Schedule(시각 │ 옅은 색 막대)
+      //  네모를 누르면 완료 / 취소(목록 체크와 같은 toggleComplete · toggleStep), 줄을 누르면 예전처럼 Task 창
+      var sid = it.kind === 'step' ? ',\'' + hwEsc(String(it.stepId)) + '\'' : '';
+      return '<div class="cal-detail-item hcal-item' + (it.done ? ' is-done' : '') + '" style="--hc:' + hwEsc(it.color) + ';"'
         + ' role="button" tabindex="0" onclick="openDetailPanel(' + it.taskId + ')"'
         + ' onkeydown="if(event.key===\'Enter\')openDetailPanel(' + it.taskId + ')">'
-        + mark + '<span class="cal-detail-time">' + time + '</span>'
-        + '<span class="cal-detail-text">' + hwEsc(it.title)
+        + '<button type="button" class="hcal-chk' + (it.done ? ' is-on' : '') + '" role="checkbox" aria-checked="' + (it.done ? 'true' : 'false') + '"'
+        +   ' title="' + (it.done ? '완료 취소' : '완료') + '" onclick="homeCalToggle(event,' + it.taskId + sid + ')">'
+        +   '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.6 6.3l2.2 2.2 4.6-4.8"/></svg></button>'
+        + '<span class="cal-detail-time">' + time + '</span>'
+        + '<span class="hcal-pill"><span class="cal-detail-text">' + hwEsc(it.title)
         + (it.parent ? '<span class="hcal-parent">' + hwEsc(it.parent) + '</span>' : '')
-        + '</span></div>';
+        + '</span></span></div>';
     }).join('') + '</div>';
   }
   el.innerHTML = html;
 }
 
+// 목록의 네모 — Task 는 toggleComplete, To Do 는 toggleStep (id 는 저장된 값의 형을 그대로 넘긴다: toggleStep 은 === 로 찾는다)
+function homeCalToggle(ev, taskId, stepId) {
+  if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+  var t = (typeof tasks !== 'undefined') ? tasks.find(function (x) { return x.id === taskId; }) : null;
+  if (!t) return;
+  if (stepId == null) { if (typeof toggleComplete === 'function') toggleComplete(t.id); }
+  else {
+    var st = (t.steps || []).find(function (x) { return String(x.id) === String(stepId); });
+    if (st && typeof toggleStep === 'function') toggleStep(t.id, st.id);
+  }
+  if (document.getElementById('cal-detail')) renderCalDetail();
+}
 // Calendar 페이지와 같은 항목·같은 표시 규칙 (calpage.js 는 home.js 뒤에 로드되지만 부를 때는 이미 있다)
 function homeCalItems() {
   if (typeof calCollectItems !== 'function') return [];
@@ -554,14 +569,20 @@ function renderHomeHabitWidget() {
       var dk=fmtKey(day), done=!!(src && src.a.habitLog && src.a.habitLog[dk]), isToday=(j===0);
       var cls='habit-dot'+(done?' done':'')+(isToday?' today':'')+(src?'':' future');
       var oc=src ? ' onclick="hpToggleHabitDay(\''+src.m.year+'\','+src.sg.id+','+src.a.id+',\''+dk+'\')"' : '';
-      dots += '<div class="'+cls+'"'+oc+' title="'+(day.getMonth()+1)+'/'+day.getDate()+' ('+DOW_KO[day.getDay()]+')"><span class="habit-dot-dow">'+DOW[day.getDay()]+'</span></div>';
+      // 2026-12-14: 참고 페이지처럼 요일 글자는 맨 위 한 줄(.habit-head)로 빼고, 칸은 동그라미 — 한 날 = 채운 원 + 흰 체크
+      dots += '<div class="'+cls+'"'+oc+' title="'+(day.getMonth()+1)+'/'+day.getDate()+' ('+DOW_KO[day.getDay()]+')">'+HABIT_CHECK_SVG+'</div>';
     }
     return '<div class="habit-row">'
       + '<div class="habit-info"><div class="habit-name">'+hwEsc(a.text)+'</div></div>'
       + '<div class="habit-week">'+dots+'</div>'
       + '</div>';
   }).join('');
-  el.innerHTML = '<div class="habit-2col hw-flow">' + html + '</div>';
+  // 요일 머리줄 — 열 수는 habitSyncColumns 가 정한 뒤 같은 수로 채운다
+  var base0 = new Date(today.getTime()); base0.setHours(0,0,0,0);
+  var heads = '';
+  for (var k=6; k>=0; k--) { var d0=new Date(base0.getTime()); d0.setDate(base0.getDate()-k); heads += '<span class="habit-head-dow'+(k===0?' today':'')+'" title="'+(d0.getMonth()+1)+'/'+d0.getDate()+' ('+DOW_KO[d0.getDay()]+')">'+DOW[d0.getDay()]+'</span>'; }
+  _habitHeadCell = '<div class="habit-head-col"><span class="habit-head-name"></span><div class="habit-week">'+heads+'</div></div>';
+  el.innerHTML = '<div class="habit-head"></div><div class="habit-2col hw-flow">' + html + '</div>';
   habitSyncColumns();
 }
 
@@ -576,7 +597,19 @@ function renderHomeHabitWidget() {
 //     wrap 은 내용만큼 늘어나므로, wrap 을 재면 '지금 배치의 높이'가 나와 되물린다.
 var HABIT_MIN_COL = 190;   // 이름 + 요일 칸 7개가 눌리지 않는 최소 폭
 var MDA_MIN_COL   = 220;   // Section 이름 + 완료수 + 막대 + % 가 눌리지 않는 최소 폭
-function habitSyncColumns() { hwSyncFlowColumns('habit-body', HABIT_MIN_COL); }
+var HABIT_CHECK_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 6.2l2 2 4-4.3"/></svg>';
+var _habitHeadCell = '';
+function habitSyncColumns() {
+  hwSyncFlowColumns('habit-body', HABIT_MIN_COL);
+  // 머리줄을 아래 격자와 같은 열 수 · 같은 열 폭으로 — 각 열 위에 요일 글자가 선다
+  var host = document.getElementById('habit-body');
+  var head = host ? host.querySelector('.habit-head') : null;
+  var wrap = host ? host.querySelector('.hw-flow') : null;
+  if (!head || !wrap) return;
+  var n = (wrap.style.gridTemplateColumns.match(/repeat\((\d+)/) || [0, 1])[1];
+  head.style.gridTemplateColumns = wrap.style.gridTemplateColumns || '';
+  head.innerHTML = new Array(+n + 1).join(_habitHeadCell);
+}
 function mdaSyncColumns()   { hwSyncFlowColumns('mandalart-body', MDA_MIN_COL); }
 
 function hwSyncFlowColumns(hostId, minCol) {
@@ -588,6 +621,8 @@ function hwSyncFlowColumns(hostId, minCol) {
 
   var hcs = getComputedStyle(host);
   var availH = host.clientHeight - (parseFloat(hcs.paddingTop) || 0) - (parseFloat(hcs.paddingBottom) || 0);
+  // 격자 위에 붙은 줄(Habit 의 요일 머리줄)만큼 높이를 뺀다
+  Array.prototype.forEach.call(host.children, function (c) { if (c !== wrap) availH -= c.getBoundingClientRect().height; });
   var availW = host.clientWidth  - (parseFloat(hcs.paddingLeft) || 0) - (parseFloat(hcs.paddingRight) || 0);
   if (availH <= 0 || availW <= 0) return;
   var rowH = rows[0].getBoundingClientRect().height || 1;
@@ -1205,77 +1240,99 @@ function focusRefreshSiblings() {
   if (typeof renderHomeNotif === 'function') renderHomeNotif();
 }
 
-// ── 다이얼 ────────────────────────────────
-//  넬나 '포커스 온'을 그대로 옮겼다. 바깥에서 안쪽으로:
-//    얇은 회색 링 → 분 눈금(5분마다 굵게) → 5분 단위 숫자 → 진녹색 부채꼴 → 황토색 노브
-//  한 바퀴 = 60분. 넘어가면 두 바퀴째를 이어서 칠한다.
+// ── 다이얼 (2026-12-14 사용자 요청 — 참고 이미지의 링 타이머) ──
+//  아래가 트인 링(300°) + 가운데 지난 시간 · 'FOCUS' + 트인 자리에 재생/일시정지 단추(renderFocusWidget 이 HTML 로 얹는다).
+//  한 바퀴 = 60분. 링은 왼쪽 아래 끝에서 시계 방향으로 차오른다.
+//  60분을 넘기면 다 찬(진한) 링 위로 옅은 색이 다시 차오르고, 120분부터는 다시 진한 색 — 바퀴마다 번갈아 칠한다.
 var FOCUS_DIAL_MIN = 60;
+var FOCUS_ARC_GAP = 64;              // 아래쪽 트인 각도(°) — 단추 자리
+var FOCUS_ARC_FROM = 180 + FOCUS_ARC_GAP / 2;   // 시작 각도(위 = 0°, 시계 방향)
+var FOCUS_ARC_SPAN = 360 - FOCUS_ARC_GAP;
+
+function focusArcPath(r, fromDeg, sweep) {
+  var CX = 50, CY = 50;
+  function pt(d) { var a = (d - 90) * Math.PI / 180; return (CX + r * Math.cos(a)).toFixed(2) + ' ' + (CY + r * Math.sin(a)).toFixed(2); }
+  return 'M' + pt(fromDeg) + ' A' + r + ' ' + r + ' 0 ' + (sweep > 180 ? 1 : 0) + ' 1 ' + pt(fromDeg + sweep);
+}
 
 function focusDialSvg(sec, running) {
-  var CX = 50, CY = 50;
-  var R_FACE = 47;    // 원판 테두리
-  var R_TICK = 45.6;  // 눈금 바깥 끝
-  var R_TICK_L = 41.6, R_TICK_S = 43.4;   // 긴 눈금 / 짧은 눈금 안쪽 끝
-  var R_NUM = 35.5;   // 숫자가 앉는 자리
-  var R_FILL = 31;    // 부채꼴 반지름 — 실물처럼 숫자 안쪽까지 차오른다
-  var R_KNOB = 8.4;
-
+  var R = 40;
   var mins = sec / 60;
+  var lap = Math.floor(mins / FOCUS_DIAL_MIN);
   var frac = (mins % FOCUS_DIAL_MIN) / FOCUS_DIAL_MIN;
-  if (mins >= FOCUS_DIAL_MIN && frac === 0) frac = 1;   // 딱 한 바퀴면 꽉 찬 상태로
-
+  // 바퀴 짝수(0 · 2 …): 옅은 바탕 위에 진한 색 / 홀수(1 · 3 …): 진한 바탕 위에 옅은 색
+  var odd = lap % 2 === 1;
   var svg = '<svg class="fw-dial" viewBox="0 0 100 100" aria-hidden="true">';
-  svg += '<circle cx="' + CX + '" cy="' + CY + '" r="' + R_FACE + '" class="fw-dial-face"/>';
-
-  // 분 눈금 60개 — 5분마다 길고 굵게
-  for (var i = 0; i < 60; i++) {
-    var a = (i * 6 - 90) * Math.PI / 180;
-    var lng = (i % 5 === 0);
-    var ri = lng ? R_TICK_L : R_TICK_S;
-    svg += '<line x1="' + (CX + ri * Math.cos(a)).toFixed(2) + '" y1="' + (CY + ri * Math.sin(a)).toFixed(2) + '"'
-      + ' x2="' + (CX + R_TICK * Math.cos(a)).toFixed(2) + '" y2="' + (CY + R_TICK * Math.sin(a)).toFixed(2) + '"'
-      + ' class="fw-dial-tick' + (lng ? ' is-long' : '') + '"/>';
+  svg += '<path class="fw-arc ' + (odd ? 'is-dark' : 'is-track') + '" d="' + focusArcPath(R, FOCUS_ARC_FROM, FOCUS_ARC_SPAN) + '"/>';
+  var sweep = frac * FOCUS_ARC_SPAN;
+  if (sweep > 0.3) {
+    svg += '<path class="fw-arc ' + (odd ? 'is-light' : 'is-dark') + '" d="' + focusArcPath(R, FOCUS_ARC_FROM, sweep) + '"/>';
   }
-
-  // 5분 단위 숫자 (0 · 5 · 10 … 55)
-  for (var n = 0; n < 60; n += 5) {
-    var an = (n * 6 - 90) * Math.PI / 180;
-    svg += '<text x="' + (CX + R_NUM * Math.cos(an)).toFixed(2) + '" y="' + (CY + R_NUM * Math.sin(an)).toFixed(2) + '"'
-      + ' class="fw-dial-num">' + n + '</text>';
-  }
-
-  // 가운데 손잡이 — 실물의 돌리는 노브.
-  //  ⚠️ 부채꼴보다 먼저 그린다. 부채꼴은 노브와 같은 색이라 나중에 그리면
-  //     이미 칠해진 각도만큼 노브 테두리를 덮어 지운다 → 채워진 쪽과 노브가
-  //     맞닿는 자리에서만 경계선이 사라지고, 아직 안 칠해진 쪽은 그대로 남는다.
-  svg += '<circle cx="' + CX + '" cy="' + CY + '" r="' + R_KNOB + '" class="fw-dial-knob"/>';
-
-  // 지난 시간 = 0 에서 시계 방향으로 칠한 부채꼴
-  if (frac > 0) {
-    var sweep = frac * 360;
-    if (sweep >= 359.9) {
-      svg += '<circle cx="' + CX + '" cy="' + CY + '" r="' + R_FILL + '" class="fw-dial-fill"/>';
-    } else {
-      var a2 = (sweep - 90) * Math.PI / 180;
-      svg += '<path class="fw-dial-fill" d="M' + CX + ' ' + CY + ' L' + CX + ' ' + (CY - R_FILL)
-        + ' A' + R_FILL + ' ' + R_FILL + ' 0 ' + (sweep > 180 ? 1 : 0) + ' 1 '
-        + (CX + R_FILL * Math.cos(a2)).toFixed(2) + ' ' + (CY + R_FILL * Math.sin(a2)).toFixed(2) + ' Z"/>';
-    }
-  }
-
-  // 실물에는 이 자리에 'Great things take time.' 이 적혀 있다.
-  // 우리에겐 지금 얼마나 쟀는지가 더 급하므로, 같은 자리에 같은 색으로 시간을 적는다.
-  //  30분을 넘기면 부채꼴이 이 글자 자리(정중앙 아래)를 덮는다 →
-  //  그때는 진녹색 위의 흰 글씨로 뒤집어야 읽힌다.
-  var covered = (frac * 360) > 180;
-  svg += '<text x="' + CX + '" y="68.5" class="fw-dial-time'
-    + (running ? ' is-running' : '') + (covered ? ' is-over' : '') + '">'
-    + focusFmtDur(sec) + '</text>';
-
+  svg += '<text x="50" y="46" class="fw-dial-time' + (running ? ' is-running' : '') + '">' + focusFmtDur(sec) + '</text>';
+  svg += '<text x="50" y="59" class="fw-dial-label">' + (running ? 'FOCUS' : (sec > 0 ? 'PAUSED' : 'FOCUS')) + '</text>';
   svg += '</svg>';
   return svg;
 }
 
+// 재생 단추: 멈춰 있으면 ▶(시작 · 이어서), 재는 중이면 ❚❚(누르면 멈추고 '다시 시작 / 종료' 를 묻는다)
+var FOCUS_ICO_PLAY  = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg>';
+var FOCUS_ICO_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="3.8" height="13" rx="1"/><rect x="13.7" y="5.5" width="3.8" height="13" rx="1"/></svg>';
+function focusPlayBtnHtml(s, running) {
+  var dis = !s && !running;
+  return '<button type="button" class="fw-play' + (running ? ' is-running' : '') + '"'
+    + (dis ? ' disabled title="먼저 To Do 를 고르세요"' : ' title="' + (running ? '일시정지' : (s && s.segments && s.segments.length ? '이어서 시작' : '시작')) + '"')
+    + ' aria-label="' + (running ? '일시정지' : '시작') + '" onclick="focusPlayToggle()">'
+    + (running ? FOCUS_ICO_PAUSE : FOCUS_ICO_PLAY) + '</button>';
+}
+function focusPlayToggle() {
+  var s = focusLoad();
+  if (!s) return;
+  if (!s.running) { focusStart(); return; }
+  focusPause();
+  focusAskPaused();
+}
+
+// 일시정지 뒤 '다시 시작할까요, 종료할까요?' — Esc · 바깥 = 멈춘 채로 둔다(▶ 로 이어서 잰다)
+function focusAskPaused() {
+  var s = focusLoad();
+  if (!s) return;
+  var old = document.getElementById('tl-ask');
+  if (old) old.remove();
+  var ov = document.createElement('div');
+  ov.id = 'tl-ask';
+  ov.className = 'tl-ask-overlay';
+  ov.innerHTML = '<div class="tl-ask" role="dialog" aria-modal="true" aria-labelledby="tl-ask-title">'
+    + '<div class="tl-ask-title" id="tl-ask-title">일시정지했어요</div>'
+    + '<div class="tl-ask-name">' + hwEsc(focusCleanText(s.text)) + '</div>'
+    + '<div class="tl-ask-sub">지금까지 ' + focusFmtDur(focusElapsedSec(s)) + ' · 다시 시작할까요, 종료할까요?</div>'
+    + '<div class="tl-ask-acts">'
+    +   '<button type="button" class="btn-secondary" data-ans="end">종료</button>'
+    +   '<button type="button" class="btn-primary" data-ans="resume">다시 시작</button>'
+    + '</div></div>';
+  function done(ans) {
+    document.removeEventListener('keydown', onKey, true);
+    ov.remove();
+    if (ans === 'resume') focusStart();
+    else if (ans === 'end') focusEnd();
+  }
+  function onKey(e) {
+    if (e.isComposing) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(''); }
+    else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); done('resume'); }
+  }
+  ov.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-ans]') : null;
+    if (b) done(b.dataset.ans);
+    else if (e.target === ov) done('');
+  });
+  document.addEventListener('keydown', onKey, true);
+  document.body.appendChild(ov);
+  var r = ov.querySelector('[data-ans="resume"]');
+  if (r) r.focus();
+}
+
+// 시계 크기 = 남는 자리의 80% (2026-12-14 사용자 요청 — 예전엔 자리를 꽉 채워 너무 컸다)
+var FOCUS_DIAL_SCALE = 0.8;
 // 시계를 남는 자리에 꽉 채운다.
 //  버튼·선택칸·머리글이 쓰고 남은 높이와 가로폭 중 작은 쪽이 지름이 된다.
 //  (원이라 한쪽은 반드시 남는다 — 그 방향으로는 가운데 정렬한다)
@@ -1335,8 +1392,9 @@ function focusSyncDial() {
   }
   size = Math.max(24, size);
 
-  // 가로 배치에선 왼쪽 칸 폭 = 시계 지름 (버튼이 시계 폭에 맞춰 선다)
+  // 가로 배치에선 왼쪽 칸 폭 = 시계 자리 (시계는 그 80% 로 가운데에 앉는다)
   main.style.width = wide ? size.toFixed(1) + 'px' : '';
+  size = Math.max(24, size * FOCUS_DIAL_SCALE);
 
   var cur = parseFloat(dial.style.width) || 0;
   if (Math.abs(cur - size) < 0.5) return;    // 값이 그대로면 손대지 않는다
@@ -1391,11 +1449,9 @@ function renderFocusWidget() {
   // 시계 오른쪽에 놓인다 — focusSyncDial 이 .is-wide 를 붙였다 뗀다.
   el.innerHTML = '<div class="fw-wrap">'
     + '<div class="fw-main">'
-    +   '<div class="fw-dial-wrap" id="fw-dial-wrap">' + focusDialSvg(sec, running) + '</div>'
-    +   '<div class="fw-btns">'
-    +     '<button class="fw-btn fw-btn-start" ' + (!s || running ? 'disabled' : '') + ' onclick="focusStart()">시작</button>'
-    +     '<button class="fw-btn fw-btn-pause" ' + (running ? '' : 'disabled') + ' onclick="focusPause()">정지</button>'
-    +     '<button class="fw-btn fw-btn-end" ' + (s && s.log && s.log.length ? '' : 'disabled') + ' onclick="focusEnd()">종료</button>'
+    +   '<div class="fw-dial-wrap">'
+    +     '<div class="fw-dial-svg" id="fw-dial-wrap">' + focusDialSvg(sec, running) + '</div>'
+    +     focusPlayBtnHtml(s, running)
     +   '</div>'
     + '</div>'
     + '<div class="fw-side">'

@@ -2791,3 +2791,141 @@ body .tlc-btn.tlc-report:hover:not(:disabled) { background: color-mix(in srgb, v
 .mgt-plan-sum.is-late { color: var(--danger); }
 /* 검색 창: 아직 안 끝난 Task · To Do (계획 줄에서 연 창) */
 .mdt-pk-date.is-open { font-style: italic; }
+
+/* =========================================================
+   2026-12-14 사용자 요청 — 참고 페이지(Daily Productivity Planner) 모양으로
+   Focus On 링 타이머 · Today 달력 목록 · Habit Tracker 7일 · Weekly Tracker 글자
+   ========================================================= */
+
+/* ── Focus On: 아래가 트인 링 + 가운데 시간 + 트인 자리의 재생 단추 ── */
+#focus-body {
+  --fw-dark: var(--brand-primary);
+  --fw-light: color-mix(in srgb, var(--brand-primary) 42%, var(--card-solid, #fff));
+  --fw-track: color-mix(in srgb, var(--brand-primary) 13%, var(--card-solid, #fff));
+}
+.fw-dial-wrap { position: relative; }
+.fw-dial-svg { position: absolute; inset: 0; }
+.fw-dial-svg .fw-dial { width: 100%; height: 100%; }
+.fw-arc { fill: none; stroke-width: 5.2; stroke-linecap: round; }
+.fw-arc.is-track { stroke: var(--fw-track); }
+.fw-arc.is-dark  { stroke: var(--fw-dark); }
+.fw-arc.is-light { stroke: var(--fw-light); }
+.fw-dial-time {
+  fill: var(--text-1);
+  font-size: 15px;
+  font-weight: 600;
+  font-family: var(--tl-sans, sans-serif);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.fw-dial-time.is-running { fill: var(--text-1); }
+.fw-dial-label {
+  fill: var(--text-2);
+  font-size: 4.6px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  font-family: var(--tl-sans, sans-serif);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.fw-play {
+  position: absolute;
+  left: 50%;
+  top: 90%;
+  width: 19%;
+  aspect-ratio: 1;
+  min-width: 22px;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fw-dark) !important;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 0 0 3px var(--card-solid, #fff);
+  transition: transform var(--dur-fast), opacity var(--dur-fast);
+}
+.fw-play svg { width: 52%; height: 52%; fill: currentColor; }
+.fw-play:hover:not(:disabled) { transform: translate(-50%, -50%) scale(1.06); }
+.fw-play:disabled { opacity: 0.35; cursor: not-allowed; }
+.fw-play:focus-visible { outline: 2px solid var(--fw-dark); outline-offset: 3px; }
+
+/* ── Today 달력 목록: [체크 네모] 시각 [옅은 색 막대] — 끝낸 것은 취소선 없이 체크 ── */
+#cal-body .cal-detail-list { gap: 4px; }
+.hcal-item.cal-detail-item {
+  border-left: 0;
+  padding: 0;
+  gap: 8px;
+  align-items: center;
+  background: transparent;
+}
+.hcal-item.cal-detail-item:hover { background: transparent; }
+.hcal-chk {
+  flex: 0 0 auto;
+  width: 15px; height: 15px;
+  padding: 0;
+  border: 1.5px solid color-mix(in srgb, var(--text-3) 70%, transparent);
+  border-radius: 4px;
+  background: transparent !important;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.hcal-chk svg { width: 11px; height: 11px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.hcal-chk:hover { border-color: var(--brand-primary); }
+.hcal-chk.is-on { background: var(--brand-primary) !important; border-color: var(--brand-primary); }
+.hcal-chk.is-on svg { opacity: 1; }
+.hcal-item .cal-detail-time { width: 30px; font-size: 11px; color: var(--text-3); }
+.hcal-pill {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--hc, var(--brand-primary)) 12%, transparent);
+  transition: background var(--dur-fast);
+}
+.hcal-item:hover .hcal-pill { background: color-mix(in srgb, var(--hc, var(--brand-primary)) 20%, transparent); }
+.hcal-pill .cal-detail-text { font-size: 12px; color: var(--text-1); }
+.hcal-item.is-done .cal-detail-text { color: var(--text-2); text-decoration: none; }
+.hcal-item.is-done .hcal-pill { background: color-mix(in srgb, var(--text-3) 10%, transparent); }
+
+/* ── Habit Tracker 7일: 요일 머리줄 + 동그라미(한 날 = 채운 원 · 흰 체크) ── */
+.habit-head {
+  display: grid;
+  column-gap: inherit;
+  min-height: 16px;
+  margin-bottom: 2px;
+}
+#habit-body .habit-head { column-gap: calc(var(--space-3) + 2px); }
+.habit-head-col { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.habit-head-name { flex: 1; min-width: 0; }
+.habit-head .habit-week { gap: 5px; }
+.habit-head-dow {
+  width: 16px; text-align: center;
+  font-size: 10px; font-weight: 600; letter-spacing: 0.04em; color: var(--text-3);
+}
+.habit-head-dow.today { color: var(--brand-primary); }
+#habit-body .habit-week { gap: 5px; }
+.habit-dot {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--text-3) 55%, transparent);
+  background: transparent;
+  display: flex; align-items: center; justify-content: center;
+  box-sizing: border-box;
+}
+.habit-dot svg { width: 10px; height: 10px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.habit-dot.done { background: var(--brand-primary); border-color: var(--brand-primary); color: #fff; }
+.habit-dot.done svg { opacity: 1; }
+.habit-dot.today { box-shadow: none; border-color: var(--brand-primary); }
+.habit-dot.done.today { box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-primary) 25%, transparent); }
+.habit-dot:not(.future):not(.done):hover { border-color: var(--brand-primary); }
+
+/* ── Weekly Tracker: 주 번호 글자를 다른 위젯 수준으로 (11px 까지 · 500) ── */
+.rct-wk { font-weight: 500; font-size: var(--rct-fs, 11px); }
