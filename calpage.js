@@ -81,7 +81,7 @@ function _calGoPage(view) {
 //  완료 항목은 기본으로 보인다(2026-11-10 사용자 요청). 표시 메뉴에서 끌 수는 있다.
 function calShow() {
   var s = _calLoad('cal-show', {});
-  return { task: s.task !== false, todo: s.todo !== false, done: s.done !== false, filter: calFilter() };
+  return { task: s.task !== false, todo: s.todo !== false, done: s.done !== false, plan: s.plan !== false, filter: calFilter() };
 }
 // 예전 기본값(완료 숨김)으로 저장돼 있던 기기도 한 번은 켠다. v 가 2 면 그 뒤에 사용자가 고른 값이다.
 //  ⚠️ 폰 위젯(native-bridge.js buildCalMeta)도 calShow() 를 읽으므로 월간 위젯도 따라온다.
@@ -394,8 +394,99 @@ function calCollectItems() {
   });
   return out;
 }
+// ── 📋 만다라트 계획 (2026-12-14, 사용자 요청: 실천하지 않은 계획을 WEEK · CALENDAR 에도) ──
+//  만다라트 실적 표의 계획 줄(mandalart.js mdtEntryIsPlan) 중 아직 실천하지 않은 것을 계획 일자 칸에 종일로 그린다.
+//  · Task · To Do 연동 계획은 그리지 않는다 — 그 Task · To Do 가 이미 달력에 있다.
+//  · 습관형 Project 에는 계획이 없다. 색 = Section 색, 거르기 = 그 Section · Project(달력 Section 필터 그대로).
+//  · calCollectItems 에 넣지 않는다 — 그 목록은 Today 달력 위젯 · Recap 연 위젯 · 검색도 쓴다(이번 요청은 WEEK · CALENDAR 만).
+//  · 끌어 놓으면 계획 일자가 바뀐다. 누르면 요약창(실천 · 실적 창 열기).
+function calCollectPlans() {
+  var out = [];
+  if (typeof mdtEntryIsPlan !== 'function') return out;
+  var today = _calKey(new Date());
+  _calAllMdts().forEach(function (m) {
+    (m.subGoals || []).forEach(function (sg) {
+      var color = (typeof getSectionThemeColor === 'function') ? getSectionThemeColor(parseInt(sg.id, 10) - 1, m.year) : (sg.color || CAL_NO_PROJECT_COLOR);
+      (sg.actions || []).forEach(function (a) {
+        if (!a || a.trackingType === 'habit' || !Array.isArray(a.resultEntries)) return;
+        a.resultEntries.forEach(function (e) {
+          if (!mdtEntryIsPlan(e) || mdtEntryIsLinked(e) || e.date || e.id == null) return;
+          var pd = String(e.planDate || '');
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(pd)) return;
+          var p = pd.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+          if (isNaN(d.getTime())) return;
+          var proj = String(a.text || '').trim() || ('Project ' + a.id);
+          out.push({
+            kind: 'plan', year: m.year, sgId: sg.id, actId: a.id, pid: e.id,
+            title: String(e.text || '').trim() || proj, parent: proj, section: sg.text || '',
+            color: color, keys: { s: m.year + ':' + sg.id, p: m.year + ':' + sg.id + ':' + a.id },
+            date: d, hasTime: false, anchor: 'plan', done: false, late: pd < today,
+          });
+        });
+      });
+    });
+  });
+  return out;
+}
+function _calPlanToFc(it) {
+  return {
+    id: 'p' + it.year + '_' + it.sgId + '_' + it.actId + '_' + it.pid,
+    title: it.title,
+    start: _calKey(it.date),
+    allDay: true,
+    backgroundColor: 'transparent', borderColor: 'transparent',
+    classNames: ['tlc-item', 'tlc-k-plan'].concat(it.late ? ['tlc-plan-late'] : []),
+    extendedProps: { kind: 'plan', year: it.year, sgId: it.sgId, actId: it.actId, pid: it.pid, parent: it.parent, section: it.section, color: it.color, late: it.late, anchor: 'plan', done: false },
+  };
+}
+function _calPlanFind(p) { return (typeof mdtFindPlan === 'function') ? mdtFindPlan(p.year, p.sgId, p.actId, p.pid) : null; }
+// 끌어 놓기 = 계획 일자 바꾸기 (시간 칸에 놓아도 날짜만 쓴다)
+function calMovePlan(ev) {
+  var f = _calPlanFind(ev.extendedProps);
+  if (!f || !ev.start) return false;
+  f.e.planDate = _calKey(ev.start);
+  saveMandalarts();
+  calRefresh();
+  return true;
+}
+function calPlanPop(p, anchor) {
+  var f = _calPlanFind(p);
+  if (!f) return;
+  var e = f.e, a = f.a;
+  var pd = String(e.planDate || ''), dp = pd.split('-');
+  var when = _calFmtWhen(new Date(+dp[0], +dp[1] - 1, +dp[2]).toISOString(), false);
+  var perf = (typeof mdtActPerf === 'function') ? mdtActPerf(a, f.m.year) : null;
+  var late = pd < _calKey(new Date());
+  var ids = f.m.year + ',' + f.sg.id + ',' + a.id + ',' + e.id;
+  var html = '<div class="tlc-pop-title">' + _calMarkHtml('plan', p.color || f.sg.color, false)
+    + '<span>' + _calEsc(String(e.text || '').trim() || a.text || '') + '</span></div>'
+    + '<div class="tlc-pop-kind">Mandalart 계획' + (late ? ' · <span class="tlc-pop-late">지남</span>' : '') + '</div>'
+    + '<div class="tlc-pop-row">' + _calEsc(when) + '</div>'
+    + '<div class="tlc-pop-row tlc-pop-dim">' + _calEsc((f.sg.text ? f.sg.text + ' › ' : '') + (a.text || '')) + '</div>'
+    + (perf ? '<div class="tlc-pop-row tlc-pop-dim">실적 ' + _calEsc(perf.label) + '</div>' : '')
+    + '<div class="tlc-pop-actions">'
+    +   '<button type="button" class="tlc-btn" onclick="calPlanDone(' + ids + ')" title="오늘을 실천일로 체크한다">실천</button>'
+    +   '<button type="button" class="tlc-btn" onclick="calPlanOpen(' + ids + ')">실적 창</button>'
+    + '</div>';
+  _calPopShow(html, anchor.getBoundingClientRect());
+}
+function calPlanDone(year, sgId, actId, pid) {
+  calPopClose(true);
+  var f = mdtFindPlan(year, sgId, actId, pid);
+  if (!f || f.e.date) return;
+  f.e.date = _calKey(new Date());   // 체크한 날 = 실천일 (만다라트 실적 창과 같은 규칙)
+  saveMandalarts();
+  _calToast('계획 실천 · ' + (String(f.e.text || '').trim() || f.a.text || ''));
+  calRefresh();
+}
+function calPlanOpen(year, sgId, actId) {
+  calPopClose(true);
+  if (typeof mdtOpenPerfModal === 'function') mdtOpenPerfModal(year, sgId, actId);
+}
+
 function calItemVisible(it, show) {
   if (_calFilterHides(it.keys, show.filter)) return false;
+  if (it.kind === 'plan' && !show.plan) return false;
   if (it.kind === 'task' && !show.task) return false;
   if (it.kind === 'step' && !show.todo) return false;
   if (it.done && !show.done) return false;
@@ -737,6 +828,11 @@ function calFcEvents(start, end) {
     out.push(_calItemToFc(it));
   });
   if (_cal.view === 'week') out = out.concat(calCollectWork(start, end, show));
+  // 실천하지 않은 만다라트 계획 (WEEK · CALENDAR)
+  if (!listing) calCollectPlans().forEach(function (it) {
+    if (!calItemVisible(it, show) || it.date >= end || it.date < start) return;
+    out.push(_calPlanToFc(it));
+  });
   return out;
 }
 function _calMarkHtml(kind, color, done) {
@@ -837,9 +933,10 @@ function calEnsureFc() {
           + (p.parent ? '<span class="tlc-work-par">' + _calEsc(p.parent) + '</span>' : '') + '</span>' };
       }
       if (isWeek) {
+        // 아래 줄: To Do 는 상위 Task, 계획은 그 Project
         return { html: '<span class="tlc-ev tlc-ev-wk">' + _calMarkHtml(p.kind, p.color, p.done)
           + '<span class="tlc-ev-txt"><span class="tlc-tt">' + _calEsc(arg.event.title) + '</span>'
-          + (p.kind === 'step' && p.parent ? '<span class="tlc-par">' + _calEsc(p.parent) + '</span>' : '') + '</span></span>' };
+          + ((p.kind === 'step' || p.kind === 'plan') && p.parent ? '<span class="tlc-par">' + _calEsc(p.parent) + '</span>' : '') + '</span></span>' };
       }
       var time = (!isList && arg.timeText) ? '<span class="tlc-time">' + _calEsc(arg.timeText) + '</span>' : '';   // 목록은 시간 칸이 따로 있다
       return { html: '<span class="tlc-ev">' + _calMarkHtml(p.kind, p.color, p.done) + time + '<span class="tlc-tt">' + _calEsc(arg.event.title) + '</span></span>' };
@@ -847,6 +944,10 @@ function calEnsureFc() {
     eventDidMount: function (info) {
       var p = info.event.extendedProps;
       if (p.color) info.el.style.setProperty('--tlc-c', p.color);
+      if (p.kind === 'plan') {
+        info.el.title = '계획' + (p.late ? '(지남)' : '') + ' · ' + (p.section ? p.section + ' › ' : '') + (p.parent || '') + ' › ' + info.event.title + ' (끌어 옮기면 계획 일자가 바뀐다)';
+        return;
+      }
       info.el.title = (p.parent ? p.parent + ' › ' : '') + info.event.title
         + (p.kind === 'work' ? ' (끌어 옮기기 · 아래 끝으로 길이 · Ctrl+끌기 복사)'
           : (p.kind === 'step' && p.anchor !== 'done' && info.view.type === 'timeGridWeek') ? ' (Ctrl+끌기로 시간 칸에 놓으면 수행 시간 추가)' : '');
@@ -856,6 +957,7 @@ function calEnsureFc() {
     eventClick: function (info) {
       info.jsEvent.preventDefault();
       if (info.event.extendedProps.kind === 'work') { calWorkPop(info.event, info.el); return; }
+      if (info.event.extendedProps.kind === 'plan') { calPlanPop(info.event.extendedProps, info.el); return; }
       calItemPop(info.event.extendedProps, info.el);
     },
     eventDrop: function (info) { if (info.event.extendedProps.kind === 'work') calMoveWork(info); else calDropItem(info); },
@@ -931,6 +1033,7 @@ function calMoveItem(ev) {
 }
 // 끌어 옮기기·길이 조절. To Do 줄을 Ctrl(⌘)을 누른 채 놓으면 옮기지 않고 수행 시간을 더한다(2026-11-30)
 function calDropItem(info) {
+  if (info.event.extendedProps.kind === 'plan') { if (!calMovePlan(info.event)) info.revert(); return; }
   if (info.event.extendedProps.kind === 'step' && info.delta && _calCopyKey(info.jsEvent)) { calAddWorkFromDrop(info); return; }
   if (!calMoveItem(info.event)) info.revert();
 }
@@ -1408,6 +1511,7 @@ function calRenderShowMenu() {
     + row(show.task, 'calSetShow(\'task\',this.checked)', _calMarkHtml('task', 'var(--text-2)', false), 'Task')
     + row(show.todo, 'calSetShow(\'todo\',this.checked)', _calMarkHtml('step', 'var(--text-2)', false), 'To Do')
     + row(show.done, 'calSetShow(\'done\',this.checked)', _calMarkHtml('task', 'var(--text-2)', true), '완료 항목')
+    + row(show.plan, 'calSetShow(\'plan\',this.checked)', _calMarkHtml('plan', 'var(--text-2)', false), 'Mandalart 계획')
     + '<div class="tlc-menu-h tlc-f-head"><span>Section · Project</span>'
     +   (calFilterActive() ? '<button type="button" class="tlc-f-reset" onclick="calFilterReset()">전체 보기</button>' : '')
     + '</div>' + calFilterHtml();

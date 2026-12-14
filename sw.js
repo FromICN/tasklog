@@ -12,7 +12,7 @@
       (수동 편집 시 index.html의 ?v= 와 어긋나 캐시가 영원히 낡은 채로 남는다.)
    ============================================================ */
 
-const CACHE_VERSION = 'v20261211f'; /* @@BUILD:VERSION */
+const CACHE_VERSION = 'v20261214a'; /* @@BUILD:VERSION */
 const STATIC_CACHE  = `tasklog-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `tasklog-runtime-${CACHE_VERSION}`;
 
@@ -28,20 +28,20 @@ const PRECACHE_URLS = [
   './login.css?v=20260720b',
   './mobile.css?v=20261125a',
   './fonts/pretendard.css?v=20260809a',
-  './theme.css?v=20261211d',
-  './calpage.css?v=20261110k',
+  './theme.css?v=20261214a',
+  './calpage.css?v=20261214a',
   './config.js?v=20261111i',
   './firebase-init.js?v=20260808a',
   './colresize.js?v=20260722',
   './backup-core.js?v=20261126d',
   './backup-xlsx.js?v=20261209b',
   './auth.js?v=20261127b',
-  './mandalart.js?v=20261211f',
+  './mandalart.js?v=20261214a',
   './lifewheel.js?v=20261127b',
   './home.js?v=20261211f',
   './habit.js?v=20261211f',
   './fullcalendar.min.js?v=6.1.22',
-  './calpage.js?v=20261211f',
+  './calpage.js?v=20261214a',
   './gantt.js?v=20261211f',
   './notes.js?v=20261211f',
   './journal.js?v=20261211c',
@@ -55,7 +55,7 @@ const PRECACHE_URLS = [
   './yearsync.js?v=20260722',
   './script.js?v=20261211f',
   './layout.js?v=20261211b',
-  './pwa.js?v=20261211f',
+  './pwa.js?v=20261214a',
   './mobile-ui.js?v=20261127c',
   './tasklog-icon.svg',
   './favicon-32.png',

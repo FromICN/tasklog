@@ -505,3 +505,14 @@
   .tlc-pop-actions .tlc-btn { height: 36px; }
   .tlc-q-foot .tlc-btn { width: auto; padding: 0 14px; font-size: var(--fs-sm); }   /* 위쪽 '+' 버튼 규칙을 물려받지 않게 */
 }
+
+/* ── 만다라트 계획 (calpage.js calCollectPlans, 2026-12-14) — 아직 실천하지 않은 계획: 마름모 표시 + 점선 테두리 ── */
+.tlc-mark-plan { width: 8px; height: 8px; border-radius: 1px; transform: rotate(45deg); margin: 0 1px; }
+.tlc-fc .fc-event.tlc-k-plan .tlc-ev { border: 1px dashed var(--tlc-c, var(--text-3)); border-radius: 4px; }
+.tlc-fc .fc-event.tlc-plan-late .tlc-ev { border-color: var(--danger); background: var(--danger-bg); }   /* Section 색이 빨강이어도 '지남' 이 보이게 바탕까지 */
+.tlc-pop-late { color: var(--danger); font-weight: 700; }
+@media (max-width: 768px) {
+  /* 좁은 화면은 표시가 3px 띠다 — 돌리지 않는다 */
+  .tlc-fc .fc-dayGridMonth-view .tlc-mark-plan,
+  .tlc-fc .fc-timeGridWeek-view .tlc-mark-plan { transform: none; margin: 0; }
+}

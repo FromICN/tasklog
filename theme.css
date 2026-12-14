@@ -2730,3 +2730,64 @@ body .tlc-btn.tlc-report:hover:not(:disabled) { background: color-mix(in srgb, v
 .hw-pal-chip:hover { border-color: var(--brand-primary); color: var(--text-1); }
 .hw-pal-chip.is-on { border-color: transparent; background: var(--tl-soft); color: var(--brand-primary); font-weight: 600; }
 @media (max-width: 768px) { .hw-palette { display: none; } }
+
+/* ── 만다라트 계획 (mandalart.js '📋 계획', 2026-12-14) ──
+   실적 표 맨 앞 칸(예전 '#')이 '실천' 이 됐다: 기록 ✓ · 계획 네모(눌러 체크) · 빈 줄 '+실적' '+계획'.
+   그 칸이 넓은 화면 34 → 40px, 좁은 화면 20·22 → 30px. 나머지 칸은 style.css · mobile.css · 위 .has-val 묶음 그대로. */
+.mdt-perf-modal .mdt-perf-tbl .mdt-perf-tbl-hd,
+.mdt-perf-modal .mdt-perf-tbl .mdt-perf-tr { grid-template-columns: 40px 30px 148px minmax(0, 1fr) 34px; }
+.mdt-perf-modal .mdt-perf-tbl.has-val .mdt-perf-tbl-hd,
+.mdt-perf-modal .mdt-perf-tbl.has-val .mdt-perf-tr { grid-template-columns: 40px 30px 148px minmax(0, 1fr) 72px 34px; }
+.mdt-perf-modal .mdt-perf-tbl.has-goal .mdt-perf-tbl-hd,
+.mdt-perf-modal .mdt-perf-tbl.has-goal .mdt-perf-tr { grid-template-columns: 40px 30px 132px minmax(0, 1fr) 72px 44px 34px; }
+@media (max-width: 768px) {
+  .mdt-perf-modal .mdt-perf-tbl .mdt-perf-tbl-hd,
+  .mdt-perf-modal .mdt-perf-tbl .mdt-perf-tr { grid-template-columns: 30px 26px 104px minmax(0, 1fr) 26px; }
+  .mdt-perf-modal .mdt-perf-tbl.has-val .mdt-perf-tbl-hd,
+  .mdt-perf-modal .mdt-perf-tbl.has-val .mdt-perf-tr { grid-template-columns: 30px 24px 94px minmax(0, 1fr) 50px 24px; }
+  .mdt-perf-modal .mdt-perf-tbl.has-goal .mdt-perf-tbl-hd,
+  .mdt-perf-modal .mdt-perf-tbl.has-goal .mdt-perf-tr { grid-template-columns: 30px 24px 78px minmax(0, 1fr) 48px 34px 24px; }
+  /* 값 칸이 붙은 표는 내용 칸이 55px 남짓이라 '계획' 이름표를 접는다 — 계획 줄은 맨 앞 네모로 보인다 */
+  .mdt-perf-tbl.has-goal .mdt-plan-tag,
+  .mdt-perf-tbl.has-val .mdt-plan-tag { display: none; }
+}
+.mdt-perf-tr .mdt-rec-chk { color: var(--success); font-size: var(--fs-sm); font-weight: 700; }
+.mdt-perf-tr .mdt-new-lbl { font-size: 10px; font-weight: 700; color: var(--brand-primary); white-space: nowrap; letter-spacing: -0.02em; }
+.mdt-perf-tr .mdt-new-lbl.is-plan { color: var(--text-2); }
+.mdt-perf-tr .mdt-plan-chk {
+  justify-self: center; display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; padding: 0; box-sizing: border-box;
+  border: 1.5px solid var(--text-3); border-radius: 5px; background: var(--surface);
+  color: #fff; font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer;
+}
+.mdt-perf-tr .mdt-plan-chk:hover { border-color: var(--brand-primary); }
+.mdt-perf-tr .mdt-plan-chk.on { background: var(--brand-primary); border-color: var(--brand-primary); }
+.mdt-perf-tr .mdt-plan-chk.late { border-color: var(--danger); }
+/* 실천 전 계획: 일자 · 내용 글자를 한 단계 옅게 */
+.mdt-perf-tr.is-plan:not(.is-done):not(.is-new) .mdt-perf-date,
+.mdt-perf-tr.is-plan:not(.is-done):not(.is-new) .mdt-perf-txt { color: var(--text-2); }
+.mdt-perf-tr.is-late .mdt-perf-date { color: var(--danger); }
+.mdt-perf-txtwrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mdt-perf-txtwrap .mdt-perf-txt { flex: 1 1 auto; }
+.mdt-plan-tag {
+  flex: none; padding: 0 6px; border-radius: 999px; background: var(--tl-soft, rgba(12,93,237,.1));
+  color: var(--brand-primary); font-size: 10px; font-weight: 700; line-height: 17px; white-space: nowrap;
+}
+.mdt-plan-tag.is-done { background: rgba(127,127,127,.14); color: var(--text-3); }
+.mdt-plan-tag.is-late { background: var(--danger-bg); color: var(--danger); }
+.mdt-perf-pick .mdt-plan-tag { margin-left: auto; }
+/* 표 위 계획 요약 줄 */
+.mdt-plan-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+  padding: 6px 10px; border-radius: var(--radius-md); background: rgba(127,127,127,.08);
+  font-size: var(--fs-xs); color: var(--text-2);
+}
+.mdt-plan-bar-k { font-weight: 700; color: var(--brand-primary); }
+.mdt-plan-bar b { color: var(--text-1); }
+.mdt-plan-bar-late { color: var(--danger); font-weight: 600; }
+.mdt-plan-bar-next { color: var(--text-3); }
+/* Section 표 달성현황 칸의 계획 한 줄 */
+.mgt-plan-sum { margin-top: 3px; font-size: 10.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mgt-plan-sum.is-late { color: var(--danger); }
+/* 검색 창: 아직 안 끝난 Task · To Do (계획 줄에서 연 창) */
+.mdt-pk-date.is-open { font-style: italic; }
