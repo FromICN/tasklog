@@ -162,17 +162,17 @@ function renderMVVYearSlot() {
   if (years.indexOf(y) === -1) years.push(y);
   years.sort(function(a, b){ return b - a; });
   var opts = years.map(function(yr){
-    return '<option value="' + yr + '"' + (yr === y ? ' selected' : '') + '>' + yr + '년</option>';
+    return '<option value="' + yr + '"' + (yr === y ? ' selected' : '') + '>' + yr + '</option>';
   }).join('');
-  opts += '<option value="__new__">+ 새 연도 추가</option>';
-  opts += '<option value="__delete__">현재 연도 삭제</option>';
+  opts += '<option value="__new__">+ Add year</option>';
+  opts += '<option value="__delete__">Delete this year</option>';
   slot.innerHTML = '<select class="year-select mvv-year-select" onchange="handleMvvYearSelect(this.value)">' + opts + '</select>';
 }
 
 // 연도 드롭박스 handler
 function handleMvvYearSelect(val) {
   if (val === '__new__') {
-    var y = prompt('연도를 입력하세요:', new Date().getFullYear());
+    var y = prompt('Year:', new Date().getFullYear());
     if (!y) { renderMVVYearSlot(); return; }
     if (typeof appCreateYear === 'function') appCreateYear(parseInt(y, 10));
     else mvvChangeYear(parseInt(y, 10));
@@ -209,30 +209,30 @@ function mvvNormalizeRich(val) {
 function buildMVVMainView() {
   var whyCard = buildMVVTextCard({
     id: 'mvv-mission', icon: '🎯', iconBg: 'rgba(79,110,247,0.12)',
-    title: 'Why (Mission)', subtitle: '나는 왜 존재하는가',
+    title: 'Why (Mission)', subtitle: 'Why do I exist?',
     value: mvvState.mission,
-    placeholder: '나는 왜 존재하는가 — 삶의 이유·목적을 한 문장으로 적어보세요.',
+    placeholder: '',
     previewIcon: '💬', previewClass: 'mvv-preview-mission',
   });
   var howCard = buildMVVTextCard({
     id: 'mvv-vision', icon: '🔭', iconBg: 'rgba(34,192,139,0.12)',
-    title: 'How (Vision)', subtitle: '나는 어떻게 살아갈 것인가',
+    title: 'How (Vision)', subtitle: 'How will I live?',
     value: mvvState.vision,
-    placeholder: '나는 어떻게 살아갈 것인가 — 실현 방식·태도를 적어보세요.',
+    placeholder: '',
     previewIcon: '🔭', previewClass: 'mvv-preview-vision',
   });
   var whatCard = buildMVVTextCard({
     id: 'mvv-what', icon: '🧩', iconBg: 'rgba(245,166,35,0.12)',
-    title: 'What', subtitle: '나는 무엇을 하는가',
+    title: 'What', subtitle: 'What do I do?',
     value: mvvState.what,
-    placeholder: '나는 무엇을 하는가 — 실제로 하는 일을 적어보세요.',
+    placeholder: '',
     previewIcon: '🧩', previewClass: 'mvv-preview-what',
   });
   var actionCard = buildMVVTextCard({
     id: 'mvv-action', icon: '🚀', iconBg: 'rgba(224,92,122,0.12)',
-    title: 'Action Plan', subtitle: '구체적인 실행 계획',
+    title: 'Action Plan', subtitle: 'Action plan',
     value: mvvState.actionPlan,
-    placeholder: '구체적인 실행 계획을 자유롭게 적어보세요.',
+    placeholder: '',
     previewIcon: '🚀', previewClass: 'mvv-preview-action',
   });
 
@@ -245,13 +245,13 @@ function buildMVVMainView() {
 function buildMVVSaveBar() {
   var statusHtml = '';
   if (mvvState.saved && !mvvState.dirty) {
-    statusHtml = '<span class="mvv-save-status saved">✓ 저장되었습니다</span>';
+    statusHtml = '<span class="mvv-save-status saved">✓ Saved</span>';
   } else if (mvvState.dirty) {
-    statusHtml = '<span class="mvv-save-status unsaved">저장하지 않은 변경사항이 있습니다</span>';
+    statusHtml = '<span class="mvv-save-status unsaved">Unsaved changes</span>';
   }
   return '<div class="mvv-save-bar" id="mvv-save-bar">'
     + '<span id="mvv-status-text">' + statusHtml + '</span>'
-    + '<button class="btn-primary" onclick="saveMVVData()" style="opacity:' + (mvvState.dirty ? '1' : '0.5') + ';" id="mvv-save-btn">' + mvvState.year + '년 저장</button>'
+    + '<button class="btn-primary" onclick="saveMVVData()" style="opacity:' + (mvvState.dirty ? '1' : '0.5') + ';" id="mvv-save-btn">' + mvvState.year + ' — save</button>'
     + '</div>';
 }
 
@@ -298,9 +298,9 @@ function renderMVVSaveStatus() {
   if (statusEl) {
     var html = '';
     if (mvvState.saved && !mvvState.dirty) {
-      html = '<span class="mvv-save-status saved">✓ 저장되었습니다</span>';
+      html = '<span class="mvv-save-status saved">✓ Saved</span>';
     } else if (mvvState.dirty) {
-      html = '<span class="mvv-save-status unsaved">저장하지 않은 변경사항이 있습니다</span>';
+      html = '<span class="mvv-save-status unsaved">Unsaved changes</span>';
     }
     statusEl.innerHTML = html;
   }

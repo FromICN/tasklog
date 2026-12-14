@@ -13,11 +13,11 @@ let searchQuery = '';
 let datePlanDate = null;
 
 const REPEAT_LABELS = {
-  daily:   '매일',
-  weekday: '평일마다',
-  weekly:  '매주',
-  monthly: '매달',
-  yearly:  '매년'
+  daily:   'Daily',
+  weekday: 'Weekdays',
+  weekly:  'Weekly',
+  monthly: 'Monthly',
+  yearly:  'Yearly'
 };
 
 // ============================================
@@ -31,7 +31,7 @@ function handleSearch(query) {
   const titleEl = document.getElementById('category-title');
   if (titleEl) {
     if (searchQuery) {
-      titleEl.textContent = '"' + searchQuery + '" 검색 결과';
+      titleEl.textContent = '"' + searchQuery + '" — search results';
     } else {
       const activeNav = document.querySelector('#category-list li.active .nav-label');
       if (activeNav) titleEl.textContent = activeNav.textContent;
@@ -232,8 +232,8 @@ function formatDueDate(isoString, hasTime) {
   const timeStr = hasTime
     ? ' '+String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0')
     : '';
-  if (taskDate.getTime() === today.getTime()) return '오늘'+timeStr;
-  if (taskDate.getTime() === tomorrow.getTime()) return '내일'+timeStr;
+  if (taskDate.getTime() === today.getTime()) return 'Today'+timeStr;
+  if (taskDate.getTime() === tomorrow.getTime()) return 'Tomorrow'+timeStr;
   return (date.getMonth()+1)+'/'+date.getDate()+timeStr;
 }
 
@@ -335,11 +335,11 @@ function renderTaskItem(task) {
 function renderDayPlanInMain() {
   const {year, month, day} = datePlanDate;
   const dateObj  = new Date(year, month, day);
-  const DAY_KO   = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
+  const DAY_KO   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   const titleEl  = document.getElementById('category-title');
   const dateEl   = document.getElementById('cat-date');
-  if (titleEl) titleEl.textContent = (month+1) + '월 ' + day + '일 ' + DAY_KO[dateObj.getDay()];
-  if (dateEl)  dateEl.textContent  = year + '년';
+  if (titleEl) titleEl.textContent = DAY_KO[dateObj.getDay()] + ', ' + ['January','February','March','April','May','June','July','August','September','October','November','December'][month] + ' ' + day;
+  if (dateEl)  dateEl.textContent  = String(year);
 
   const dayTasks = tasks.filter(t => {
     if (!t.dueDateTime) return false;
@@ -357,18 +357,18 @@ function renderDayPlanInMain() {
   emptyEl.style.display = 'none';
 
   let html = '<div class="day-plan-back">'
-    + '<button class="day-plan-back-btn" onclick="closeDatePlan()">&#8592; 돌아가기</button>'
+    + '<button class="day-plan-back-btn" onclick="closeDatePlan()">&#8592; Back</button>'
     + '</div>';
 
   if (dayTasks.length === 0 && dayCalEvts.length === 0) {
-    html += '<div style="text-align:center;color:var(--text-2);padding:48px 0;font-size:14px;">이 날에는 일정이 없어요 ✨</div>';
+    html += '';
   } else {
     if (dayTasks.length > 0) {
       html += '<div class="day-plan-section-lbl">TASK</div>';
       html += dayTasks.map(renderTaskItem).join('');
     }
     if (dayCalEvts.length > 0) {
-      html += '<div class="day-plan-section-lbl">캘린더 일정</div>';
+      html += '<div class="day-plan-section-lbl">Calendar</div>';
       html += dayCalEvts.map(renderTaskItem).join('');
     }
   }
@@ -411,7 +411,7 @@ function renderTasks() {
 
   if (active.length === 0 && completed.length === 0) {
     listEl.innerHTML = '';
-    emptyEl.textContent = searchQuery ? '"' + searchQuery + '" 검색 결과가 없어요' : '아직 할 일이 없어요 ✨';
+    emptyEl.textContent = searchQuery ? '"' + searchQuery + '"' : '';
     emptyEl.style.display = 'block';
     renderSidebarCalendar();
     return;
@@ -425,7 +425,7 @@ function renderTasks() {
     html += '<div class="completed-section">'
       + '<button class="completed-toggle" onclick="toggleCompletedSection()">'
       + '<span class="toggle-arrow '+arrowClass+'">›</span>'
-      + '완료됨 <span class="completed-count">'+completed.length+'</span></button>'
+      + 'Done <span class="completed-count">'+completed.length+'</span></button>'
       + '<div style="display:'+listDisplay+';flex-direction:column;gap:2px;">'
       + completed.map(renderTaskItem).join('')+'</div></div>';
   }
@@ -519,8 +519,8 @@ function renderSidebarCalendar() {
     addEvt(new Date(e.dueDateTime), e.text, 'calendar');
   });
 
-  const MONTH_NAMES = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
-  const DAY_NAMES   = (typeof weekDayOrder === 'function') ? weekDayOrder() : ['일','월','화','수','목','금','토'];
+  const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const DAY_NAMES   = (typeof weekDayOrder === 'function') ? weekDayOrder() : ['S','M','T','W','T','F','S'];
   const lead        = (typeof weekLeadOffset === 'function') ? weekLeadOffset(startDow) : startDow;
 
   const isCurrentMonth = year === today.getFullYear() && month === today.getMonth();
@@ -528,9 +528,9 @@ function renderSidebarCalendar() {
   // 헤더: ‹ YYYY년 MM월 [오늘] ›
   let html = '<div class="scal-header">'
     + '<button class="scal-nav" onclick="sidebarCalPrevMonth()">&#8249;</button>'
-    + '<span class="scal-month-label">' + year + '년 ' + MONTH_NAMES[month] + '</span>'
+    + '<span class="scal-month-label">' + MONTH_NAMES[month] + ' ' + year + '</span>'
     + (!isCurrentMonth
-        ? '<button class="scal-today-btn" onclick="sidebarCalToday()">오늘</button>'
+        ? '<button class="scal-today-btn" onclick="sidebarCalToday()">Today</button>'
         : '<span class="scal-today-spacer"></span>')
     + '<button class="scal-nav" onclick="sidebarCalNextMonth()">&#8250;</button>'
     + '</div>';
@@ -569,7 +569,7 @@ function renderSidebarCalendar() {
       evtHtml += '<div class="' + ecls + '">' + escapeHtml(ev.text) + '</div>';
     });
     if (evts.length > MAX_SHOW) {
-      evtHtml += '<div class="scal-ev-more">+' + (evts.length - MAX_SHOW) + '개</div>';
+      evtHtml += '<div class="scal-ev-more">+' + (evts.length - MAX_SHOW) + ' more</div>';
     }
 
     html += '<div class="scal-cell' + (isToday ? ' s-today-cell' : '') + '" onclick="openDatePlan(' + year + ',' + month + ',' + d + ')">'
@@ -633,12 +633,12 @@ function parseNumericDate(raw) {
 
 function formatPickerPreview(parsed) {
   if (!parsed) return '';
-  var DAY = ['일','월','화','수','목','금','토'];
+  var DAY = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   var d = new Date(parsed.year, parsed.month, parsed.day);
-  var label = parsed.year + '년 ' + (parsed.month+1) + '월 ' + parsed.day + '일 (' + DAY[d.getDay()] + ')';
+  var label = DAY[d.getDay()] + ', ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parsed.month] + ' ' + parsed.day + ', ' + parsed.year;
   if (parsed.timeStr) {
     var h = parsed.hour;
-    var ampm = h < 12 ? '오전' : '오후';
+    var ampm = h < 12 ? 'AM' : 'PM';
     var dh = h === 0 ? 12 : h > 12 ? h - 12 : h;
     label += '  ' + ampm + ' ' + dh + ':' + String(parsed.min).padStart(2,'0');
   }
@@ -675,12 +675,12 @@ function sdpFieldInner(fieldId, dateStr, calOnclick) {
   if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) { y = dateStr.slice(0,4); m = dateStr.slice(5,7); d = dateStr.slice(8,10); has = true; }
   var emp = has ? '' : ' sdp-seg-empty';
   var seg = function(part, val){
-    return '<span class="sdp-seg sdp-seg-' + part + emp + '" ondblclick="sdpEditSeg(event,\'' + fieldId + '\',\'' + part + '\')" title="더블클릭해 수정">' + val + '</span>';
+    return '<span class="sdp-seg sdp-seg-' + part + emp + '" ondblclick="sdpEditSeg(event,\'' + fieldId + '\',\'' + part + '\')" title="Double-click to edit">' + val + '</span>';
   };
   return seg('y', y) + '<span class="sdp-seg-sep">-</span>'
     + seg('m', m) + '<span class="sdp-seg-sep">-</span>'
     + seg('d', d)
-    + (calOnclick ? '<button type="button" class="sdp-df-cal" onclick="' + _sdpEsc(calOnclick) + '" title="달력에서 선택">📅</button>' : '');
+    + (calOnclick ? '<button type="button" class="sdp-df-cal" onclick="' + _sdpEsc(calOnclick) + '" title="Pick a date">📅</button>' : '');
 }
 function sdpSegField(fieldId, dateStr, onCommit, calOnclick) {
   return '<div class="sdp-datefield" id="sdp-df-' + fieldId + '" data-date="' + _sdpEsc(dateStr || '') + '"'
@@ -750,7 +750,7 @@ function buildPickerHtml(id, dateStr, timeStr, hideClear) {
     + '</div>'
     + (hideClear ? '' :
         '<div class="sdp-time-row" id="sdp-timerow-' + id + '" style="display:' + (s.dateStr ? 'flex' : 'none') + ';">'
-        + '<button class="sdp-clr-btn" onclick="clearPicker(\'' + id + '\')" title="날짜 지우기">✕ 지우기</button>'
+        + '<button class="sdp-clr-btn" onclick="clearPicker(\'' + id + '\')" title="Clear date">✕ Clear</button>'
         + '</div>')
     + '</div>';
 }
@@ -765,8 +765,8 @@ function buildClockHtml(id) {
   var mode = s.clockMode || 'hour';
   return '<div class="sdp-clock" id="sdp-clock-' + id + '">'
     + '<div class="sdp-clock-head">'
-    +   '<button class="sdp-clock-none' + (s.timeStr?'':' on') + '" onclick="clockClearTime(\'' + id + '\')" title="시간 지정 안 함">시간없음</button>'
-    +   '<button class="sdp-clr-btn" onclick="clearPicker(\'' + id + '\')" title="날짜·시간 지우기">✕</button>'
+    +   '<button class="sdp-clock-none' + (s.timeStr?'':' on') + '" onclick="clockClearTime(\'' + id + '\')" title="No time">No time</button>'
+    +   '<button class="sdp-clr-btn" onclick="clearPicker(\'' + id + '\')" title="Clear date and time">✕</button>'
     + '</div>'
     + '<div class="sdp-clock-face" id="sdp-clock-face-' + id + '">' + buildClockFace(id, mode, hh, mm) + '</div>'
     + '</div>';
@@ -871,7 +871,7 @@ function buildPickerCalHtml(id) {
   var startDow = firstDay.getDay();
   var total    = lastDay.getDate();
   var prevLast = new Date(year, month, 0).getDate();
-  var DN = (typeof weekDayOrder === 'function') ? weekDayOrder() : ['일','월','화','수','목','금','토'];
+  var DN = (typeof weekDayOrder === 'function') ? weekDayOrder() : ['S','M','T','W','T','F','S'];
   var lead = (typeof weekLeadOffset === 'function') ? weekLeadOffset(startDow) : startDow;
   var pad = function(n){ return String(n).padStart(2,'0'); };
 
@@ -881,7 +881,7 @@ function buildPickerCalHtml(id) {
     yearOpts += '<option value="' + y + '"' + (y===year?' selected':'') + '>' + y + '</option>';
   }
   // 월 선택 옵션
-  var MN = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+  var MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var monthOpts = '';
   for (var m = 0; m < 12; m++) {
     monthOpts += '<option value="' + m + '"' + (m===month?' selected':'') + '>' + MN[m] + '</option>';
@@ -913,7 +913,7 @@ function buildPickerCalHtml(id) {
     if (dow === 6) cls += ' sdp-sat';
     if (dk === todayKey) cls += ' sdp-today';
     if (dk === s.dateStr) cls += ' sdp-sel';
-    var tip = (s.toggleClear && dk === s.dateStr) ? ' title="다시 누르면 마감일이 지워집니다"' : '';
+    var tip = (s.toggleClear && dk === s.dateStr) ? ' title="Click again to clear the due date"' : '';
     html += '<div class="' + cls + '"' + tip + ' onclick="pickerPickDate(\'' + id + '\',' + year + ',' + (month+1) + ',' + d + ')">' + d + '</div>';
   }
   var filled = lead + total;
@@ -926,8 +926,8 @@ function buildPickerCalHtml(id) {
   //  Task 창 To Do 마감 달력은 닫기 = 창 전체를 닫는다 (달력만 감추면 [종일][시간] 줄만 남는다, 2026-12-04)
   var closeJs = (id.indexOf('rp-step-') === 0) ? 'rpStepDateClose(' + id.slice(8) + ')' : 'closePickerCal(\'' + id + '\')';
   html += '<div class="sdp-cal-footer">'
-    + '<button class="sdp-today-btn" onclick="pickerGoToday(\'' + id + '\')">오늘</button>'
-    + '<button class="sdp-cal-close-btn" onclick="' + closeJs + '">닫기</button>'
+    + '<button class="sdp-today-btn" onclick="pickerGoToday(\'' + id + '\')">Today</button>'
+    + '<button class="sdp-cal-close-btn" onclick="' + closeJs + '">Close</button>'
     + '</div>';
   return html;
 }
@@ -1123,7 +1123,7 @@ function saveDpDateTimeFromPicker() {
     if (prev) {
       var lbl = prev.querySelector('.dp-row-label');
       if (lbl) {
-        lbl.textContent = task.dueDateTime ? formatDueDate(task.dueDateTime, false) : '마감일 추가';
+        lbl.textContent = task.dueDateTime ? formatDueDate(task.dueDateTime, false) : 'Add due date';
         lbl.classList.toggle('is-set', !!task.dueDateTime);
       }
       var rmBtn = prev.querySelector('.dp-row-remove');
@@ -1146,15 +1146,15 @@ function buildDetailPanelHTML(task) {
   task.assignees = Array.isArray(task.assignees) ? task.assignees : (task.assignee ? [task.assignee] : []);
   task.repeat = task.repeat || null;
 
-  const startLabel    = task.startDate   ? formatDueDate(task.startDate, false)          : '시작일 설정';
-  const dueLabel      = task.dueDateTime ? formatDueDate(task.dueDateTime, false) : '기한 설정';
-  const reminderLabel = task.reminder    ? formatDueDate(task.reminder, true)             : '알림 설정';
-  const repeatLabel   = task.repeat      ? REPEAT_LABELS[task.repeat]                     : '반복 설정';
+  const startLabel    = task.startDate   ? formatDueDate(task.startDate, false)          : 'Set start date';
+  const dueLabel      = task.dueDateTime ? formatDueDate(task.dueDateTime, false) : 'Set due date';
+  const reminderLabel = task.reminder    ? formatDueDate(task.reminder, true)             : 'Set reminder';
+  const repeatLabel   = task.repeat      ? REPEAT_LABELS[task.repeat]                     : 'Set repeat';
   if (!Array.isArray(task.assignees)) task.assignees = task.assignee ? [task.assignee] : [];
   const hasAssignees    = task.assignees.length > 0;
-  const assigneeLabel   = hasAssignees ? task.assignees.join(', ') : '협업자 추가';
+  const assigneeLabel   = hasAssignees ? task.assignees.join(', ') : 'Add coworker';
   const createdDt     = new Date(task.createdAt);
-  const createdStr    = (createdDt.getMonth()+1)+'월 '+createdDt.getDate()+'일 생성됨';
+  const createdStr    = 'Created ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][createdDt.getMonth()] + ' ' + createdDt.getDate();
 
   const stepsHtml = buildStepsHtml(task);
 
@@ -1178,7 +1178,7 @@ function buildDetailPanelHTML(task) {
     + '<div id="dp-steps-list">'+stepsHtml+'</div>'
     + '<div class="dp-add-step">'
     + '<div class="task-check step-check" style="opacity:0.25;cursor:default;"></div>'
-    + '<input type="text" id="dp-step-input" class="dp-step-input" placeholder="TO DO 추가" onkeydown="handleStepInput(event,'+task.id+')">'
+    + '<input type="text" id="dp-step-input" class="dp-step-input" aria-label="Add to-do" onkeydown="handleStepInput(event,'+task.id+')">'
     + '<button class="step-add-btn" onclick="addStep('+task.id+')">+</button>'
     + '</div></div>';
 
@@ -1192,12 +1192,12 @@ function buildDetailPanelHTML(task) {
 
   // 🗓️ 시작일 (캘린더 드롭다운, 날짜만)
   const startDateStr = task.startDate ? toDateInputVal(task.startDate) : null;
-  html += '<div class="field-group"><label class="field-label">🗓️ 시작일</label>'
+  html += '<div class="field-group"><label class="field-label">Start</label>'
     + buildPickerHtml('dp-start', startDateStr, null) + '</div>';
 
   // 📅 기한 (캘린더 드롭다운, 날짜만)
   const dpDateStr = task.dueDateTime ? toDateInputVal(task.dueDateTime) : null;
-  html += '<div class="field-group"><label class="field-label">📅 기한</label>'
+  html += '<div class="field-group"><label class="field-label">Due</label>'
     + buildPickerHtml('dp-due', dpDateStr, null) + '</div>';
 
   // 👥 협업자 (여러 명)
@@ -1205,11 +1205,11 @@ function buildDetailPanelHTML(task) {
     '<span class="assignee-tag">' + escapeHtml(a)
     + '<button class="assignee-tag-del" onclick="removeAssignee(event,\'' + escapeHtml(a).replace(/'/g,'&#39;') + '\')">✕</button></span>'
   ).join('');
-  html += '<div class="field-group"><label class="field-label">👥 협업자</label>'
+  html += '<div class="field-group"><label class="field-label">Coworkers</label>'
     + '<div class="assignee-tags" id="dp-assignee-tags">' + assigneeTags + '</div>'
     + '<div style="display:flex;gap:6px;margin-top:6px;">'
-    + '<input type="text" id="dp-assignee-input" class="field-input" placeholder="이름 또는 이메일" style="flex:1;" onkeydown="if(event.key===\'Enter\')addAssignee()">'
-    + '<button class="sub-form-save" onclick="addAssignee()">추가</button>'
+    + '<input type="text" id="dp-assignee-input" class="field-input" aria-label="Name or email" style="flex:1;" onkeydown="if(event.key===\'Enter\')addAssignee()">'
+    + '<button class="sub-form-save" onclick="addAssignee()">Add</button>'
     + '</div></div>';
 
   // 🔗 연계 TASK (이전/다음)
@@ -1230,29 +1230,29 @@ function buildDetailPanelHTML(task) {
       + '<button class="dep-tag-del" onclick="removeDepTask(event,'+task.id+','+nid+',\'next\')">✕</button></span>';
   }).join('');
 
-  html += '<div class="field-group"><label class="field-label">🔗 연계 TASK</label>'
+  html += '<div class="field-group"><label class="field-label">Linked tasks</label>'
     + '<div class="dp-dep-wrap" style="display:flex;flex-direction:column;gap:8px;">'
     + '<div class="dep-section">'
-    + '<div class="dep-label">⬅️ 이전 TASK <small>(이 작업 전에 완료되어야 할 것)</small></div>'
+    + '<div class="dep-label">Before</div>'
     + '<div class="dep-tags" id="dp-prev-tags">' + prevTags + '</div>'
     + '<div style="display:flex;gap:6px;">'
     + '<select class="dep-pick-sel" id="dp-prev-sel">'
-    + '<option value="">— 이전 TASK 선택 —</option>'
+    + '<option value="">Choose a task</option>'
     + tasks.filter(t => t.id !== task.id && !prevTaskIds.includes(t.id))
         .map(t => '<option value="'+t.id+'">'+escapeHtml(t.text.replace(/^\[\d{6}\] /,'').substring(0,30))+'</option>').join('')
     + '</select>'
-    + '<button class="sub-form-save" onclick="addDepTask('+task.id+',\'prev\')">추가</button>'
+    + '<button class="sub-form-save" onclick="addDepTask('+task.id+',\'prev\')">Add</button>'
     + '</div></div>'
     + '<div class="dep-section">'
-    + '<div class="dep-label">➡️ 다음 TASK <small>(이 작업 후에 시작될 것)</small></div>'
+    + '<div class="dep-label">After</div>'
     + '<div class="dep-tags" id="dp-next-tags">' + nextTags + '</div>'
     + '<div style="display:flex;gap:6px;">'
     + '<select class="dep-pick-sel" id="dp-next-sel">'
-    + '<option value="">— 다음 TASK 선택 —</option>'
+    + '<option value="">Choose a task</option>'
     + tasks.filter(t => t.id !== task.id && !nextTaskIds.includes(t.id))
         .map(t => '<option value="'+t.id+'">'+escapeHtml(t.text.replace(/^\[\d{6}\] /,'').substring(0,30))+'</option>').join('')
     + '</select>'
-    + '<button class="sub-form-save" onclick="addDepTask('+task.id+',\'next\')">추가</button>'
+    + '<button class="sub-form-save" onclick="addDepTask('+task.id+',\'next\')">Add</button>'
     + '</div></div>'
     + '</div></div>';
 
@@ -1260,10 +1260,10 @@ function buildDetailPanelHTML(task) {
 
   // 푸터
   html += '<div class="dp-footer">'
-    + '<button class="dp-save-btn" onclick="saveAndClosePanel()">✓ 저장</button>'
-    + '<button class="dp-close-btn" onclick="closeDetailPanel()">✕ 닫기</button>'
+    + '<button class="dp-save-btn" onclick="saveAndClosePanel()">Save</button>'
+    + '<button class="dp-close-btn" onclick="closeDetailPanel()">Close</button>'
     + '<span class="dp-created">'+createdStr+'</span>'
-    + '<button class="dp-delete-btn" onclick="deleteFromPanel()" title="작업 삭제">🗑️</button></div>';
+    + '<button class="dp-delete-btn" onclick="deleteFromPanel()" title="Delete task" aria-label="Delete task">🗑️</button></div>';
 
   return html;
 }
@@ -1279,20 +1279,20 @@ function buildStepsHtml(task) {
     const dateForm = '<div class="dp-sub-form step-date-form" id="dp-step-date-form-' + s.id + '" style="display:none;">'
       + '<input type="hidden" id="step-date-' + s.id + '" value="' + (hasDate ? toDateInputVal(s.dueDateTime) : '') + '">'
       + buildPickerHtml('stepf-' + s.id, hasDate ? toDateInputVal(s.dueDateTime) : '', null, true)
-      + '<button class="sub-form-save" onclick="saveStepDate(' + task.id + ',' + s.id + ')">설정</button>'
-      + '<button class="dp-date-clear" onclick="clearStepDate(' + task.id + ',' + s.id + ')">✕ 지우기</button>'
+      + '<button class="sub-form-save" onclick="saveStepDate(' + task.id + ',' + s.id + ')">Set</button>'
+      + '<button class="dp-date-clear" onclick="clearStepDate(' + task.id + ',' + s.id + ')">✕ Clear</button>'
       + '</div>';
     return '<div class="dp-step" id="dp-step-' + s.id + '">'
       + '<div class="task-check step-check ' + (s.completed ? 'is-done' : '') + '" onclick="toggleStep(' + task.id + ',' + s.id + ')"></div>'
       + '<div class="step-content">'
       + '<span class="step-text ' + (s.completed ? 'is-done' : '') + '" contenteditable="true" spellcheck="false"'
-      +   ' title="클릭해 텍스트 수정" onmousedown="event.stopPropagation();" onclick="event.stopPropagation();"'
+      +   ' title="Click to edit" onmousedown="event.stopPropagation();" onclick="event.stopPropagation();"'
       +   ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}"'
       +   ' onblur="saveStepTextEdit(' + task.id + ',' + s.id + ',this)">' + escapeHtml(s.text) + '</span>'
       + (dateBadge ? '<div class="step-meta">' + dateBadge + '</div>' : '')
       + '</div>'
-      + '<button class="step-cal-btn' + (hasDate ? ' has-date' : '') + '" onclick="event.stopPropagation();toggleStepDateForm(' + s.id + ')" title="기한 설정">'
-      + (hasDate ? '📅 ' + formatDueDate(s.dueDateTime, false) : '📅 기한')
+      + '<button class="step-cal-btn' + (hasDate ? ' has-date' : '') + '" onclick="event.stopPropagation();toggleStepDateForm(' + s.id + ')" title="Set due date">'
+      + (hasDate ? '📅 ' + formatDueDate(s.dueDateTime, false) : 'Due')
       + '</button>'
       + '<button class="step-delete" onclick="deleteStep(' + task.id + ',' + s.id + ')">✕</button></div>'
       + dateForm;
@@ -1395,9 +1395,9 @@ function mdtLinkApply(task, link) {
   delete task.lwSection; delete task.lwSectionName; delete task.lwSectionEmoji;
 }
 function mdtLinkLabel(link) {
-  if (!link) return '없음';
-  if (link.actionId != null) return link.text || '(이름 없는 Project)';
-  return (link.sgEmoji ? link.sgEmoji + ' ' : '') + (link.sgText || ('Section ' + link.sgId)) + ' · Section 전체';
+  if (!link) return 'None';
+  if (link.actionId != null) return link.text || '(Untitled project)';
+  return (link.sgEmoji ? link.sgEmoji + ' ' : '') + (link.sgText || ('Section ' + link.sgId)) + ' · Whole section';
 }
 // 드롭다운에 보일 Section 묶음 — Project 가 없는 Section 도 고를 수 있게 모두 싣는다
 function getMdtSectionGroups(years) {
@@ -1534,25 +1534,25 @@ function _projDDProjHtml(domId, p, showSg, multi) {
 function buildProjDDList(domId) {
   var years = projDDYears(domId);
   var groups = getMdtSectionGroups(years);
-  var html = '<div class="proj-dd-opt proj-dd-none" onclick="projDDSelect(\'' + domId + '\',\'\')">— 없음 —</div>';
+  var html = '<div class="proj-dd-opt proj-dd-none" onclick="projDDSelect(\'' + domId + '\',\'\')">None</div>';
   if (!groups.length) {
     return html + '<div class="proj-dd-empty">'
-      + (years.length ? years.join('·') + '년 만다라트가 없어요' : '만다라트가 없어요')
+      + (years.length ? years.join('·') + '' : '')
       + '</div>';
   }
   var multi = years.length > 1;
   var favs = [];
   groups.forEach(function(g){ g.projects.forEach(function(p){ if (p.fav) favs.push(p); }); });
   if (favs.length) {
-    html += '<div class="proj-dd-group">★ 즐겨찾기</div>';
+    html += '<div class="proj-dd-group">★ Favorites</div>';
     mdtSortFavs(favs).forEach(function(p){ html += _projDDProjHtml(domId, p, true, multi); });
   }
   var lastYear = null;
   groups.forEach(function(g) {
-    if (multi && g.year !== lastYear) { html += '<div class="proj-dd-group">' + g.year + '년</div>'; lastYear = g.year; }
+    if (multi && g.year !== lastYear) { html += '<div class="proj-dd-group">' + g.year + '</div>'; lastYear = g.year; }
     html += '<div class="proj-dd-opt proj-dd-sec" onclick="projDDSelect(\'' + domId + '\',\'' + g.key + '\')">'
       + '<span class="proj-dd-sec-name">' + escapeHtml((g.sgEmoji ? g.sgEmoji + ' ' : '') + g.sgText) + '</span>'
-      + '<span class="proj-dd-sec-hint">Section 전체</span></div>';
+      + '<span class="proj-dd-sec-hint">Whole section</span></div>';
     g.projects.forEach(function(p){ html += _projDDProjHtml(domId, p, false, multi); });
   });
   return html;
@@ -1590,7 +1590,7 @@ document.addEventListener('click', function(e) {
 // 디테일 패널 프로젝트 행
 function buildTaskCatHTML(task) {
   return '<div class="field-group">'
-    + '<label class="field-label">🔮 프로젝트</label>'
+    + '<label class="field-label">Project</label>'
     + buildProjectDropdown('dp-proj', mdtLinkOf(task))
     + '</div>';
 }
@@ -1604,7 +1604,7 @@ function dpProjectSelect(sel) {
 }
 
 function buildActionOptsForTask(task, mdt) {
-  let opts = '<option value="">— Project 없음 —</option>';
+  let opts = '<option value="">No project</option>';
   if (!mdt) return opts;
   // SECTION[i] → subGoals[i] 직접 매핑
   const idx = (task.lwSection !== null && task.lwSection !== undefined) ? task.lwSection : null;
@@ -1872,7 +1872,7 @@ function saveReminder() {
   if (!task) return;
   const d = document.getElementById('dp-reminder-date')?.value;
   const t = document.getElementById('dp-reminder-time')?.value;
-  if (!d || !t) { alert('날짜와 시간을 모두 선택해주세요.'); return; }
+  if (!d || !t) { alert('Choose both a date and a time.'); return; }
   task.reminder = d+'T'+t+':00';
   saveTasks(); scheduleReminder(task); openDetailPanel(detailTaskId); renderTasks();
 }
@@ -1932,8 +1932,8 @@ function runDeadlineNotifications() {
     var days = Math.round((due - today) / 86400000);
     if (days < 0 || days > 3) return;
     if (shown[t.id]) return;
-    var label = days === 0 ? '오늘 마감' : ('D-' + days);
-    try { new Notification('📌 마감 임박 — ' + label, { body: (t.text||'').replace(/^\[\d{6}\] /,'') }); } catch (e) {}
+    var label = days === 0 ? 'Due today' : ('D-' + days);
+    try { new Notification('Due soon — ' + label, { body: (t.text||'').replace(/^\[\d{6}\] /,'') }); } catch (e) {}
     shown[t.id] = 1;
   });
   localStorage.setItem('notif-deadline-shown', JSON.stringify(shown));
@@ -1949,7 +1949,7 @@ function runJournalNotification() {
   var todayKey = now.getFullYear() + '-' + (now.getMonth()+1) + '-' + now.getDate();
   if (localStorage.getItem('notif-journal-shown') === todayKey) return;
   localStorage.setItem('notif-journal-shown', todayKey);
-  try { new Notification('📓 주간일지 작성', { body: '이번 주 주간일지를 작성해 보세요.' }); } catch (e) {}
+  try { new Notification('Weekly review', { body: 'Write this week\'s review.' }); } catch (e) {}
 }
 
 function runAppNotifications() {
@@ -2036,7 +2036,7 @@ function _refreshAssigneeUI(task) {
   const rowItem = document.getElementById('dp-assignee-form')?.previousElementSibling;
   if (rowItem) {
     const lbl = rowItem.querySelector('.dp-row-label');
-    if (lbl) { lbl.textContent = task.assignees.length > 0 ? task.assignees.join(', ') : '협업자 추가'; lbl.classList.toggle('is-set', task.assignees.length > 0); }
+    if (lbl) { lbl.textContent = task.assignees.length > 0 ? task.assignees.join(', ') : 'Add coworker'; lbl.classList.toggle('is-set', task.assignees.length > 0); }
     const rmBtn = rowItem.querySelector('.dp-row-remove');
     if (task.assignees.length > 0 && !rmBtn) rowItem.insertAdjacentHTML('beforeend', '<button class="dp-row-remove" onclick="clearAllAssignees(event)">✕</button>');
     else if (task.assignees.length === 0 && rmBtn) rmBtn.remove();
@@ -2089,7 +2089,7 @@ function saveDpStartFromPicker() {
     const prev = rowItem.previousElementSibling;
     if (prev) {
       const lbl = prev.querySelector('.dp-row-label');
-      if (lbl) { lbl.textContent = task.startDate ? formatDueDate(task.startDate, false) : '시작일 설정'; lbl.classList.toggle('is-set', !!task.startDate); }
+      if (lbl) { lbl.textContent = task.startDate ? formatDueDate(task.startDate, false) : 'Set start date'; lbl.classList.toggle('is-set', !!task.startDate); }
       const rmBtn = prev.querySelector('.dp-row-remove');
       if (task.startDate && !rmBtn) prev.insertAdjacentHTML('beforeend','<button class="dp-row-remove" onclick="clearDpStart(event)">✕</button>');
       else if (!task.startDate && rmBtn) rmBtn.remove();
@@ -2170,7 +2170,7 @@ function renderTaskCatBar() {
       + _taskCat.lwEmoji + ' ' + _taskCat.lwName + '</span>';
     html += '<button class="tcat-clear" onclick="clearTaskCat()">✕</button>';
   } else {
-    html = '<button class="tcat-pick-lw" onclick="showLwCatPicker()">🎡 Section 선택</button>';
+    html = '<button class="tcat-pick-lw" onclick="showLwCatPicker()">Choose section</button>';
   }
   bar.innerHTML = html;
 }
@@ -2183,7 +2183,7 @@ function showLwCatPicker() {
   const picker = document.createElement('div');
   picker.id = 'lw-cat-picker';
   picker.className = 'cat-picker';
-  picker.innerHTML = '<div class="cat-picker-title">Section 선택</div>'
+  picker.innerHTML = '<div class="cat-picker-title">Choose section</div>'
     + secs.map(function(s, i) {
         return '<div class="cat-picker-item" onclick="selectLwCat('+i+')">'
           + s.emoji + ' ' + s.name + '</div>';
@@ -2221,16 +2221,16 @@ function showActionCatPicker() {
   if (typeof loadMandalarts === 'function') loadMandalarts();
   const year = _taskCat.year || (typeof lwCurrentYear !== 'undefined' && lwCurrentYear) || new Date().getFullYear();
   const mdt = (typeof getMdt === 'function') ? getMdt(year) : null;
-  if (!mdt) { alert('Mandalart ' + year + '년 데이터가 없어요.'); return; }
+  if (!mdt) { alert('Mandalart ' + year + ''); return; }
   // SECTION index로 subGoal 직접 찾기
   const sg = mdt.subGoals[_taskCat.lwIdx];
   if (!sg) return;
   const actions = (sg.actions || []).filter(function(a){ return a.text; });
-  if (actions.length === 0) { alert('Project 항목이 없어요. Mandalart에서 먼저 입력해주세요.'); return; }
+  if (actions.length === 0) { alert(''); return; }
   const picker = document.createElement('div');
   picker.id = 'action-cat-picker';
   picker.className = 'cat-picker';
-  picker.innerHTML = '<div class="cat-picker-title">Project 선택</div>'
+  picker.innerHTML = '<div class="cat-picker-title">Choose project</div>'
     + actions.map(function(act) {
         return '<div class="cat-picker-item" onclick="selectActionCat(' + year + ',' + sg.id + ',' + act.id + ',\'' + act.text.replace(/'/g,'') + '\')">'
           + act.text + '</div>';
@@ -2313,6 +2313,9 @@ var rpState = {
 // Priority(eisenhower: ASAP·NEXT·SCHEDULE·SOMEDAY) 칸은 2026-11-26 사용자 요청으로 없앴다.
 //  이미 저장된 task.eisenhower 값은 지우지 않는다 — 읽는 화면이 없을 뿐이고, 패널 저장도 그 칸을 건드리지 않는다.
 var RP_STATUS_OPTS = ['대기','진행','중단','완료','취소'];
+// 화면에 보이는 이름 (2026-12-14 영어 통일) — 저장값은 위의 한국어 그대로다(데이터 · 엑셀 · 폰 위젯이 쓴다)
+var TL_STATUS_LABEL = { '대기':'Not started', '진행':'In progress', '중단':'Stopped', '완료':'Done', '취소':'Cancelled', '연기':'Postponed', '보류':'On hold', '지연':'Delayed' };
+function tlStatusLabel(s) { return TL_STATUS_LABEL[s] || s || ''; }
 var RP_STATUS_COLORS = { '대기':'var(--text-2)', '진행':'var(--success)', '중단':'var(--danger)', '완료':'var(--info)', '취소':'var(--text-3)' };
 
 // 새로 만들 때만 쓰는 opts:
@@ -2350,7 +2353,7 @@ function openNewTaskPanel(taskId, opts) {
   detailTaskId        = taskId || null;
 
   var titleEl = document.getElementById('rp-title');
-  if (titleEl) titleEl.textContent = task ? 'Task 수정' : 'Task 생성';
+  if (titleEl) titleEl.textContent = task ? 'Edit task' : 'New task';
 
   var body = document.getElementById('rp-body');
   if (body) { body.classList.remove('rp-body--detail'); body.innerHTML = buildRpForm(task); }
@@ -2417,7 +2420,7 @@ function buildDateTimeInput(id, dateStr, timeStr) {
     + ' inputmode="numeric" placeholder="YYYY-MM-DD" value="' + (dateStr || '') + '"'
     + ' oninput="rpDtInput(this)" onfocus="try{this.select()}catch(e){}">'
     + '<input type="text" class="field-input rp-dtinput rp-tminput" id="' + id + '-tm"'
-    + ' inputmode="numeric" placeholder="시간" aria-label="시간 (비우면 날짜만)" value="' + (timeStr || '') + '"'
+    + ' inputmode="numeric" aria-label="Time (leave empty for date only)" value="' + (timeStr || '') + '"'
     + ' oninput="rpTmInput(this)" onblur="rpTmBlur(this)" onfocus="try{this.select()}catch(e){}">'
     + '</div>';
 }
@@ -2534,7 +2537,7 @@ function rpSyncIcoBtn(id, on) {
 }
 function rpSyncForm() {
   function text(id, val) { var el = document.getElementById(id); if (el) el.textContent = val; }
-  text('rp-title', 'Task ' + (rpState.taskId ? '수정' : '생성'));
+  text('rp-title', rpState.taskId ? 'Edit task' : 'New task');
   rpSyncIcoBtn('rp-allday', rpState.allDay);
   var cols = document.querySelector('.rp-dt-cols');
   if (cols) cols.classList.toggle('is-allday', !!rpState.allDay);
@@ -2572,7 +2575,7 @@ function buildRpForm(task) {
     var sel = rpState.status === s;
     var col = RP_STATUS_COLORS[s] || 'var(--text-2)';
     var st = sel ? 'border-color:'+col+';background:color-mix(in srgb, '+col+' 15%, transparent);color:'+col+';' : '';
-    statusHtml += '<button class="rp-status-btn'+(sel?' active':'')+'" id="rp-sbtn-'+s+'" style="'+st+'" onclick="rpSetStatus(\''+s+'\')">'+s+'</button>';
+    statusHtml += '<button class="rp-status-btn'+(sel?' active':'')+'" id="rp-sbtn-'+s+'" style="'+st+'" onclick="rpSetStatus(\''+s+'\')">'+tlStatusLabel(s)+'</button>';
   });
   statusHtml += '</div></div>';
 
@@ -2581,7 +2584,7 @@ function buildRpForm(task) {
     + '<div class="dp-steps-section"><div id="rp-steps-list">' + rpBuildStepsHtml() + '</div>'
     + '<div class="dp-add-step">'
     + '<div class="task-check step-check" style="opacity:0.25;cursor:default;"></div>'
-    + '<input type="text" id="rp-step-input" class="dp-step-input" placeholder="To Do 추가" onkeydown="rpHandleStepInput(event)">'
+    + '<input type="text" id="rp-step-input" class="dp-step-input" aria-label="Add to-do" onkeydown="rpHandleStepInput(event)">'
     + '<button class="step-add-btn" onclick="rpAddStep()">+</button>'
     + '</div></div></div>';
 
@@ -2590,8 +2593,8 @@ function buildRpForm(task) {
     + '<div class="rp-inline-head"><span class="rp-section-head">Coworker</span>'
     + '<div class="assignee-tags rp-inline-tags" id="rp-coworker-tags">' + rpBuildCoworkerHtml() + '</div></div>'
     + '<div class="rp-inline-input">'
-    + '<input type="text" id="rp-coworker-input" class="field-input" placeholder="이름" onkeydown="rpHandleCoworkerInput(event)">'
-    + '<button class="sub-form-save" onclick="rpAddCoworker()">추가</button>'
+    + '<input type="text" id="rp-coworker-input" class="field-input" aria-label="Coworker name" onkeydown="rpHandleCoworkerInput(event)">'
+    + '<button class="sub-form-save" onclick="rpAddCoworker()">Add</button>'
     + '</div></div>';
 
   // UpStream Dept. 섹션 (Coworker 처럼 여러 개 입력)
@@ -2599,8 +2602,8 @@ function buildRpForm(task) {
     + '<div class="rp-inline-head"><span class="rp-section-head">UpStream Dept.</span>'
     + '<div class="assignee-tags rp-inline-tags" id="rp-upstream-tags">' + rpBuildUpstreamHtml() + '</div></div>'
     + '<div class="rp-inline-input">'
-    + '<input type="text" id="rp-upstream-input" class="field-input" placeholder="부서명" onkeydown="rpHandleUpstreamInput(event)">'
-    + '<button class="sub-form-save" onclick="rpAddUpstream()">추가</button>'
+    + '<input type="text" id="rp-upstream-input" class="field-input" aria-label="Department" onkeydown="rpHandleUpstreamInput(event)">'
+    + '<button class="sub-form-save" onclick="rpAddUpstream()">Add</button>'
     + '</div></div>';
 
   // Section · Project — UpStream 바로 밑 (2026-12-04 사용자 요청, 예전엔 작업 관리 아래 · Memo 위)
@@ -2617,9 +2620,9 @@ function buildRpForm(task) {
   var editFooter = '';
   if (isEdit) {
     var cs = rpState.createdAt ? new Date(rpState.createdAt) : null;
-    var createdStr = cs ? (cs.getMonth()+1)+'월 '+cs.getDate()+'일 생성됨' : '';
+    var createdStr = cs ? 'Created ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][cs.getMonth()] + ' ' + cs.getDate() + ', ' + cs.getFullYear() : '';
     editFooter = '<div class="rp-edit-footer"><span class="rp-created">'+createdStr+'</span>'
-      + '<button class="rp-delete-btn" onclick="rpDeleteTask()" title="삭제">🗑️ 삭제</button></div>';
+      + '<button class="rp-delete-btn" onclick="rpDeleteTask()">Delete</button></div>';
   }
 
   // 순서 (2026-11-10 사용자 요청): Task 이름 → Start·Due → 작업 관리 → Project · Location · Memo
@@ -2629,12 +2632,12 @@ function buildRpForm(task) {
   return '<div class="rp-form">'
     + '<div class="field-group"><div class="rp-name-head"><label class="field-label" id="rp-name-label">Task</label>'
     +   '<div class="rp-ico-toggles">'
-    +     '<button type="button" class="rp-ico-btn" id="rp-allday" aria-pressed="false" aria-label="종일" title="종일 — 시간 없이 날짜만" onclick="rpSetAllDay(!rpState.allDay)">' + RP_ICO_ALLDAY + '</button>'
-    +     '<button type="button" class="rp-ico-btn" id="rp-calbar" aria-pressed="false" aria-label="달력에 막대로 표시" title="달력에 막대로 표시 (Start~Due, 하루여도 막대)" onclick="rpSetCalBar(!rpState.calBar)">' + RP_ICO_CALBAR + '</button>'
+    +     '<button type="button" class="rp-ico-btn" id="rp-allday" aria-pressed="false" aria-label="All day" title="All day — date only" onclick="rpSetAllDay(!rpState.allDay)">' + RP_ICO_ALLDAY + '</button>'
+    +     '<button type="button" class="rp-ico-btn" id="rp-calbar" aria-pressed="false" aria-label="Show as a bar" title="Show as a bar on the calendar (Start to Due)" onclick="rpSetCalBar(!rpState.calBar)">' + RP_ICO_CALBAR + '</button>'
     +   '</div></div>'
     + '<div class="rp-task-row">'
-    + '<div class="task-check rp-task-check'+(rpState.completed?' is-done':'')+'" onclick="rpToggleComplete()" title="완료 여부"></div>'
-    + '<input class="field-input" id="rp-task-name" placeholder="할 일을 입력하세요" value="'+rpEsc(name)+'" oninput="rpState.dirty=true">'
+    + '<div class="task-check rp-task-check'+(rpState.completed?' is-done':'')+'" onclick="rpToggleComplete()" title="Done"></div>'
+    + '<input class="field-input" id="rp-task-name" aria-label="Task name" value="'+rpEsc(name)+'" oninput="rpState.dirty=true">'
     + '</div></div>'
     + '<div class="rp-dt-cols">'
     + '<div class="field-group rp-dt-col"><label class="field-label">Start</label>'
@@ -2643,7 +2646,7 @@ function buildRpForm(task) {
     + buildDateTimeInput('rp-due-dt', dueStr, dueTimeStr) + '</div>'
     + '</div>'
     + '<div class="rp-work" id="rp-work">'
-    + '<button type="button" class="rp-work-head" onclick="rpToggleWork()"><span id="rp-work-arrow">▾</span>작업 관리<span class="rp-work-sum" id="rp-work-sum"></span></button>'
+    + '<button type="button" class="rp-work-head" onclick="rpToggleWork()"><span id="rp-work-arrow">▾</span>Details<span class="rp-work-sum" id="rp-work-sum"></span></button>'
     + '<div class="rp-work-body">'
     + todoHtml
     + statusHtml
@@ -2679,16 +2682,16 @@ function rpBuildStepsHtml() {
     // 완료된 To Do: 완료일([YYMMDD])을 편집영역에 그대로 노출 → Task 완료일처럼 타이핑으로 직접 수정.
     //  호버 시 전체 완료일시(YYYY-MM-DD HH:MM) 툴팁 표시. 미완료는 순수 텍스트 + 편집 안내.
     var editText = s.completed ? (s.text || '') : (s.text || '').replace(/^\[\d{6}\]\s?/, '');
-    var stepTip  = s.completed ? (doneFullTip(s) || '완료일 · 이름 수정') : '클릭해 텍스트 수정';
+    var stepTip  = s.completed ? (doneFullTip(s) || 'Edit name and done date') : 'Click to edit';
     return '<div class="dp-step rp-dnd-step" id="rp-step-'+s.id+'" data-step-id="'+s.id+'"'
       +   ' ondragover="rpStepDragOver(event,'+s.id+')" ondragleave="rpStepDragLeave(event)" ondrop="rpStepDrop(event,'+s.id+')">'
-      + '<span class="step-drag-handle" draggable="true" title="드래그해 순서 변경"'
+      + '<span class="step-drag-handle" draggable="true" title="Drag to reorder"'
       +   ' onmousedown="event.stopPropagation();" onclick="event.stopPropagation();"'
       +   ' ondragstart="rpStepDragStart(event,'+s.id+')" ondragend="rpStepDragEnd(event)">\u283F</span>'
       + '<div class="task-check step-check '+(s.completed?'is-done':'')+'" onclick="rpToggleStep('+s.id+')"></div>'
       // 줄의 빈 곳을 누르면 그 아래에 세부(수행 시간)가 펼쳐진다 — 예전 To Do 창 자리 (2026-11-27 사용자 요청으로 창을 없앴다)
       //  마감 시간 · 종일은 2026-12-04 부터 📅 마감 달력에서 정한다
-      + '<div class="step-content" onclick="rpToggleStepTimeForm(' + s.id + ')" title="눌러서 수행 시간">'
+      + '<div class="step-content" onclick="rpToggleStepTimeForm(' + s.id + ')" title="Work time">'
       + '<span class="step-line">'
       + '<span class="step-text '+(s.completed?'is-done':'')+'" contenteditable="true" spellcheck="false"'
       +   ' title="'+escapeHtml(stepTip)+'" onmousedown="event.stopPropagation();" onclick="event.stopPropagation();"'
@@ -2699,8 +2702,8 @@ function rpBuildStepsHtml() {
       + '</div>'
       // ⏱ = 세부 펼치기(수행 시간 합계를 보여 준다). 2026-11-26 To Do 창으로 옮겼다가 11-27 창을 없애며 되돌렸다
       + '<button class="step-cal-btn step-time-btn' + (_rpTimeOpen === s.id ? ' is-open' : '') + (stepSlotMin(s) ? ' has-date' : '') + '"'
-      +   ' onclick="event.stopPropagation();rpToggleStepTimeForm('+s.id+')" title="수행 시간">' + rpStepTimeLabel(s) + '</button>'
-      + '<button class="step-cal-btn'+(hasDate?' has-date':'')+'" onclick="event.stopPropagation();rpToggleStepDateForm('+s.id+')" title="마감일 · 시간 (종일 / 시간) · 달력에 막대">'
+      +   ' onclick="event.stopPropagation();rpToggleStepTimeForm('+s.id+')" title="Work time">' + rpStepTimeLabel(s) + '</button>'
+      + '<button class="step-cal-btn'+(hasDate?' has-date':'')+'" onclick="event.stopPropagation();rpToggleStepDateForm('+s.id+')" title="Due date and time">'
       + rpStepDueLabel(s)
       + '</button>'
       + '<button class="step-delete" onclick="rpDeleteStep('+s.id+')">✕</button></div>'
@@ -2876,7 +2879,7 @@ function stepShiftEnd(s, day) {
   });
 }
 function stepKeepOneToast() {
-  if (typeof showNbToast === 'function') showNbToast('끝낸 To Do 에는 수행 시간이 하나는 있어야 해요 — 시간을 고쳐 주세요');
+  if (typeof showNbToast === 'function') showNbToast('A done to-do needs at least one work time — edit the time instead');
 }
 // 모든 끝낸 To Do 를 규칙에 맞춘다 — 서버 값을 다 받은 뒤 한 번 돈다(firestore-sync.js _checkFirstSynced).
 //  이미 맞으면 아무것도 쓰지 않는다. 옛 앱 · 엑셀처럼 이 규칙을 모르는 길로 끝낸 To Do 도 여기서 채워진다.
@@ -2909,18 +2912,18 @@ function rpStepTimeFormHtml(s) {
   var rows = stepSlots(s).slice().sort(function (x, y) { return String(x.start).localeCompare(String(y.start)); }).map(function (sl) {
     var a = slotDate(sl.start), b = slotDate(sl.end);
     var d = a ? toDateInputVal(a) : '', ts = a ? toTimeInputVal(a) : '', te = b ? toTimeInputVal(b) : '';
-    var next = (a && b && toDateInputVal(b) !== d) ? '<span class="rp-slot-next" title="다음 날 끝남">+1</span>' : '';
+    var next = (a && b && toDateInputVal(b) !== d) ? '<span class="rp-slot-next" title="Ends the next day">+1</span>' : '';
     var p = 'rp-sl-' + sl.id;
     return '<div class="rp-slot" data-slot="' + sl.id + '">'
       + '<input class="field-input rp-dtinput rp-slot-d" id="' + p + '-d" inputmode="numeric" maxlength="10" placeholder="YYYY-MM-DD" value="' + d + '"'
       +   ' oninput="rpDtInput(this)" onchange="rpSlotEdit(' + s.id + ',' + sl.id + ')" onfocus="try{this.select()}catch(e){}">'
-      + '<input class="field-input rp-dtinput rp-tminput rp-slot-s" id="' + p + '-s" inputmode="numeric" placeholder="시작" value="' + ts + '"'
+      + '<input class="field-input rp-dtinput rp-tminput rp-slot-s" id="' + p + '-s" inputmode="numeric" aria-label="Start" value="' + ts + '"'
       +   ' oninput="rpTmMask(this)" onblur="rpTmBlur(this)" onchange="rpSlotEdit(' + s.id + ',' + sl.id + ')" onfocus="try{this.select()}catch(e){}">'
       + '<span class="rp-slot-sep">~</span>'
-      + '<input class="field-input rp-dtinput rp-tminput rp-slot-e" id="' + p + '-e" inputmode="numeric" placeholder="끝" value="' + te + '"'
+      + '<input class="field-input rp-dtinput rp-tminput rp-slot-e" id="' + p + '-e" inputmode="numeric" aria-label="End" value="' + te + '"'
       +   ' oninput="rpTmMask(this)" onblur="rpTmBlur(this)" onchange="rpSlotEdit(' + s.id + ',' + sl.id + ')" onfocus="try{this.select()}catch(e){}">'
       + next
-      + '<button type="button" class="rp-slot-del" onclick="rpSlotDelete(' + s.id + ',' + sl.id + ')" title="이 수행 시간 지우기">✕</button>'
+      + '<button type="button" class="rp-slot-del" onclick="rpSlotDelete(' + s.id + ',' + sl.id + ')" title="Delete this work time" aria-label="Delete work time">✕</button>'
       + '</div>';
   }).join('');
   var min = stepSlotMin(s);
@@ -2928,8 +2931,8 @@ function rpStepTimeFormHtml(s) {
   //  '+ 수행 시간' 은 '수행 시간' 이름표 줄 오른쪽 끝.
   return '<div class="rp-slot-form rp-step-detail" id="rp-step-time-form-' + s.id + '"' + (_rpTimeOpen === s.id ? '' : ' style="display:none;"')
     + ' onmousedown="event.stopPropagation();" onclick="event.stopPropagation();">'
-    + '<div class="rp-sd-head"><span class="rp-sd-label">수행 시간</span><span class="rp-slot-sum" id="' + q + '-sum">' + (min ? '합계 ' + fmtWorkMin(min) : '') + '</span>'
-    +   '<button type="button" class="rp-slot-add" onclick="rpSlotAdd(' + s.id + ')">+ 수행 시간</button>'
+    + '<div class="rp-sd-head"><span class="rp-sd-label">Work time</span><span class="rp-slot-sum" id="' + q + '-sum">' + (min ? 'Total ' + fmtWorkMin(min) : '') + '</span>'
+    +   '<button type="button" class="rp-slot-add" onclick="rpSlotAdd(' + s.id + ')">+ Work time</button>'
     + '</div>'
     + rows
     + '</div>';
@@ -2970,7 +2973,7 @@ function rpPatchStepRow(s) {
     if (nm && s.completed && document.activeElement !== nm && nm.textContent !== s.text) { nm.textContent = s.text; nm.title = doneFullTip(s); }
   }
   var sum = document.getElementById('rp-sd-' + s.id + '-sum');
-  if (sum) { var m = stepSlotMin(s); sum.textContent = m ? '합계 ' + fmtWorkMin(m) : ''; }
+  if (sum) { var m = stepSlotMin(s); sum.textContent = m ? 'Total ' + fmtWorkMin(m) : ''; }
 }
 // 새 줄: 오늘, 지금을 30분 단위로 내린 시각부터 1시간
 function rpSlotAdd(stepId) {
@@ -3017,7 +3020,7 @@ function rpSlotEdit(stepId, slotId) {
   rpState.dirty = true;
   // 다시 그리지 않는다 — 다음 칸으로 옮긴 포커스를 지킨다. '+1'(다음 날 끝남) 표시만 맞춘다.
   var nx = row.querySelector('.rp-slot-next'), over = toDateInputVal(b) !== dv;
-  if (over && !nx) eEl.insertAdjacentHTML('afterend', '<span class="rp-slot-next" title="다음 날 끝남">+1</span>');
+  if (over && !nx) eEl.insertAdjacentHTML('afterend', '<span class="rp-slot-next" title="Ends the next day">+1</span>');
   else if (!over && nx) nx.remove();
   rpPatchStepRow(s);
 }
@@ -3063,10 +3066,10 @@ function rpSdueModeHtml(stepId) {
   var st = pickerState['rp-step-' + stepId] || {};
   var timed = st.timeMode === 'time';
   var s = rpState.steps.find(function (x) { return x.id === stepId; }), bar = !!(s && s.calBar);
-  return '<button type="button" class="rp-sdue-btn' + (timed ? '' : ' is-on') + '" aria-pressed="' + !timed + '" onclick="rpStepDueMode(' + stepId + ',\'allday\')">종일</button>'
-    + '<button type="button" class="rp-sdue-btn' + (timed ? ' is-on' : '') + '" aria-pressed="' + timed + '" onclick="rpStepDueMode(' + stepId + ',\'time\')" title="날짜를 고르면 시계가 열립니다">시간</button>'
-    + (timed ? '<span class="rp-sdue-hint">날짜를 고르면 시계</span>' : '')
-    + '<button type="button" class="rp-sdue-btn rp-sdue-bar' + (bar ? ' is-on' : '') + '" aria-pressed="' + bar + '" onclick="rpStepCalBar(' + stepId + ')" title="달력에 막대로 표시">' + RP_ICO_CALBAR + '막대</button>';
+  return '<button type="button" class="rp-sdue-btn' + (timed ? '' : ' is-on') + '" aria-pressed="' + !timed + '" onclick="rpStepDueMode(' + stepId + ',\'allday\')">All day</button>'
+    + '<button type="button" class="rp-sdue-btn' + (timed ? ' is-on' : '') + '" aria-pressed="' + timed + '" onclick="rpStepDueMode(' + stepId + ',\'time\')">Time</button>'
+    + (timed ? '' : '')
+    + '<button type="button" class="rp-sdue-btn rp-sdue-bar' + (bar ? ' is-on' : '') + '" aria-pressed="' + bar + '" onclick="rpStepCalBar(' + stepId + ')" title="Show as a bar">' + RP_ICO_CALBAR + 'Bar</button>';
 }
 function rpStepCalBar(stepId) {
   var s = rpState.steps.find(function (x) { return x.id === stepId; });
@@ -3080,7 +3083,7 @@ function rpStepCalBar(stepId) {
 // 줄의 📅 단추 글자 — 막대로 표시하는 To Do 는 작은 막대를 붙인다
 function rpStepDueLabel(s) {
   return (s.dueDateTime ? '📅 ' + escapeHtml(formatDueDate(s.dueDateTime, !!s.hasTime)) : '📅')
-    + (s.calBar ? '<i class="step-bar-mark" title="달력에 막대로 표시"></i>' : '');
+    + (s.calBar ? '<i class="step-bar-mark" title="Shown as a bar"></i>' : '');
 }
 //  which: 'cal' = 달력, 'clock' = 시계
 function rpSdueShow(stepId, which) {
@@ -3110,17 +3113,17 @@ function rpSdueClockHtml(stepId) {
   var dl = '';
   if (st.dateStr) {
     var d = new Date(st.dateStr + 'T00:00:00');
-    dl = (d.getMonth() + 1) + '/' + d.getDate() + ' (' + '일월화수목금토'.charAt(d.getDay()) + ')';
+    dl = (d.getMonth() + 1) + '/' + d.getDate() + ' (' + 'SMTWTFS'.charAt(d.getDay()) + ')';
   }
   return '<div class="sdp-clock rp-sdue-clock" id="sdp-clock-' + pid + '">'
     + '<div class="sdp-clock-head">'
-    +   '<button type="button" class="rp-sdue-back" onclick="rpSdueShow(' + stepId + ',\'cal\')" title="날짜 다시 고르기">‹ ' + dl + '</button>'
+    +   '<button type="button" class="rp-sdue-back" onclick="rpSdueShow(' + stepId + ',\'cal\')" title="Change date">‹ ' + dl + '</button>'
     +   '<span class="rp-sdue-hm">'
-    +     '<button type="button" class="sdp-clock-seg' + (mode === 'hour' ? ' on' : '') + '" id="sdp-clock-hh-' + pid + '" onclick="clockSetMode(\'' + pid + '\',\'hour\')" title="시">' + pad2(hh) + '</button>'
+    +     '<button type="button" class="sdp-clock-seg' + (mode === 'hour' ? ' on' : '') + '" id="sdp-clock-hh-' + pid + '" onclick="clockSetMode(\'' + pid + '\',\'hour\')" title="Hour">' + pad2(hh) + '</button>'
     +     '<span class="sdp-clock-colon">:</span>'
-    +     '<button type="button" class="sdp-clock-seg' + (mode === 'minute' ? ' on' : '') + '" id="sdp-clock-mm-' + pid + '" onclick="clockSetMode(\'' + pid + '\',\'minute\')" title="분">' + pad2(mm) + '</button>'
+    +     '<button type="button" class="sdp-clock-seg' + (mode === 'minute' ? ' on' : '') + '" id="sdp-clock-mm-' + pid + '" onclick="clockSetMode(\'' + pid + '\',\'minute\')" title="Minute">' + pad2(mm) + '</button>'
     +   '</span>'
-    +   '<button type="button" class="rp-sdue-ok" onclick="rpStepDateClose(' + stepId + ')">확인</button>'
+    +   '<button type="button" class="rp-sdue-ok" onclick="rpStepDateClose(' + stepId + ')">Done</button>'
     + '</div>'
     + '<div class="sdp-clock-face" id="sdp-clock-face-' + pid + '">' + buildClockFace(pid, mode, hh, mm) + '</div>'
     + '</div>';
@@ -3169,7 +3172,7 @@ function buildStepDateInput(stepId, dateStr, timeStr) {
     + ' onmousedown="event.stopPropagation();" onclick="event.stopPropagation();"'
     + ' oninput="rpDtInput(this)" onchange="rpSaveStepDate(' + stepId + ')"'
     + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();rpSaveStepDate(' + stepId + ');rpToggleStepDateForm(' + stepId + ');}">'
-    + '<button class="rp-stepdt-clear" onclick="event.stopPropagation();rpClearStepDate(' + stepId + ')" title="지우기">✕</button>'
+    + '<button class="rp-stepdt-clear" onclick="event.stopPropagation();rpClearStepDate(' + stepId + ')" title="Clear" aria-label="Clear">✕</button>'
     + '</div>';
 }
 
@@ -3226,7 +3229,7 @@ function rpSaveStepFromPicker(id) {
 
 // 연계 TASK 드롭다운: 완료된 TASK는 목록에서 제외
 function rpStepLinkOptions() {
-  var opts = '<option value="">연계 TASK 없음</option>';
+  var opts = '<option value="">No linked task</option>';
   opts += tasks.filter(function(t){ return !t.completed && t.id !== rpState.taskId; })
     .map(function(t){ return '<option value="'+t.id+'">'+escapeHtml(t.text.replace(/^\[\d{6}\] /,'').substring(0,20))+'</option>'; })
     .join('');
@@ -3473,7 +3476,7 @@ function rpDepName(t) { return String(t.text || '').replace(/^\[\d{6}\]\s*/, '')
 // 더하기 목록 — 선택된 Project 의 Task 만(없으면 전체). 이미 걸린 것과 자기 자신은 뺀다.
 function rpDepAddOptions(dir) {
   var have = rpDepIds(dir);
-  var placeholder = (dir === 'prev') ? (have.length ? '+ 이전 Task 더하기' : '이전') : (have.length ? '+ 다음 Task 더하기' : '다음');
+  var placeholder = (dir === 'prev') ? (have.length ? '+ Add task before' : 'Before') : (have.length ? '+ Add task after' : 'After');
   var opts = '<option value="">' + placeholder + '</option>';
   var proj = rpState.mdtAction;
   opts += tasks.filter(function(t){
@@ -3494,13 +3497,13 @@ function rpDepAddOptions(dir) {
 function rpDepColHtml(dir) {
   var chips = rpDepIds(dir).map(function (id) {
     var t = tasks.find(function (x) { return x.id === id; });
-    var name = t ? rpDepName(t) : '(지워진 Task)';
+    var name = t ? rpDepName(t) : '(Deleted task)';
     return '<span class="rp-dep-chip' + (t && t.completed ? ' is-done' : '') + (t ? '' : ' is-gone') + '" title="' + escapeHtml(name) + '">'
       + '<span class="rp-dep-chip-tx">' + escapeHtml(name) + '</span>'
-      + '<button type="button" class="rp-dep-x" onclick="rpDepRemove(\'' + dir + '\',' + id + ')" title="연계 끊기" aria-label="연계 끊기">✕</button></span>';
+      + '<button type="button" class="rp-dep-x" onclick="rpDepRemove(\'' + dir + '\',' + id + ')" title="Unlink" aria-label="Unlink">✕</button></span>';
   }).join('');
   return '<div class="field-group rp-dep-col">'
-    + '<div class="rp-dep-lbl">' + (dir === 'prev' ? '선행' : '후행') + '</div>'
+    + '<div class="rp-dep-lbl">' + (dir === 'prev' ? 'Before' : 'After') + '</div>'
     + (chips ? '<div class="rp-dep-chips">' + chips + '</div>' : '')
     + '<select class="field-input" id="rp-' + dir + '-sel" onchange="rpDepAdd(\'' + dir + '\',this.value)">' + rpDepAddOptions(dir) + '</select></div>';
 }
@@ -3554,7 +3557,7 @@ function deleteTaskLinked(id) {
 // ── 삭제 (rp-form) ──
 function rpDeleteTask() {
   if (!rpState.taskId) return;
-  if (!confirm('이 작업을 삭제하시겠습니까?')) return;
+  if (!confirm('Delete this task?')) return;
   var id = rpState.taskId;
   rpState.dirty = false;
   rpState.taskId = null; detailTaskId = null;
@@ -3584,7 +3587,7 @@ function rpSetStatus(s) {
 
 function closeRightPanel() {
   if (rpState.dirty) {
-    if (!confirm('저장하지 않은 변경사항이 있습니다. 닫겠습니까?')) return;
+    if (!confirm('You have unsaved changes. Close anyway?')) return;
   }
   var panel = document.getElementById('right-panel');
   if (panel) panel.classList.remove('open');
@@ -3787,14 +3790,15 @@ var MENUS = [
   { id:'home',      icon:_SVG.home,      label:'Today',        short:'Today' },
   { id:'recap',     icon:_SVG.recap,     label:'Recap',        short:'Recap' },
   { divider:true },
-  { id:'calendar',  icon:_SVG.calendar,  label:'CALENDAR',     short:'Cal'  },
+  // 2026-12-14 사용자 요청: 이름을 영어 한 가지로 (CALENDAR · WEEK 대문자, LW · M · HT 약자 → 이름)
+  { id:'calendar',  icon:_SVG.calendar,  label:'Calendar',     short:'Calendar' },
   { id:'mvv',       icon:_SVG.mvv,       label:'MVV',          short:'MVV'  },
-  { id:'wheel',     icon:_SVG.wheel,     label:'LW',           short:'LW'   },
-  { id:'mandalart', icon:_SVG.mandalart, label:'M',            short:'M'    },
+  { id:'wheel',     icon:_SVG.wheel,     label:'Life Wheel',   short:'Wheel' },
+  { id:'mandalart', icon:_SVG.mandalart, label:'Mandalart',    short:'Mandalart' },
   { id:'cloud',     icon:_SVG.cloud,     label:'Web',          short:'Web'  },
-  { id:'habit',     icon:_SVG.habit,     label:'HT',           short:'HT'   },
+  { id:'habit',     icon:_SVG.habit,     label:'Habits',       short:'Habits' },
   { id:'wbs',       icon:_SVG.wbs,       label:'WBS',          short:'WBS'  },
-  { id:'week',      icon:_SVG.week,      label:'WEEK',         short:'Week' },
+  { id:'week',      icon:_SVG.week,      label:'Week',         short:'Week' },
   { id:'gantt',     icon:_SVG.project,   label:'Gantt',        short:'Gantt'},
 ];
 
@@ -3818,9 +3822,9 @@ function menuGroupOf(id) {
 
 var MENU_TITLES = {
   home:'Today', cloud:'Web', mvv:'Mission Vision Value',
-  wheel:'Life Wheel', mandalart:'Mandalart', week:'WEEK', calendar:'CALENDAR', gantt:'Gantt',
+  wheel:'Life Wheel', mandalart:'Mandalart', week:'Week', calendar:'Calendar', gantt:'Gantt',
   wbs:'Work Breakdown Structure', journal:'Work Diary',
-  habit:'Habit Tracker', recap:'Recap',
+  habit:'Habits', recap:'Recap', search:'Search results',
 };
 
 var MENU_EMOJI = {
@@ -3999,8 +4003,8 @@ function initSidebarCollapse() {
 // PC 위쪽 메뉴에 쓰는 짧은 이름 (사용자가 적은 이름 그대로). 전체 이름은 title 로 남긴다.
 //  (2026-11-27 왼쪽 레일을 없애고 메뉴를 위쪽 막대로 옮겼다 — layout.js tlMenuRender. 아래 레일 그리기는 숨은 사이드바용으로 남아 있다)
 var RAIL_LABEL = {
-  home:'Today', mvv:'MVV', wheel:'Life Wheel', mandalart:'Mandalart', habit:'Habit Tracker',
-  week:'WEEK', calendar:'CALENDAR', gantt:'Gantt', cloud:'Web', journal:'Work Diary', wbs:'WBS', recap:'Recap', search:'검색 결과',
+  home:'Today', mvv:'MVV', wheel:'Life Wheel', mandalart:'Mandalart', habit:'Habits',
+  week:'Week', calendar:'Calendar', gantt:'Gantt', cloud:'Web', journal:'Work Diary', wbs:'WBS', recap:'Recap', search:'Search results',
 };
 function railMenuBtn(m) {
   var full = MENU_TITLES[m.id] || m.label;
@@ -4070,8 +4074,8 @@ function initSidebar() {
 // ============================================
 var TABBAR_MAX = 4;
 var TABBAR_LABEL = {
-  home:'Today', week:'WEEK', calendar:'CALENDAR', gantt:'Gantt', mvv:'MVV', wheel:'Life Wheel',
-  mandalart:'Mandalart', cloud:'Web', habit:'Habit', journal:'Diary', wbs:'WBS', recap:'Recap',
+  home:'Today', week:'Week', calendar:'Calendar', gantt:'Gantt', mvv:'MVV', wheel:'Life Wheel',
+  mandalart:'Mandalart', cloud:'Web', habit:'Habits', journal:'Diary', wbs:'WBS', recap:'Recap',
 };
 var TABBAR_ALL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 
@@ -4090,7 +4094,7 @@ function renderTabbar() {
       + '<span class="tl-tab-lbl">' + (TABBAR_LABEL[id] || m.label) + '</span></button>';
   }).join('')
     + '<button type="button" class="tl-tab' + (inTabs ? '' : ' is-on') + '" id="tl-tab-all" onclick="toggleSidebar()">'
-    + '<span class="tl-tab-ico">' + TABBAR_ALL_ICON + '</span><span class="tl-tab-lbl">전체</span></button>';
+    + '<span class="tl-tab-ico">' + TABBAR_ALL_ICON + '</span><span class="tl-tab-lbl">More</span></button>';
 }
 
 // 글자판이 올라와 있는 동안에는 하단 탭을 감춘다(body.tl-typing).
@@ -4217,8 +4221,8 @@ function navToMenu(id) {
   if (dateEl) {
     if (id === 'home') {
       var now = new Date();
-      var days = ['일','월','화','수','목','금','토'];
-      dateEl.textContent = now.getFullYear() + '년 ' + (now.getMonth()+1) + '월 ' + now.getDate() + '일 (' + days[now.getDay()] + ')';
+      var days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+      dateEl.textContent = days[now.getDay()] + ', ' + ['January','February','March','April','May','June','July','August','September','October','November','December'][now.getMonth()] + ' ' + now.getDate() + ', ' + now.getFullYear();
     } else {
       dateEl.textContent = '';
       if (typeof appPeriodSyncLabel === 'function') appPeriodSyncLabel();
@@ -4252,7 +4256,7 @@ function navToMenu(id) {
   if (fnName && typeof window[fnName] === 'function') {
     window[fnName]();
   } else if (content) {
-    content.innerHTML = '<div style="padding:40px;color:var(--text-2);text-align:center;">준비 중인 페이지입니다.</div>';
+    content.innerHTML = '';
   }
 }
 

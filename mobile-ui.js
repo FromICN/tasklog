@@ -127,7 +127,7 @@
     btn.type = 'button';
     btn.className = 'tlm-toggle';
     btn.style.marginLeft = 'auto';
-    function label() { btn.textContent = panel.classList.contains('tlm-collapsed') ? '달력 펼치기' : '달력 접기'; }
+    function label() { btn.textContent = panel.classList.contains('tlm-collapsed') ? 'Expand calendar' : 'Collapse calendar'; }
     label();
     btn.addEventListener('click', function () {
       mutate(function () {
@@ -159,7 +159,7 @@
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'tlm-toggle';
-    function label() { btn.textContent = page.classList.contains('tlm-mdt-full') ? '핵심만 보기' : '전체 그리드 보기'; }
+    function label() { btn.textContent = page.classList.contains('tlm-mdt-full') ? 'Compact' : 'Full grid'; }
     label();
     btn.addEventListener('click', function () {
       mutate(function () {
@@ -230,7 +230,7 @@
       if (scrollable && !existing) {
         var hint = document.createElement('div');
         hint.className = 'tlm-scroll-hint';
-        hint.textContent = '← 좌우로 밀면 나머지 항목이 보입니다';
+        hint.textContent = '';
         el.parentNode.insertBefore(hint, el.nextSibling);
       } else if (!scrollable && existing) {
         existing.parentNode.removeChild(existing);

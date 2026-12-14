@@ -7,7 +7,7 @@
 //  · 전체 검색: 치는 동안 바로 가기 목록, Enter = 검색 결과 페이지(본문 자리, 2026-11-27 사용자 요청)
 //  · 본문(.tl-panes): 기본 화면 | Task 창(#right-panel) — 창은 오른쪽에 붙는다(사용자 결정).
 //    11-26 에 만든 To Do 창(Task 창 오른쪽, 3분할)은 2026-11-27 사용자 요청으로 없앴다. To Do 는 Task 창 안에서 고친다.
-//  폰(768px 이하)은 예전 화면 그대로다 — 막대는 숨고 하단 탭 + '전체' 판.
+//  폰(768px 이하)은 예전 화면 그대로다 — 막대는 숨고 하단 탭 + 'All' 판.
 //  index.html 에서 script.js 다음, pwa.js 앞에 로드한다.
 // ============================================================
 
@@ -24,7 +24,7 @@ function tlPanelOpen(id) {
 // 열린 Task 창에 저장 안 한 변경이 있으면 묻는다. 계속해도 되면 true
 function tlCanLeavePanel() {
   if (!tlPanelOpen('right-panel') || typeof rpState === 'undefined' || !rpState.dirty) return true;
-  if (!confirm('저장하지 않은 변경사항이 있습니다. 닫겠습니까?')) return false;
+  if (!confirm('You have unsaved changes. Close anyway?')) return false;
   rpState.dirty = false;
   return true;
 }
@@ -153,15 +153,15 @@ function tlsRender() {
   var words = tlsWords(q);
   var res = tlsCollect(q);
   var total = res.task.length + res.step.length + res.memo.length;
-  var groups = [['task', 'Task'], ['step', 'To Do'], ['memo', '메모']];
+  var groups = [['task', 'Task'], ['step', 'To Do'], ['memo', 'Memo']];
   var flat = [];
   if (_tls.sel >= total) _tls.sel = -1;
   // 맨 위: 검색 결과 페이지로 (Enter 가 하는 일을 보이게 — 아무 줄도 고르지 않았을 때 칠해진다)
   var html = '<button type="button" class="tls-all' + (_tls.sel < 0 ? ' is-sel' : '') + '" data-i="-1"'
     + ' onmousedown="event.preventDefault()" onclick="tlsSubmit()" onmousemove="tlsHover(-1)">'
     + '<span class="tls-all-ico">' + TLS_ALL_ICO + '</span>'
-    + '<span class="tls-all-txt"><b>' + tlEsc(q) + '</b> 검색 결과 모두 보기</span>'
-    + '<span class="tls-all-n">' + total + '건</span><kbd class="tls-kbd">Enter</kbd></button>';
+    + '<span class="tls-all-txt"><b>' + tlEsc(q) + '</b> — see all results</span>'
+    + '<span class="tls-all-n">' + total + '</span><kbd class="tls-kbd">Enter</kbd></button>';
   groups.forEach(function (g) {
     var list = res[g[0]];
     if (!list.length) return;
@@ -177,10 +177,10 @@ function tlsRender() {
         + '<span class="tls-when">' + tlsDay(it.when) + '</span>'
         + '</button>';
     });
-    if (list.length > TLS_MAX) html += '<div class="tls-more">' + (list.length - TLS_MAX) + '건 더 — Enter 로 모두 보기</div>';
+    if (list.length > TLS_MAX) html += '<div class="tls-more">' + (list.length - TLS_MAX) + ' more — Enter to see all</div>';
     html += '</div>';
   });
-  if (!total) html += '<div class="tls-empty">\'' + tlEsc(q) + '\' 에 맞는 Task · To Do · 메모가 없습니다</div>';
+  if (!total) html += '<div class="tls-empty">\'' + tlEsc(q) + '\'</div>';
   _tls.flat = flat;
   pop.innerHTML = html;
   pop.hidden = false;
@@ -302,12 +302,12 @@ document.addEventListener('keydown', function (e) {
 //  · 다른 메뉴로 가면 위쪽 검색칸을 비운다. 폰에는 검색칸이 없어 이 페이지로 오는 길도 없다.
 // ============================================================
 var TLSP_STEP = 60;   // 묶음마다 처음 보여 줄 줄 수 — '더 보기' 로 늘린다
-var TLSP_KINDS = [['task', 'Task'], ['step', 'To Do'], ['memo', '메모']];
+var TLSP_KINDS = [['task', 'Task'], ['step', 'To Do'], ['memo', 'Memo']];
 var _tlsPage = { q: '', kind: 'all', prev: '', more: {}, hideDone: false, on: false, fresh: false };
 
 if (typeof MENU_RENDERERS !== 'undefined') MENU_RENDERERS.search = 'renderSearchView';
-if (typeof RAIL_LABEL !== 'undefined') RAIL_LABEL.search = '검색 결과';
-if (typeof MENU_TITLES !== 'undefined') MENU_TITLES.search = '검색 결과';
+if (typeof RAIL_LABEL !== 'undefined') RAIL_LABEL.search = 'Search results';
+if (typeof MENU_TITLES !== 'undefined') MENU_TITLES.search = 'Search results';
 
 function tlsSubmit(q) {
   q = String(q != null ? q : (_tls.q || '')).trim();
@@ -390,10 +390,10 @@ function tlspRowHtml(it, words) {
       return '<div class="' + cls + ' is-editing" data-kind="memo" data-id="' + tlEsc(n.id) + '">' + mark
         + '<div class="tlsp-main">' + memoEditorHtml() + '</div></div>';
     }
-    if (n.dueDate) meta.push(tag('마감 ' + tlEsc(tlsDay(n.dueDate + 'T12:00:00') + (n.dueTime ? ' ' + n.dueTime : ''))));
+    if (n.dueDate) meta.push(tag('Due ' + tlEsc(tlsDay(n.dueDate + 'T12:00:00') + (n.dueTime ? ' ' + n.dueTime : ''))));
     main = '<div class="tlsp-memo">' + tlsMark(n.text, words) + '</div>';
-    when = '<span class="tlsp-when" title="적은 날">' + tlsDay(n.createdAt) + '</span>';
-    return '<div class="' + cls + '" role="button" tabindex="0" data-kind="memo" data-id="' + tlEsc(n.id) + '" title="눌러서 고치기"'
+    when = '<span class="tlsp-when" title="Written">' + tlsDay(n.createdAt) + '</span>';
+    return '<div class="' + cls + '" role="button" tabindex="0" data-kind="memo" data-id="' + tlEsc(n.id) + '" title="Click to edit"'
       + ' onclick="tlspOpen(this, event)" onkeydown="tlspKey(this, event)">' + mark
       + '<div class="tlsp-main">' + main + (meta.length ? '<div class="tlsp-meta">' + meta.join('') + '</div>' : '') + '</div>'
       + when + '</div>';
@@ -404,28 +404,28 @@ function tlspRowHtml(it, words) {
     var L = (typeof mdtLinkOf === 'function') ? mdtLinkOf(t) : null;
     var col = (typeof calTaskColor === 'function') ? calTaskColor(t) : '';
     var sec = L ? ((L.sgEmoji ? L.sgEmoji + ' ' : '') + (L.sgText || '') + (L.actionId != null && L.text ? ' · ' + L.text : '')) : tlsProj(t);
-    meta.push(sec ? tag('<i style="background:' + tlEsc(col) + '"></i>' + tlEsc(sec), 'tlsp-tag-sec') : tag('Project 없음', 'is-dim'));
-    if (t.status) meta.push(tag(tlEsc(t.status), 'tlsp-tag-st' + (t.status === '완료' ? ' is-done' : '')));
+    meta.push(sec ? tag('<i style="background:' + tlEsc(col) + '"></i>' + tlEsc(sec), 'tlsp-tag-sec') : tag('No project', 'is-dim'));
+    if (t.status) meta.push(tag(tlEsc(typeof tlStatusLabel === 'function' ? tlStatusLabel(t.status) : t.status), 'tlsp-tag-st' + (t.status === '완료' ? ' is-done' : '')));
     var a = t.startDate ? tlsDay(t.startDate) : '', b = t.dueDateTime ? tlsDay(t.dueDateTime) : '';
     if (a && b && a !== b) meta.push(tag(tlEsc(a + ' ~ ' + b)));
-    else if (a && !b) meta.push(tag('시작 ' + tlEsc(a)));
+    else if (a && !b) meta.push(tag('Start ' + tlEsc(a)));
     var steps = t.steps || [];
     if (steps.length) meta.push(tag('To Do ' + steps.filter(function (s) { return s.completed; }).length + '/' + steps.length));
-    if (it.done) { var dd = tlspDoneDay(t); if (dd) meta.push(tag('완료 ' + tlEsc(dd))); }
+    if (it.done) { var dd = tlspDoneDay(t); if (dd) meta.push(tag('Done ' + tlEsc(dd))); }
     // 메모 칸에서 맞은 낱말이 있으면 그 부분을 한 줄로 보여 준다 (제목만 보고는 왜 나왔는지 모른다)
     var nlow = String(t.notes || '').toLowerCase();
     if (nlow && words.some(function (w) { return nlow.indexOf(w) >= 0; })) {
       var snip = tlspSnippet(t.notes, words);
-      if (snip) extra = '<div class="tlsp-snip"><span>메모</span>' + tlsMark(snip, words) + '</div>';
+      if (snip) extra = '<div class="tlsp-snip"><span>Memo</span>' + tlsMark(snip, words) + '</div>';
     }
     when = '<span class="tlsp-when">' + (b || a || '') + '</span>';
   } else {
     var s = it.step;
     meta.push('<span class="tlsp-parent">↳ ' + tlsMark(tlCleanTitle(t.text), words) + '</span>');
-    if (s.dueDateTime) meta.push(tag('마감 ' + tlEsc(tlspDue(s.dueDateTime, s.hasTime))));
+    if (s.dueDateTime) meta.push(tag('Due ' + tlEsc(tlspDue(s.dueDateTime, s.hasTime))));
     var min = (typeof stepSlotMin === 'function') ? stepSlotMin(s) : 0;
     if (min) meta.push(tag('⏱ ' + fmtWorkMin(min)));
-    if (it.done) { var sd = tlspDoneDay(s); if (sd) meta.push(tag('완료 ' + tlEsc(sd))); }
+    if (it.done) { var sd = tlspDoneDay(s); if (sd) meta.push(tag('Done ' + tlEsc(sd))); }
     when = '<span class="tlsp-when">' + (s.dueDateTime ? tlsDay(s.dueDateTime) : (it.done ? tlspDoneDay(s) : '')) + '</span>';
   }
   return '<div class="' + cls + '" role="button" tabindex="0" data-kind="' + it.kind + '" data-id="' + tlEsc(it.id) + '"'
@@ -459,19 +459,19 @@ function renderSearchView() {
   var prev = _tlsPage.prev;
   var prevName = prev ? ((typeof RAIL_LABEL !== 'undefined' && RAIL_LABEL[prev]) || (typeof MENU_TITLES !== 'undefined' && MENU_TITLES[prev]) || prev) : '';
   var html = '<div class="tls-page" id="tls-page">'
-    + (prevName && prev !== 'search' ? '<div class="tlsp-top"><button type="button" class="tlsp-back" onclick="tlsBack()" title="검색 전 화면으로">‹ ' + tlEsc(prevName) + '</button></div>' : '')
+    + (prevName && prev !== 'search' ? '<div class="tlsp-top"><button type="button" class="tlsp-back" onclick="tlsBack()" title="Back">‹ ' + tlEsc(prevName) + '</button></div>' : '')
     + '<div class="tlsp-head">'
-    +   '<h1 class="tlsp-title-h">' + (q ? '<span class="tlsp-q">' + tlEsc(q) + '</span> 검색 결과' : '검색') + '</h1>'
-    +   (q ? '<span class="tlsp-total">' + total + '건</span>' : '')
+    +   '<h1 class="tlsp-title-h">' + (q ? '<span class="tlsp-q">' + tlEsc(q) + '</span>' : 'Search') + '</h1>'
+    +   (q ? '<span class="tlsp-total">' + total + '</span>' : '')
     + '</div>';
   if (!q) {
-    html += '<div class="tlsp-empty">위쪽 검색칸에 낱말을 적고 Enter 를 누르면 맞는 Task · To Do · 메모가 여기에 모두 나옵니다.</div></div>';
+    html += '</div>';
   } else {
-    html += '<div class="tlsp-bar"><div class="tlsp-chips" role="tablist" aria-label="종류">'
-      + tlspChip('all', '전체', total, kind)
+    html += '<div class="tlsp-bar"><div class="tlsp-chips" role="tablist" aria-label="Type">'
+      + tlspChip('all', 'All', total, kind)
       + TLSP_KINDS.map(function (k) { return tlspChip(k[0], k[1], lists[k[0]].length, kind); }).join('')
       + '</div>'
-      + '<label class="tlsp-hide"><input type="checkbox"' + (hide ? ' checked' : '') + ' onchange="tlsSetHideDone(this.checked)"> 끝난 것 숨기기'
+      + '<label class="tlsp-hide"><input type="checkbox"' + (hide ? ' checked' : '') + ' onchange="tlsSetHideDone(this.checked)"> Hide done'
       +   (doneN ? ' <span>' + doneN + '</span>' : '') + '</label>'
       + '</div>';
     var shown = 0;
@@ -485,15 +485,14 @@ function renderSearchView() {
         + '<h2 class="tlsp-sec-head">' + k[1] + '<span>' + list.length + '</span></h2>'
         + '<div class="tlsp-list">' + list.slice(0, lim).map(function (it) { return tlspRowHtml(it, words); }).join('') + '</div>'
         + (list.length > lim
-            ? '<button type="button" class="tlsp-more" onclick="tlsMore(\'' + k[0] + '\')">' + Math.min(list.length - lim, 200) + '건 더 보기'
-              + '<span>' + (list.length - lim) + '건 남음</span></button>'
+            ? '<button type="button" class="tlsp-more" onclick="tlsMore(\'' + k[0] + '\')">' + Math.min(list.length - lim, 200) + ' more'
+              + '<span>' + (list.length - lim) + ' left</span></button>'
             : '')
         + '</section>';
     });
     if (!shown) {
-      html += '<div class="tlsp-empty">\'' + tlEsc(q) + '\' 에 맞는 ' + (hide ? '끝나지 않은 ' : '')
-        + (kind === 'all' ? 'Task · To Do · 메모' : (TLSP_KINDS.filter(function (k) { return k[0] === kind; })[0] || ['', ''])[1]) + '가 없습니다.'
-        + (hide && doneN ? ' <button type="button" class="tlsp-link" onclick="tlsSetHideDone(false)">끝난 것 ' + doneN + '건도 보기</button>' : '')
+      html += '<div class="tlsp-empty">'
+        + (hide && doneN ? '<button type="button" class="tlsp-link" onclick="tlsSetHideDone(false)">Show ' + doneN + ' done</button>' : '')
         + '</div>';
     }
     html += '</div>';
@@ -547,7 +546,7 @@ function tlspPaintOpen() {
 }
 
 // 위쪽 막대 오른쪽 끝의 로그인 정보(아바타) — auth.js updateAuthUI · _syncAvatarInitial 이 부른다.
-//  (2026-11-27 왼쪽 레일을 없애면서 레일 맨 위에서 이리로 왔다. 폰 '전체' 판의 #sidebar-avatar 는 auth.js 가 칠한다)
+//  (2026-11-27 왼쪽 레일을 없애면서 레일 맨 위에서 이리로 왔다. 폰 'All' 판의 #sidebar-avatar 는 auth.js 가 칠한다)
 //  사진은 칸에 꽉 맞춘다(100% · cover) — 크기를 정하지 않으면 96px 사진이 작은 칸에서 잘려 확대돼 보인다.
 //  이름 · 메일은 마우스를 올리면 보인다(title).
 function tlPaintAppbarAccount(user, displayName) {
@@ -555,7 +554,7 @@ function tlPaintAppbarAccount(user, displayName) {
   if (!av) return;
   var name = user ? (displayName || '') : '';
   // 누르면 내 계정 · 설정 창(settings.js) — 2026-11-27 ⚙ 단추와 합쳤다
-  var tip = '내 계정 · 설정' + (user ? ' — ' + (name || '프로필') + (user.email ? ' · ' + user.email : '') : ' (로그인 전)');
+  var tip = 'Account and settings' + (user ? ' — ' + (name || 'Profile') + (user.email ? ' · ' + user.email : '') : ' (not signed in)');
   av.title = tip;
   av.setAttribute('aria-label', tip);
   if (user && user.picture) {
@@ -591,7 +590,7 @@ function tlPmEl() {
     pm.id = 'tl-pagemenu';
     pm.className = 'tl-pagemenu';
     pm.setAttribute('role', 'dialog');
-    pm.setAttribute('aria-label', '화면 설정');
+    pm.setAttribute('aria-label', 'Page options');
     pm.hidden = true;
     // 위젯 배치 · 저장은 누르면 할 일이 끝나므로 창을 닫는다
     pm.addEventListener('click', function (e) {
@@ -613,17 +612,17 @@ function tlPmOpen(x, y) {
   var dateTxt = '';
   if (id === 'home') { var d = document.getElementById('topbar-date'); dateTxt = d ? d.textContent : ''; }
   var period = TL_PM_PERIOD_MENUS.indexOf(id) >= 0 && typeof buildPeriodInner === 'function';
-  pm.innerHTML = '<div class="tl-pm-head"><span>' + tlEsc(name) + ' 화면</span>'
-    +   '<button type="button" class="tl-pm-x" onclick="tlPmClose()" aria-label="닫기">✕</button></div>'
-    + (dateTxt ? '<div class="tl-pm-row"><span class="tl-pm-lbl">오늘</span><span class="tl-pm-val">' + tlEsc(dateTxt) + '</span></div>' : '')
+  pm.innerHTML = '<div class="tl-pm-head"><span>' + tlEsc(name) + '</span>'
+    +   '<button type="button" class="tl-pm-x" onclick="tlPmClose()" aria-label="Close">✕</button></div>'
+    + (dateTxt ? '<div class="tl-pm-row"><span class="tl-pm-lbl">Today</span><span class="tl-pm-val">' + tlEsc(dateTxt) + '</span></div>' : '')
     + (period
-        ? '<div class="tl-pm-sec"><div class="tl-pm-row"><span class="tl-pm-lbl">표시 기간</span><b class="tl-pm-val" id="tl-pm-period-val">' + tlEsc(appPeriodLabel()) + '</b></div>'
+        ? '<div class="tl-pm-sec"><div class="tl-pm-row"><span class="tl-pm-lbl">Showing</span><b class="tl-pm-val" id="tl-pm-period-val">' + tlEsc(appPeriodLabel()) + '</b></div>'
           + '<div class="set-period tl-pm-period" id="tl-pm-period">' + buildPeriodInner() + '</div></div>'
         : '')
     + '<div class="tl-pm-tools" id="tl-pm-tools"></div>'
-    + '<div class="tl-pm-empty">이 화면에는 바꿀 것이 없습니다</div>'
-    + '<div class="tl-pm-foot"><button type="button" onclick="tlPmClose();openSettings()">설정 열기</button>'
-    +   '<span>Shift+우클릭 = 브라우저 메뉴</span></div>';
+    + ''
+    + '<div class="tl-pm-foot"><button type="button" onclick="tlPmClose();openSettings()">Settings</button>'
+    +   '</div>';
   // 예전 오른쪽 위 도구를 통째로 옮겨 온다 (이벤트 · 열린 패널 그대로)
   var tr = document.getElementById('topbar-right');
   if (tr) pm.querySelector('#tl-pm-tools').appendChild(tr);
@@ -693,7 +692,7 @@ document.addEventListener('DOMContentLoaded', function () {
 //    · 탭을 누르면 그 메뉴, ✕ · 가운데 클릭으로 닫는다. 지금 메뉴의 탭을 닫으면 오른쪽(없으면 왼쪽) 탭으로 간다.
 //    · 탭이 하나뿐이면 ✕ 가 없다. 숨긴 메뉴는 탭에서도 빠진다(폰 폭에서는 저장된 목록을 건드리지 않는다).
 //    · 목록은 이 기기에만 둔다(app-open-tabs — 동기화 · 백업 대상 아님).
-//  순서 · 표시는 설정 › 메뉴(데스크탑) 그대로다. 폰은 예전 그대로(하단 탭 + '전체' 판) — 이 막대는 폰에서 숨는다.
+//  순서 · 표시는 설정 › 메뉴(데스크탑) 그대로다. 폰은 예전 그대로(하단 탭 + 'All' 판) — 이 막대는 폰에서 숨는다.
 //  클래스는 tl-otab* 다 — 폰 하단 탭이 tl-tab* 을 쓴다.
 // ============================================================
 var TL_TABS_KEY = 'app-open-tabs';
@@ -758,7 +757,7 @@ function tlTabsRender() {
       +   '<span class="tl-otab-ico" aria-hidden="true">' + (m ? m.icon : '') + '</span>'
       +   '<span class="tl-otab-lbl">' + tlEsc(label) + '</span>'
       + '</button>'
-      + (solo ? '' : '<button type="button" class="tl-otab-x" aria-label="' + tlEsc(label) + ' 탭 닫기" title="닫기"'
+      + (solo ? '' : '<button type="button" class="tl-otab-x" aria-label="' + tlEsc(label) + '" title="Close tab"'
           + ' onclick="tlTabClose(\'' + id + '\',event)">✕</button>')
       + '</div>';
   }).join('');

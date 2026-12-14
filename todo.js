@@ -107,13 +107,13 @@ function todoProjectKey(task) {
   if (task.mdtAction && task.mdtAction.text) return task.mdtAction.text;
   if (task.mdtGoal && task.mdtGoal.text) return task.mdtGoal.text;   // Section 에만 걸린 Task
   if (task.lwSectionName) return task.lwSectionName;
-  return '프로젝트 없음';
+  return 'No project';
 }
 
 // Project 표시명 (연계 Section 이모지 포함)
 function todoProjectLabel(task) {
   var key = todoProjectKey(task);
-  if (key === '프로젝트 없음') return '';
+  if (key === 'No project') return '';
   var em = todoSectionEmoji(task);
   if (!em && task.mdtAction && task.mdtAction.text) em = '🔮';
   return (em ? em + ' ' : '') + key;
@@ -121,7 +121,7 @@ function todoProjectLabel(task) {
 
 // Project 이모지만 (텍스트 제외) — Board 표 표시용
 function todoProjectEmoji(task) {
-  if (todoProjectKey(task) === '프로젝트 없음') return '';
+  if (todoProjectKey(task) === 'No project') return '';
   var em = todoSectionEmoji(task);
   if (!em && task.mdtAction && task.mdtAction.text) em = '🔮';
   return em || '';
@@ -270,10 +270,10 @@ function boardColPickerPanel() {
     + appPeriodNoteHtml()
     + '<div class="bd-colpick-search-wrap">'
     + '<span class="bd-colpick-search-ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span>'
-    + '<input type="text" class="bd-colpick-search" id="bd-colpick-search" placeholder="전체 검색..." value="' + escapeHtml(_boardSearch || '') + '"'
+    + '<input type="text" class="bd-colpick-search" id="bd-colpick-search" placeholder="Search" aria-label="Search" value="' + escapeHtml(_boardSearch || '') + '"'
     + ' oninput="boardOnSearch(this.value)" onclick="event.stopPropagation();" onmousedown="event.stopPropagation();">'
     + '</div>'
-    + '<div class="bd-colpick-title">표시 항목</div>' + items + '</div>';
+    + '<div class="bd-colpick-title">Show</div>' + items + '</div>';
 }
 
 // 행의 마감일 (To Do 행 = step 마감일 우선, 없으면 상위 Task 마감일)
@@ -318,7 +318,7 @@ var _boardFilterOpen = null;   // 현재 열린 필터 컬럼 key
 
 function boardFilterDisplayVal(col, e) {
   var v = String(col.val(e) == null ? '' : col.val(e)).trim();
-  return v === '' ? '(없음)' : v;
+  return v === '' ? '(empty)' : v;
 }
 
 function boardToggleFilterPanel(key, ev) {
@@ -363,8 +363,8 @@ function boardDistinctVals(key) {
   var set = {};
   boardAllEntries().filter(boardPassesPeriod).forEach(function(e){ set[boardFilterDisplayVal(col, e)] = true; });
   return Object.keys(set).sort(function(a, b) {
-    if (a === '(없음)') return 1;
-    if (b === '(없음)') return -1;
+    if (a === '(empty)') return 1;
+    if (b === '(empty)') return -1;
     return a.localeCompare(b, 'ko');
   });
 }
@@ -403,10 +403,10 @@ function boardTh(col) {
     }).join('');
     panel = '<div class="todo-colpick-panel bd-filter-panel" onclick="event.stopPropagation();" onmousedown="event.stopPropagation();">'
       + '<div class="bd-filter-actions">'
-      + '<button onclick="boardFilterAll(\'' + key + '\',true,event)">전체 선택</button>'
-      + '<button onclick="boardFilterAll(\'' + key + '\',false,event)">전체 해제</button>'
+      + '<button onclick="boardFilterAll(\'' + key + '\',true,event)">All</button>'
+      + '<button onclick="boardFilterAll(\'' + key + '\',false,event)">None</button>'
       + '</div>'
-      + (items || '<div class="todo-colpick-item" style="color:var(--text-3);">항목 없음</div>')
+      + (items || '')
       + '</div>';
   }
   var upOn = (_boardSort.key === key && _boardSort.dir === 'asc');
@@ -415,13 +415,13 @@ function boardTh(col) {
   return '<th class="bd-th bd-th-' + key + '" id="bd-th-' + key + '" data-cr-key="' + key + '" style="position:sticky;top:0;"'
     + ' ondragover="boardColDragOver(event)" ondrop="boardColDrop(\'' + key + '\',event)"'
     + (canFilter
-        ? ' title="클릭: 표시 항목 필터 · 드래그: 순서 변경" onclick="boardToggleFilterPanel(\'' + key + '\',event)">'
-        : ' title="드래그: 순서 변경 · 기간은 설정 > 화면의 표시 기간에서 고릅니다">')
+        ? ' title="Click to filter · drag to reorder" onclick="boardToggleFilterPanel(\'' + key + '\',event)">'
+        : ' title="Drag to reorder">')
     + '<span class="bd-th-label' + (filterOn ? ' bd-filter-on' : '') + '" draggable="true"'
     + ' ondragstart="boardColDragStart(\'' + key + '\',event)">' + col.label + '</span>'
     + '<span class="bd-sortbtns">'
-    + '<button class="bd-sortbtn' + (upOn ? ' on' : '') + '" title="오름차순" onclick="boardSetSort(\'' + key + '\',\'asc\',event)">▲</button>'
-    + '<button class="bd-sortbtn' + (dnOn ? ' on' : '') + '" title="내림차순" onclick="boardSetSort(\'' + key + '\',\'desc\',event)">▼</button>'
+    + '<button class="bd-sortbtn' + (upOn ? ' on' : '') + '" title="Ascending" onclick="boardSetSort(\'' + key + '\',\'asc\',event)">▲</button>'
+    + '<button class="bd-sortbtn' + (dnOn ? ' on' : '') + '" title="Descending" onclick="boardSetSort(\'' + key + '\',\'desc\',event)">▼</button>'
     + '</span>'
     + panel
     + '</th>';
@@ -434,7 +434,7 @@ function renderTodoView() {
   content.innerHTML = '<div class="todo-view"><div id="todo-body">' + buildBoardTable() + '</div></div>';
   var slot = document.getElementById('topbar-board-slot');
   if (slot) {
-    slot.innerHTML = '<button class="bd-colpick-btn' + (_boardColPickerOpen ? ' on' : '') + '" id="bd-colpick-btn" title="표시 항목 선택" onclick="boardToggleColPicker(event)">' + BD_FILTER_ICON + '</button>' + boardColPickerPanel();
+    slot.innerHTML = '<button class="bd-colpick-btn' + (_boardColPickerOpen ? ' on' : '') + '" id="bd-colpick-btn" title="Properties" aria-label="Properties" onclick="boardToggleColPicker(event)">' + BD_FILTER_ICON + '</button>' + boardColPickerPanel();
   }
   boardAttachColResize();
 }
@@ -490,7 +490,7 @@ function buildBoardRow(e) {
 function buildBoardTable() {
   var entries = boardAllEntries();
   if (!entries.length) {
-    return '<div class="todo-empty">등록된 Task가 없어요 ✨</div>';
+    return '';
   }
 
   var visible = entries.filter(boardPassesPeriod).filter(boardPassesFilters).filter(boardMatchesSearch);
@@ -499,7 +499,7 @@ function buildBoardTable() {
 
   if (!visible.length) {
     return '<div class="todo-table-wrap"><table class="todo-table bd-table">' + head
-      + '<tbody><tr><td colspan="' + vcols.length + '" style="text-align:center;padding:30px;color:var(--text-3);">표시할 항목이 없어요. 헤더 필터와 표시 기간(' + escapeHtml(appPeriodLabel()) + ')을 확인하세요.</td></tr></tbody>'
+      + '<tbody><tr><td colspan="' + vcols.length + '" style="text-align:center;padding:30px;color:var(--text-3);">(' + escapeHtml(appPeriodLabel()) + ')</td></tr></tbody>'
       + '</table></div>';
   }
 

@@ -122,22 +122,22 @@ function rcYearCounts(year) {
 function renderRecapYearWidget() {
   var el = document.getElementById('rcyear-body');
   if (!el) return;
-  if (typeof calMonthGridHtml !== 'function') { el.innerHTML = emptyWidget('', 'Calendar 를 불러오지 못했습니다'); return; }
+  if (typeof calMonthGridHtml !== 'function') { el.innerHTML = emptyWidget('', ''); return; }
   var y = _rcYear, counts = rcYearCounts(y);
   var total = Object.keys(counts).reduce(function (n, k) { return n + counts[k]; }, 0);
   var months = '';
   for (var m = 0; m < 12; m++) {
     months += '<section class="tlc-ymonth">'
-      + '<button type="button" class="tlc-ymonth-t" onclick="rcYearMonth(' + y + ',' + m + ')" title="CALENDAR 에서 보기">' + (m + 1) + '월</button>'
+      + '<button type="button" class="tlc-ymonth-t" onclick="rcYearMonth(' + y + ',' + m + ')" title="Open in Calendar">' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m] + '</button>'
       + calMonthGridHtml(y, m, { counts: counts, onclick: 'rcYearPick' })
       + '</section>';
   }
   el.innerHTML = '<div class="rcw-head">'
-    + '<button type="button" class="rcw-nav" onclick="rcYearStep(-1)" aria-label="이전 해">‹</button>'
+    + '<button type="button" class="rcw-nav" onclick="rcYearStep(-1)" aria-label="Previous year">‹</button>'
     + '<span class="rcw-title">' + y + '</span>'
-    + '<button type="button" class="rcw-nav" onclick="rcYearStep(1)" aria-label="다음 해">›</button>'
-    + (y !== new Date().getFullYear() ? '<button type="button" class="rcw-today" onclick="rcYearStep(0)">올해</button>' : '')
-    + '<span class="rcw-sum">' + total + '건</span>'
+    + '<button type="button" class="rcw-nav" onclick="rcYearStep(1)" aria-label="Next year">›</button>'
+    + (y !== new Date().getFullYear() ? '<button type="button" class="rcw-today" onclick="rcYearStep(0)">This year</button>' : '')
+    + '<span class="rcw-sum">' + total + ' items</span>'
     + '</div>'
     + '<div class="rcy-wrap"><div class="tlc-year-grid rcy-grid">' + months + '</div></div>';
   rcYearFit();
@@ -183,7 +183,7 @@ function rcJournal() {
 function renderRecapTrackerWidget() {
   var el = document.getElementById('rctrk-body');
   if (!el) return;
-  if (typeof jnlYearWeeks !== 'function') { el.innerHTML = emptyWidget('', 'Weekly Tracker 를 불러오지 못했습니다'); return; }
+  if (typeof jnlYearWeeks !== 'function') { el.innerHTML = emptyWidget('', ''); return; }
   // 달 구분 없이 1~53주(그 해의 ISO 주 수만큼) 번호 단추만 늘어놓는다 (2026-12-11 사용자 요청). 쓴 주 = 칠함, 이번 주 = 테두리, 앞으로 올 주 = 흐리게
   var data = rcJournal(), y = _rcTrackYear, thisWeek = getWeekKey();
   var weeks = jnlYearWeeks(y), written = 0;
@@ -191,16 +191,16 @@ function renderRecapTrackerWidget() {
     var done = jnlEntryWritten(data[w.key]), no = parseInt(w.key.split('-W')[1], 10);
     if (done) written++;
     var future = w.key > thisWeek, now = w.key === thisWeek;
-    var tip = no + '주 · ' + w.month + '월 ' + w.wom + '주 (' + w.range + ')' + (done ? ' · 작성함' : future ? '' : ' · 누르면 작성');
+    var tip = 'Week ' + no + ' (' + w.range + ')' + (done ? ' · written' : future ? '' : ' · click to write');
     return '<button type="button" class="rct-wk' + (done ? ' done' : '') + (now ? ' is-now' : '') + (future ? ' future' : '') + '"'
       + (future ? ' disabled' : ' onclick="rcWeekOpen(\'' + w.key + '\')"') + ' title="' + rcEsc(tip) + '" aria-label="' + rcEsc(tip) + '">' + no + '</button>';
   }).join('');
   el.innerHTML = '<div class="rcw-head">'
-    + '<button type="button" class="rcw-nav" onclick="rcTrackStep(-1)" aria-label="이전 해">‹</button>'
+    + '<button type="button" class="rcw-nav" onclick="rcTrackStep(-1)" aria-label="Previous year">‹</button>'
     + '<span class="rcw-title">' + y + '</span>'
-    + '<button type="button" class="rcw-nav" onclick="rcTrackStep(1)" aria-label="다음 해">›</button>'
-    + (y !== new Date().getFullYear() ? '<button type="button" class="rcw-today" onclick="rcTrackStep(0)">올해</button>' : '')
-    + '<span class="rcw-sum">작성 ' + written + ' / ' + weeks.length + '주</span>'
+    + '<button type="button" class="rcw-nav" onclick="rcTrackStep(1)" aria-label="Next year">›</button>'
+    + (y !== new Date().getFullYear() ? '<button type="button" class="rcw-today" onclick="rcTrackStep(0)">This year</button>' : '')
+    + '<span class="rcw-sum">' + written + ' / ' + weeks.length + '</span>'
     + '</div>'
     + '<div class="rct-grid">' + html + '</div>';
   rcTrackFit();
@@ -259,7 +259,7 @@ var _rcHabitYear = new Date().getFullYear();
 function renderRecapHabitWidget() {
   var el = document.getElementById('rchabit-body');
   if (!el) return;
-  if (typeof htHabits !== 'function' || typeof mdtYearWeeks !== 'function') { el.innerHTML = emptyWidget('', 'Habit Tracker 를 불러오지 못했습니다'); return; }
+  if (typeof htHabits !== 'function' || typeof mdtYearWeeks !== 'function') { el.innerHTML = emptyWidget('', ''); return; }
   var y = _rcHabitYear, habits = htHabits(y), thisYear = new Date().getFullYear();
   var today = new Date(); today.setHours(0, 0, 0, 0);
   var weeks = mdtYearWeeks(y), n = weeks.length, sum = 0;
@@ -271,7 +271,7 @@ function renderRecapHabitWidget() {
     var first = new Date(y, m, 1), next = new Date(y, m + 1, 1);
     var i0 = weeks.findIndex(function (w) { return endOf(w) >= first; });
     var i1 = (m === 11) ? n : weeks.findIndex(function (w) { return endOf(w) >= next; });
-    months += '<span style="grid-column:' + (i0 + 1) + ' / ' + (Math.max(i0 + 1, i1) + 1) + '">' + (m + 1) + '월</span>';
+    months += '<span style="grid-column:' + (i0 + 1) + ' / ' + (Math.max(i0 + 1, i1) + 1) + '">' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m] + '</span>';
   }
   var rows = habits.map(function (h) {
     var a = h.a, log = a.habitLog || {}, target = Math.max(1, +a.habitWeeklyTarget || 1);
@@ -287,9 +287,9 @@ function renderRecapHabitWidget() {
       var c = count[mdtWeekKeyOf(w)] || 0, e = endOf(w);
       var lv = c >= target ? 3 : c >= target / 2 ? 2 : c > 0 ? 1 : 0;
       var cls = 'rch-c' + (lv ? ' l' + lv : '') + (w > today ? ' is-future' : '') + (w <= today && today <= e ? ' is-now' : '');
-      return '<i class="' + cls + '" title="' + md(w) + ' ~ ' + md(e) + ' · ' + c + ' / ' + target + '회"></i>';
+      return '<i class="' + cls + '" title="' + md(w) + ' ~ ' + md(e) + ' · ' + c + ' / ' + target + '"></i>';
     }).join('');
-    var tip = String(a.text).trim() + ' — ' + (h.sg.text || '') + ' · 주 ' + target + '회 · 달성 ' + stat.done + ' / ' + stat.total + '주';
+    var tip = String(a.text).trim() + ' — ' + (h.sg.text || '') + ' · ' + target + '× a week · ' + stat.done + ' / ' + stat.total + ' weeks';
     return '<button type="button" class="rch-row" style="--c:' + rcEsc(h.sg.color || 'var(--brand-primary)') + '" data-key="' + rcEsc(htKeyOf(h)) + '"'
       + ' onclick="rcHabitOpen(' + y + ',this.dataset.key)" aria-label="' + rcEsc(tip) + '">'
       + '<span class="rch-name" title="' + rcEsc(tip) + '">' + rcEsc(String(a.text).trim()) + '</span>'
@@ -298,15 +298,15 @@ function renderRecapHabitWidget() {
       + '</button>';
   }).join('');
   el.innerHTML = '<div class="rcw-head">'
-    + '<button type="button" class="rcw-nav" onclick="rcHabitStep(-1)" aria-label="이전 해">‹</button>'
+    + '<button type="button" class="rcw-nav" onclick="rcHabitStep(-1)" aria-label="Previous year">‹</button>'
     + '<span class="rcw-title">' + y + '</span>'
-    + '<button type="button" class="rcw-nav" onclick="rcHabitStep(1)" aria-label="다음 해">›</button>'
-    + (y !== thisYear ? '<button type="button" class="rcw-today" onclick="rcHabitStep(0)">올해</button>' : '')
-    + (habits.length ? '<span class="rcw-sum">습관 ' + habits.length + '개 · 평균 ' + Math.round(sum / habits.length) + '%</span>' : '')
+    + '<button type="button" class="rcw-nav" onclick="rcHabitStep(1)" aria-label="Next year">›</button>'
+    + (y !== thisYear ? '<button type="button" class="rcw-today" onclick="rcHabitStep(0)">This year</button>' : '')
+    + (habits.length ? '<span class="rcw-sum">' + habits.length + ' habits · avg ' + Math.round(sum / habits.length) + '%</span>' : '')
     + '</div>'
     + (habits.length
         ? '<div class="rch-wrap"><div class="rch-row rch-months"><span></span><span class="rch-strip" style="--n:' + n + '">' + months + '</span><span></span></div>' + rows + '</div>'
-        : emptyWidget('', y + '년에 등록된 습관이 없습니다'));
+        : emptyWidget('', y + ''));
 }
 function rcHabitStep(d) { _rcHabitYear = d ? _rcHabitYear + d : new Date().getFullYear(); renderRecapHabitWidget(); }
 // 줄을 누르면 — Habit Tracker 페이지는 앱 전체의 연도를 따르므로 다른 해를 보던 중이면 그 해로 맞춘다
@@ -446,7 +446,7 @@ function rcWeekOpen(key) {
   var mon = jnlWeekMonday(key), sun = new Date(mon.getTime() + 6 * 86400000), mi = jnlWeekMonthInfo(mon);
   var stars = JNL_EVAL_ITEMS.map(function (it) {
     var s = '';
-    for (var i = 1; i <= 5; i++) s += '<button type="button" class="rcwk-star" data-k="' + it.k + '" data-v="' + i + '" onclick="rcWeekStar(\'' + it.k + '\',' + i + ')" aria-label="' + rcEsc(it.q) + ' ' + i + '점">★</button>';
+    for (var i = 1; i <= 5; i++) s += '<button type="button" class="rcwk-star" data-k="' + it.k + '" data-v="' + i + '" onclick="rcWeekStar(\'' + it.k + '\',' + i + ')" aria-label="' + rcEsc(it.q) + ' ' + i + '">★</button>';
     return '<span class="rcwk-stars">' + s + '</span>';
   }).join('');
   var prevKey = getPrevWeekKey(key), nextKey = getNextWeekKey(key), canNext = nextKey <= getWeekKey();
@@ -454,27 +454,27 @@ function rcWeekOpen(key) {
   function rng(a, b) { return (a.getMonth() + 1) + '.' + a.getDate() + ' ~ ' + (b.getMonth() + 1) + '.' + b.getDate(); }
   ov.innerHTML = '<div class="rcwk" role="dialog" aria-modal="true" aria-labelledby="rcwk-title">'
     + '<div class="rcwk-head">'
-    +   '<button type="button" class="rcw-nav" onclick="rcWeekOpen(\'' + prevKey + '\')" aria-label="이전 주">‹</button>'
-    +   '<div class="rcwk-title" id="rcwk-title">' + mon.getFullYear() + '년 ' + mi.month + '월 ' + mi.wom + '주'
-    +     '<small>' + parseInt(key.split('-W')[1], 10) + '주 · ' + rng(mon, sun) + '</small></div>'
-    +   '<button type="button" class="rcw-nav" ' + (canNext ? 'onclick="rcWeekOpen(\'' + nextKey + '\')"' : 'disabled') + ' aria-label="다음 주">›</button>'
-    +   '<button type="button" class="rcwk-x" onclick="rcWeekClose()" aria-label="닫기">✕</button>'
+    +   '<button type="button" class="rcw-nav" onclick="rcWeekOpen(\'' + prevKey + '\')" aria-label="Previous week">‹</button>'
+    +   '<div class="rcwk-title" id="rcwk-title">Week ' + parseInt(key.split('-W')[1], 10) + ', ' + mon.getFullYear()
+    +     '<small>' + rng(mon, sun) + '</small></div>'
+    +   '<button type="button" class="rcw-nav" ' + (canNext ? 'onclick="rcWeekOpen(\'' + nextKey + '\')"' : 'disabled') + ' aria-label="Next week">›</button>'
+    +   '<button type="button" class="rcwk-x" onclick="rcWeekClose()" aria-label="Close">✕</button>'
     + '</div>'
     + '<div class="rcwk-bar"><span class="rcwk-chips" id="rcwk-chips"></span>'
-    +   '<button type="button" class="rcwk-reload" onclick="rcReportReload()" title="Task · To Do 에서 금주 실적 · 차주 계획을 다시 만듭니다">↻ 다시 불러오기</button></div>'
+    +   '<button type="button" class="rcwk-reload" onclick="rcReportReload()">↻ Refresh from tasks</button></div>'
     + '<div class="rcwk-two">'
-    +   '<section class="rcwk-sec"><div class="rcwk-h">금주 실적<small>' + rng(mon, sun) + '</small></div>'
-    +     '<textarea class="rcwk-ta rcwk-ta-l" id="rcwk-ach" aria-label="금주 실적" placeholder="이 주에 끝낸 일이 없습니다" oninput="rcWeekPaint()"></textarea></section>'
-    +   '<section class="rcwk-sec"><div class="rcwk-h">차주 계획<small>' + rng(nMon, nSun) + '</small></div>'
-    +     '<textarea class="rcwk-ta rcwk-ta-l" id="rcwk-plan" aria-label="차주 계획" placeholder="다음 주에 예정된 일이 없습니다" oninput="rcWeekPaint()"></textarea></section>'
-    +   '<section class="rcwk-sec rcwk-wide rcwk-rate" title="이번 주 전체를 별점으로"><div class="rcwk-h">Weekly Review</div>' + stars + '</section>'
+    +   '<section class="rcwk-sec"><div class="rcwk-h">This week<small>' + rng(mon, sun) + '</small></div>'
+    +     '<textarea class="rcwk-ta rcwk-ta-l" id="rcwk-ach" aria-label="This week" oninput="rcWeekPaint()"></textarea></section>'
+    +   '<section class="rcwk-sec"><div class="rcwk-h">Next week<small>' + rng(nMon, nSun) + '</small></div>'
+    +     '<textarea class="rcwk-ta rcwk-ta-l" id="rcwk-plan" aria-label="Next week" oninput="rcWeekPaint()"></textarea></section>'
+    +   '<section class="rcwk-sec rcwk-wide rcwk-rate"><div class="rcwk-h">Rating</div>' + stars + '</section>'
     +   '<section class="rcwk-sec rcwk-wide"><div class="rcwk-h">Retrospective</div>'
     +     '<textarea class="rcwk-ta" id="rcwk-issue" aria-label="Retrospective" oninput="rcWeekPaint()"></textarea></section>'
     + '</div>'
     + '<div class="rcwk-foot"><span class="rcwk-saved" id="rcwk-saved">' + rcEsc(rcWeekSavedText(e)) + '</span>'
-    +   '<button type="button" class="btn-secondary" onclick="rcReportCopy()" title="금주 실적 · 차주 계획을 글로 복사">복사</button>'
-    +   '<button type="button" class="btn-secondary" onclick="rcWeekClose()">닫기</button>'
-    +   '<button type="button" class="btn-primary" id="rcwk-save" onclick="rcWeekSave()">저장</button></div>'
+    +   '<button type="button" class="btn-secondary" onclick="rcReportCopy()">Copy</button>'
+    +   '<button type="button" class="btn-secondary" onclick="rcWeekClose()">Close</button>'
+    +   '<button type="button" class="btn-primary" id="rcwk-save" onclick="rcWeekSave()">Save</button></div>'
     + '</div>';
   RC_FIELDS.forEach(function (k) { rcFieldSet(k, _rcW.text0[k]); });
   rcReportChips();
@@ -492,14 +492,14 @@ function rcReportChips() {
   box.innerHTML = _rcW.secs.map(function (s) {
     var on = !off[s.key];
     return '<button type="button" class="rcwk-chip' + (on ? ' is-on' : '') + '" aria-pressed="' + on + '" data-sec="' + rcEsc(s.key) + '"'
-      + ' onclick="rcReportSec(this.dataset.sec)" title="' + rcEsc(s.name) + (on ? ' — 누르면 글에서 뺍니다' : ' — 누르면 글에 넣습니다') + '">' + rcEsc(s.name) + '</button>';
+      + ' onclick="rcReportSec(this.dataset.sec)" title="' + rcEsc(s.name) + (on ? ' — click to leave out' : ' — click to include') + '">' + rcEsc(s.name) + '</button>';
   }).join('');
 }
 // 글을 Task 에서 다시 만든다. 손으로 고친 글이 있으면 먼저 묻는다(불러온 그대로면 묻지 않는다). 안 하면 false
 function rcReportRefill() {
   if (!_rcW) return false;
   var touched = ['ach', 'plan'].some(function (k) { var v = rcField(k); return v && v !== _rcW.auto[k]; });
-  if (touched && !confirm('금주 실적 · 차주 계획에 적은 글을 지우고 Task 에서 다시 불러올까요?')) return false;
+  if (touched && !confirm('Replace what you wrote with a fresh list from your tasks?')) return false;
   return true;
 }
 function rcReportFill() {
@@ -524,7 +524,7 @@ function rcReportSec(key) {
 function rcReportCopy() {
   if (!_rcW) return;
   var text = '주간업무 · ' + getWeekLabel(_rcW.key) + '\n\n■ 금주 실적\n' + (rcField('ach').trim() || '-') + '\n\n■ 차주 계획\n' + (rcField('plan').trim() || '-') + '\n';
-  function ok() { if (typeof showNbToast === 'function') showNbToast('금주 실적 · 차주 계획을 복사했습니다'); }
+  function ok() { if (typeof showNbToast === 'function') showNbToast('Copied'); }
   function old() {
     var t = document.createElement('textarea');
     t.value = text; t.style.cssText = 'position:fixed;left:-9999px;top:0;';
@@ -532,7 +532,7 @@ function rcReportCopy() {
     var done = false;
     try { done = document.execCommand('copy'); } catch (e) {}
     t.remove();
-    if (done) ok(); else alert('복사하지 못했습니다. 글을 직접 골라 복사해 주세요.');
+    if (done) ok(); else alert('Could not copy. Select the text and copy it yourself.');
   }
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, old);
   else old();
@@ -540,7 +540,7 @@ function rcReportCopy() {
 function rcWeekSavedText(e) {
   if (!e || !e.savedAt) return '';
   var d = new Date(e.savedAt);
-  return isNaN(d.getTime()) ? '' : '저장 ' + d.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return isNaN(d.getTime()) ? '' : 'Saved ' + d.toLocaleString('en-US', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 function rcWeekStar(k, v) {
   if (!_rcW) return;
@@ -584,9 +584,9 @@ function rcWeekSave() {
   var sv = document.getElementById('rcwk-saved');
   if (sv) sv.textContent = rcWeekSavedText(entry);
   if (document.getElementById('rctrk-body')) renderRecapTrackerWidget();
-  if (typeof showNbToast === 'function') showNbToast('저장되었습니다');
+  if (typeof showNbToast === 'function') showNbToast('Saved');
 }
-function rcWeekLeaveOk() { return !rcWeekDirty() || confirm('저장하지 않은 내용이 있습니다. 저장하지 않고 닫을까요?'); }
+function rcWeekLeaveOk() { return !rcWeekDirty() || confirm('You have unsaved changes. Close without saving?'); }
 function rcWeekClose() {
   if (!rcWeekLeaveOk()) return;
   _rcW = null;

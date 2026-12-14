@@ -59,7 +59,7 @@ function buildGanttSubRows(task, mS, mE, daysInMonth, color, bgCellsHtml) {
   }).join('');
   if (steps.length > GM_MAX_SUBROWS) {
     html += '<div class="gm-row gm-subrow gm-subrow-more">'
-      + '<div class="gm-left gm-sub-left"><span class="gm-sub-more">+'+(steps.length-GM_MAX_SUBROWS)+'개 항목 더</span></div>'
+      + '<div class="gm-left gm-sub-left"><span class="gm-sub-more">+'+(steps.length-GM_MAX_SUBROWS)+' more</span></div>'
       + '<div class="gm-grid">'+bgCellsHtml+'</div>'
       + '</div>';
   }
@@ -214,7 +214,7 @@ function ganttSectionLabel(task) {
   var sg = (task.mdtGoal && task.mdtGoal.sgId) || (task.mdtAction && task.mdtAction.sgId) || null;
   var yr = (task.mdtGoal && task.mdtGoal.year) || (task.mdtAction && task.mdtAction.year) || null;
   if (sg != null && typeof wbsGoalText === 'function') return wbsGoalText(sg, task.lwSectionName || 'Section', yr);
-  return task.lwSectionName || '📂 미분류';
+  return task.lwSectionName || 'No section';
 }
 function ganttTaskPassesSecFilter(task) { return !_ganttSecFilter[ganttTaskSectionKey(task)]; }
 
@@ -234,7 +234,7 @@ function ganttDistinctSections(baseTasks) {
     if (a === '_') return 1; if (b === '_') return -1;
     return mdtSectionRank(ganttYear, a) - mdtSectionRank(ganttYear, b);
   });
-  return keys.map(function(k){ return { key: k, label: (k === '_') ? '📂 미분류' : present[k] }; });
+  return keys.map(function(k){ return { key: k, label: (k === '_') ? 'No section' : present[k] }; });
 }
 
 // 검색어를 칠 때는 본문만 다시 그린다. 검색칸까지 새로 만들면 커서와 한글 조합이 글자마다 끊긴다.
@@ -277,10 +277,10 @@ function ganttSecFilterPanelHtml() {
       + '<span>' + esc(s.label) + '</span></label>';
   }).join('');
   return '<div class="wbs-titlefilter">'
-    + '<div class="wbs-titlefilter-head"><span>표시 항목(Section)</span>'
+    + '<div class="wbs-titlefilter-head"><span>Sections</span>'
     +   '<span class="wbs-tf-actions">'
-    +     '<button onclick="ganttSecFilterAll(true,event)">전체</button>'
-    +     '<button onclick="ganttSecFilterAll(false,event)">해제</button>'
+    +     '<button onclick="ganttSecFilterAll(true,event)">All</button>'
+    +     '<button onclick="ganttSecFilterAll(false,event)">None</button>'
     +   '</span></div>'
     + '<div class="wbs-titlefilter-list">' + items + '</div>'
     + '</div>';
@@ -297,12 +297,12 @@ function renderGanttTools() {
   var _active = _ganttSearchOpen || _ganttSearch || Object.keys(_ganttSecFilter).length > 0;
   var _sval = esc(_ganttSearch).replace(/"/g, '&quot;');
   slot.innerHTML = '<div class="wbs-title-tools" style="position:relative;">'
-    + '<button class="bd-colpick-btn' + (_active ? ' on' : '') + '" id="gantt-search-btn" title="검색 · 필터" onclick="ganttToggleSearch(event)">'
+    + '<button class="bd-colpick-btn' + (_active ? ' on' : '') + '" id="gantt-search-btn" title="Search and filter" aria-label="Search and filter" onclick="ganttToggleSearch(event)">'
     + _icon + '</button>'
     + (_ganttSearchOpen
         ? '<div class="bd-colpick-panel" onclick="event.stopPropagation();" onmousedown="event.stopPropagation();">'
           + appPeriodNoteHtml()
-          + '<div class="bd-colpick-search-wrap"><input type="text" class="bd-colpick-search" id="gantt-search-inp" placeholder="Task · To Do 검색"'
+          + '<div class="bd-colpick-search-wrap"><input type="text" class="bd-colpick-search" id="gantt-search-inp" placeholder="Search" aria-label="Search"'
           + ' value="' + _sval + '" oninput="ganttSetSearch(this.value)" onclick="event.stopPropagation();" onmousedown="event.stopPropagation();"></div>'
           + ganttSecFilterPanelHtml()
           + '</div>'
@@ -351,7 +351,7 @@ function renderGanttView() {
   if (!content) return;
 
   if (typeof tasks === 'undefined' || typeof getTaskProgress !== 'function') {
-    content.innerHTML = '<div class="gantt-page">' + emptyWidget('📊', '진행 중인 Task가 없습니다') + '</div>';
+    content.innerHTML = '<div class="gantt-page">' + emptyWidget('📊', '') + '</div>';
     return;
   }
 
@@ -384,7 +384,7 @@ function renderGanttView() {
 
   if (!vis.length) {
     content.innerHTML = '<div class="gantt-page">'
-      + emptyWidget('📊', '이번 달 진행 중인 Task가 없습니다 (표시 기간 ' + appPeriodLabel() + ')') + '</div>';
+      + emptyWidget('📊', '(' + appPeriodLabel() + ')') + '</div>';
     return;
   }
 
@@ -428,8 +428,8 @@ function renderGanttView() {
 
     var dateLbl = '';
     if (sDate && eDate) dateLbl = (sDate.getMonth()+1)+'/'+sDate.getDate()+' ~ '+(eDate.getMonth()+1)+'/'+eDate.getDate();
-    else if (sDate)     dateLbl = (sDate.getMonth()+1)+'/'+sDate.getDate()+' 시작';
-    else if (eDate)     dateLbl = (eDate.getMonth()+1)+'/'+eDate.getDate()+' 마감';
+    else if (sDate)     dateLbl = (sDate.getMonth()+1)+'/'+sDate.getDate()+' start';
+    else if (eDate)     dateLbl = (eDate.getMonth()+1)+'/'+eDate.getDate()+' due';
     // Project 이모지: 만다라트 연도별 section → 라이프휠 순으로 해석 (todo.js 공용 해석기)
     var _secEmoji = (typeof todoSectionEmoji === 'function') ? todoSectionEmoji(task) : (task.lwSectionEmoji || '');
     if (_secEmoji) dateLbl = _secEmoji + ' ' + dateLbl;

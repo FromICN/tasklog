@@ -45,7 +45,7 @@ function getWeekLabel(key) {
   var sunday = new Date(monday.getTime() + 6 * 86400000);
   function fmt(d) { return (d.getMonth()+1) + '.' + String(d.getDate()).padStart(2,'0'); }
   var mi = jnlWeekMonthInfo(monday);
-  return year + '년 ' + mi.month + '월 ' + mi.wom + '주 (' + fmt(monday) + ' ~ ' + fmt(sunday) + ')';
+  return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][mi.month - 1] + ' ' + year + ', week ' + mi.wom + ' (' + fmt(monday) + ' ~ ' + fmt(sunday) + ')';
 }
 
 function getPrevWeekKey(key) {
@@ -124,11 +124,11 @@ function renderJournalView() {
     +     '</div>'
     +   '</div>'
     + '</div>'
-    + jnlSection('issue', 'Retrospective', '이번 주를 돌아보며 배운 점과 개선할 점을 기록하세요.')
+    + jnlSection('issue', 'Retrospective', '')
     + '</div>';
 
   var slot = document.getElementById('topbar-journal-slot');
-  if (slot) slot.innerHTML = '<button class="jnl-save-btn" id="jnl-save-btn" onclick="jnlSave()">저장</button>';
+  if (slot) slot.innerHTML = '<button class="jnl-save-btn" id="jnl-save-btn" onclick="jnlSave()">Save</button>';
 
   jnlFillEntry(_journalWeek);
 }
@@ -235,7 +235,7 @@ function jnlFillEntry(key) {
 function jnlPaintDirty() {
   var btn = document.getElementById('jnl-save-btn');
   // is-dirty — PC 위쪽 막대의 '저장 안 됨' 표시가 이것을 본다 (theme.css, 2026-11-26 우클릭 메뉴)
-  if (btn) { btn.textContent = '저장 *'; btn.style.opacity = '1'; btn.classList.add('is-dirty'); }
+  if (btn) { btn.textContent = 'Save *'; btn.style.opacity = '1'; btn.classList.add('is-dirty'); }
 }
 
 function jnlMarkDirty() {
@@ -244,7 +244,7 @@ function jnlMarkDirty() {
 
 function jnlClearDirty() {
   var btn = document.getElementById('jnl-save-btn');
-  if (btn) { btn.textContent = '저장'; btn.style.opacity = '0.6'; btn.classList.remove('is-dirty'); }
+  if (btn) { btn.textContent = 'Save'; btn.style.opacity = '0.6'; btn.classList.remove('is-dirty'); }
 }
 
 // 화면에서 '마지막 저장' 줄을 걷어냈다(그 높이는 본문이 가져갔다).
@@ -254,7 +254,7 @@ function jnlUpdateSavedAt(iso) {
   if (!el) return;
   if (!iso) { el.textContent = ''; return; }
   var d = new Date(iso);
-  el.textContent = '마지막 저장: ' + d.toLocaleString('ko-KR', {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  el.textContent = 'Last saved: ' + d.toLocaleString('ko-KR', {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 }
 
 // ── 저장 ───────────────────────────────────
@@ -281,7 +281,7 @@ function jnlSave() {
   jnlRememberLoaded();
   jnlUpdateSavedAt(entry.savedAt);
   jnlClearDirty();
-  showJnlToast('저장되었습니다');
+  showJnlToast('Saved');
 }
 
 // ── 주차 이동 ───────────────────────────────
@@ -492,8 +492,8 @@ function jnlwBlockHTML(it, totalH) {
   var sid = (it.stepId == null) ? 'null' : it.stepId;
   var slid = (it.slotId == null) ? 'null' : it.slotId;
   var range = jnlwFmtLin(it.startLin) + '~' + jnlwFmtLin(it.endLin % 1440);
-  var tip = (parent ? parent + ' › ' : '') + safe + ' · ' + range + (it.slotId == null ? ' (완료 시각)' : '')
-    + '&#10;끌면 이동 · Ctrl 을 누른 채 끌면 복사';
+  var tip = (parent ? parent + ' › ' : '') + safe + ' · ' + range + (it.slotId == null ? ' (done)' : '')
+    + '';
   return '<div class="jnlw-ev' + (it.slotId == null ? ' jnlw-ev-done' : '') + '" data-task="' + it.taskId + '" data-step="' + sid + '" data-slot="' + slid + '"'
     + ' style="top:' + topPx.toFixed(1) + 'px;height:' + hPx.toFixed(1) + 'px;left:calc(' + left + '% + 1px);width:calc(' + w + '% - 3px);'
     + 'border-left:3px solid ' + it.color + ';"'
@@ -567,7 +567,7 @@ function jnlBuildWeekGrid() {
   var canvas = '<div class="jnlw-canvas" style="grid-template-columns:' + cols + ';">' + gutter + daycols + '</div>';
 
   // 종일(최하단)
-  var allday = '<div class="jnlw-allday" style="grid-template-columns:' + cols + ';"><div class="jnlw-gutcell jnlw-allday-lbl">종일</div>';
+  var allday = '<div class="jnlw-allday" style="grid-template-columns:' + cols + ';"><div class="jnlw-gutcell jnlw-allday-lbl">All day</div>';
   for (var d3 = 0; d3 < 7; d3++) {
     var wk3 = (d3 === 5 || d3 === 6) ? ' jnlw-wknd' : '';
     allday += '<div class="jnlw-allday-cell' + wk3 + '" data-day="' + d3 + '">' + alldayByDay[d3].map(jnlwAlldayChip).join('') + '</div>';
@@ -649,7 +649,7 @@ function jnlwPreview(hit, p) {
     g.style.width = rect.width + 'px';
     g.style.top = (rect.top + startLin / 1440 * rect.height) + 'px';
     g.style.height = Math.max((endLin - startLin) / 1440 * rect.height, 18) + 'px';
-    g.innerHTML = (p.copy ? '<span class="jnlw-ghost-copy">+ 복사</span> ' : '')
+    g.innerHTML = (p.copy ? '<span class="jnlw-ghost-copy">+ Copy</span> ' : '')
       + '<span class="jnlw-ghost-t">' + jnlwFmtLin(startLin) + '</span> ' + safe;
   } else {
     var cell = document.querySelector('#jnl-week-grid-host .jnlw-allday-cell[data-day="' + hit.day + '"]');
@@ -657,7 +657,7 @@ function jnlwPreview(hit, p) {
     var rc = cell.getBoundingClientRect();
     g.style.left = rc.left + 'px'; g.style.width = rc.width + 'px';
     g.style.top = rc.top + 'px'; g.style.height = Math.min(rc.height - 2, 24) + 'px';
-    g.innerHTML = '<span class="jnlw-ghost-t">종일</span> ' + safe;
+    g.innerHTML = '<span class="jnlw-ghost-t">All day</span> ' + safe;
   }
 }
 
@@ -937,7 +937,7 @@ function jnlCollectCompleted(weekKey) {
     if (a.timed) return (a.hour * 60 + a.min) - (b.hour * 60 + b.min);
     return 0;
   });
-  var DAY_KO = ['월', '화', '수', '목', '금', '토', '일'];
+  var DAY_KO = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   var r = getWeekRange(weekKey);
   var mondayMid = new Date(r.start); mondayMid.setHours(0, 0, 0, 0);
   return items.map(function (it) {
@@ -991,19 +991,19 @@ function jnlInsertItems(elId, items, emptyMsg) {
     existing[k] = true;
     added++;
   });
-  if (!added) { showJnlToast('이미 모두 불러와 있어요'); return; }
+  if (!added) { showJnlToast('Already up to date'); return; }
   jnlMarkDirty();
-  showJnlToast(added + '개 항목을 불러왔어요');
+  showJnlToast(added + ' items added');
 }
 
 function jnlPullCompleted() {
   jnlInsertItems('jnl-achievement', jnlCollectCompleted(_journalWeek),
-    '이번 주에 완료한 항목이 없어요');
+    '');
 }
 
 function jnlPullPlanned() {
   jnlInsertItems('jnl-plan', jnlCollectPlanned(_journalWeek),
-    '다음 주에 예정된 항목이 없어요');
+    '');
 }
 
 // ── 주간 목록 네비게이터 (좌측 패널) ──────────
@@ -1040,7 +1040,7 @@ function jnlBuildWeekNav() {
   var yearEl = document.getElementById('jnl-wknav-year');
   if (!body) return;
   if (_jnlNavYear == null) _jnlNavYear = parseInt(_journalWeek.split('-W')[0]);
-  if (yearEl) yearEl.textContent = _jnlNavYear + '년';
+  if (yearEl) yearEl.textContent = String(_jnlNavYear);
 
   var thisWeek = getWeekKey();
   var weeks = jnlYearWeeks(_jnlNavYear);
@@ -1048,7 +1048,7 @@ function jnlBuildWeekNav() {
   var lastMonth = null;
   weeks.forEach(function(w) {
     if (w.month !== lastMonth) {
-      html += '<div class="jnl-wknav-month">' + w.month + '월</div>';
+      html += '<div class="jnl-wknav-month">' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][w.month - 1] + '</div>';
       lastMonth = w.month;
     }
     var isSel = (w.key === _journalWeek);
@@ -1056,7 +1056,7 @@ function jnlBuildWeekNav() {
     var cls = 'jnl-wknav-item' + (isSel ? ' sel' : '') + (isFuture ? ' future' : '');
     var click = isFuture ? '' : ' onclick="jnlGoToWeek(\'' + w.key + '\')"';
     html += '<div class="' + cls + '"' + click + '>'
-      + '<span class="jnl-wknav-wk">' + w.wom + '주</span>'
+      + '<span class="jnl-wknav-wk">' + w.wom + '</span>'
       + '<span class="jnl-wknav-rng">' + w.range + '</span>'
       + '</div>';
   });
@@ -1102,7 +1102,7 @@ function jnlBuildTracker() {
     var isFuture = (key > thisWeek);
     var cls = 'jnl-tracker-btn' + (written ? ' done' : '') + (isSel ? ' sel' : '') + (isFuture ? ' future' : '');
     html += '<button class="' + cls + '"' + (isFuture ? ' disabled' : ' onclick="jnlGoToWeek(\'' + key + '\')"')
-      + ' title="' + w + '주">' + (written ? '\u2713' : w) + '</button>';
+      + ' title="' + w + '">' + (written ? '\u2713' : w) + '</button>';
   }
   grid.innerHTML = html;
 }
@@ -1123,11 +1123,11 @@ function jnlBuildCalendar() {
   if (!grid) return;
   if (!_jnlCalMonth) { var mon0 = jnlWeekMonday(_journalWeek); _jnlCalMonth = new Date(mon0.getFullYear(), mon0.getMonth(), 1); }
   var y = _jnlCalMonth.getFullYear(), m = _jnlCalMonth.getMonth();
-  if (titleEl) titleEl.textContent = y + '년 ' + (m + 1) + '월';
+  if (titleEl) titleEl.textContent = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m] + ' ' + y;
 
   var thisWeek = getWeekKey();
   var today = new Date();
-  var dows = ['월', '화', '수', '목', '금', '토', '일'];
+  var dows = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   var html = '<div class="jnl-cal-dow-row">'
     + dows.map(function(d, i) { return '<div class="jnl-cal-dow' + (i === 5 ? ' sat' : (i === 6 ? ' sun' : '')) + '">' + d + '</div>'; }).join('')
     + '</div>';

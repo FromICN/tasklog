@@ -19,13 +19,15 @@ var HOME_SEC_COLORS = ['#22C08B','#4F6EF7','#F5A623','#E05C7A','#A78BFA','#34D39
 var homeCalSelectedKey = fmtKey(new Date());
 
 // 카드 껍데기 — 배치(place)가 오면 격자 위치를 인라인으로 박아 준다
+//  2026-12-14 Notion 컨셉(사용자 요청): 상자 없이 제목이 내용 위에 나와 있고, 제목 줄 오른쪽에 도구 단추(#<id>-tools).
+//  도구는 위젯을 그리는 함수가 hwTools(id, html) 로 채운다 — 쓸 일이 있는 도구만 둔다.
 function buildCardShell(id, title, navTarget, bodyId, place) {
   var header = '';
   if (title) {
     var titleHtml = navTarget
       ? '<span class="card-title card-title-link" onclick="navToMenu(\x27' + navTarget + '\x27)">' + title + '</span>'
       : '<span class="card-title">' + title + '</span>';
-    header = '<div class="card-header">' + titleHtml + '</div>';
+    header = '<div class="card-header">' + titleHtml + '<div class="nt-tools" id="' + id + '-tools"></div></div>';
   }
   var st = place
     ? ' style="grid-column:' + place.c + ' / span ' + place.w + ';grid-row:' + place.r + ' / span ' + place.h + ';"'
@@ -82,10 +84,10 @@ function renderHomeNotif() {
   }
   var dow = today.getDay();
   if (notifJournalOn() && (dow === 0 || dow >= 4)) {
-    items.push({ type:'warning', text: '이번 주 업무일지를 작성해보세요', action: "navToMenu('journal')" });
+    items.push({ type:'warning', text: 'Write this week\'s review', action: "navToMenu('journal')" });
   }
   if (items.length === 0) {
-    el.innerHTML = emptyWidget('✓', '현재 알림이 없습니다');
+    el.innerHTML = emptyWidget('✓', '');
     return;
   }
   el.innerHTML = items.map(function(item) {
@@ -111,8 +113,10 @@ function renderHomeNotif() {
 function renderHomeCalendar() {
   var el = document.getElementById('cal-body');
   if (!el) return;
+  // Schedule 위젯이 떠 있으면 고른 날의 목록은 그쪽이 보여 준다(2026-12-14) — 없을 때만 달력 아래에 목록
+  var withList = !document.getElementById('sched-body');
   el.innerHTML = ((homeCalView === 'weekly') ? buildWeeklyCalGrid() : buildMonthlyCalGrid())
-    + '<div class="cal-detail" id="cal-detail"></div>';
+    + (withList ? '<div class="cal-detail" id="cal-detail"></div>' : '');
   renderCalDetail();
   calAttachAutoScale();
 }
@@ -123,19 +127,18 @@ function renderCalDetail() {
   if (!el) return;
   var p = homeCalSelectedKey.split('-');
   var dt = new Date(+p[0], +p[1] - 1, +p[2]);
-  var dayStr = (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 ('
-    + ['일','월','화','수','목','금','토'][dt.getDay()] + ')';
+  var dayStr = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dt.getDay()] + ', ' + NT_MONTHS[dt.getMonth()] + ' ' + dt.getDate();
 
   var items = collectDayItems(homeCalSelectedKey);
   var html = '<div class="cal-detail-header">' + dayStr
     + '<span class="cal-detail-count">' + items.length + '</span></div>';
   if (!items.length) {
-    html += '<div class="cal-detail-empty">이 날 Task · To Do 가 없습니다</div>';
+    html += '';
   } else {
     html += '<div class="cal-detail-list">' + items.map(function (it) {
-      var time = (it.anchor === 'bar' && it.end - it.date > 86400000) ? '기간'
+      var time = (it.anchor === 'bar' && it.end - it.date > 86400000) ? 'Span'
         : it.hasTime ? String(it.date.getHours()).padStart(2, '0') + ':' + String(it.date.getMinutes()).padStart(2, '0')
-        : '종일';
+        : 'All day';
       // 2026-12-14 사용자 요청: 끝낸 것은 취소선 대신 맨 앞 네모에 체크. 모양은 참고 페이지의 Schedule(시각 │ 옅은 색 막대)
       //  네모를 누르면 완료 / 취소(목록 체크와 같은 toggleComplete · toggleStep), 줄을 누르면 예전처럼 Task 창
       var sid = it.kind === 'step' ? ',\'' + hwEsc(String(it.stepId)) + '\'' : '';
@@ -143,7 +146,7 @@ function renderCalDetail() {
         + ' role="button" tabindex="0" onclick="openDetailPanel(' + it.taskId + ')"'
         + ' onkeydown="if(event.key===\'Enter\')openDetailPanel(' + it.taskId + ')">'
         + '<button type="button" class="hcal-chk' + (it.done ? ' is-on' : '') + '" role="checkbox" aria-checked="' + (it.done ? 'true' : 'false') + '"'
-        +   ' title="' + (it.done ? '완료 취소' : '완료') + '" onclick="homeCalToggle(event,' + it.taskId + sid + ')">'
+        +   ' title="' + (it.done ? 'Mark not done' : 'Mark done') + '" onclick="homeCalToggle(event,' + it.taskId + sid + ')">'
         +   '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.6 6.3l2.2 2.2 4.6-4.8"/></svg></button>'
         + '<span class="cal-detail-time">' + time + '</span>'
         + '<span class="hcal-pill"><span class="cal-detail-text">' + hwEsc(it.title)
@@ -166,6 +169,72 @@ function homeCalToggle(ev, taskId, stepId) {
   }
   if (document.getElementById('cal-detail')) renderCalDetail();
 }
+// ── Schedule (2026-12-14, Notion 시안) — 달력에서 고른 날(기본 오늘)의 Task · To Do 를 표로 ──
+//  칸: 체크 │ 시각 │ 이름 │ 상위 Task │ Section │ 수행 시간. 도구: Filter(끝낸 것 숨기기) · Sort(시각 ↔ 이름) · 검색 · New(그 날 Task)
+var _sch = { hideDone: false, sort: 'time', q: '', searching: false };
+function _schSet(k) {
+  if (k === 'hideDone') _sch.hideDone = !_sch.hideDone;
+  else if (k === 'sort') _sch.sort = _sch.sort === 'time' ? 'name' : 'time';
+  else if (k === 'search') { _sch.searching = !_sch.searching; if (!_sch.searching) _sch.q = ''; }
+  renderHomeScheduleWidget();
+  if (k === 'search' && _sch.searching) { var i = document.getElementById('sched-q'); if (i) i.focus(); }
+}
+function _schQuery(v) { _sch.q = v; _schRows(); }
+function _schNew() { if (typeof openNewTaskPanel === 'function') openNewTaskPanel(null, { date: homeCalSelectedKey, due: homeCalSelectedKey }); }
+function _schOpen(taskId, stepId) {
+  if (stepId != null && typeof tlOpenStep === 'function') tlOpenStep(taskId, stepId);
+  else if (typeof openDetailPanel === 'function') openDetailPanel(taskId);
+}
+function renderHomeScheduleWidget() {
+  var el = document.getElementById('sched-body');
+  if (!el) return;
+  var p = homeCalSelectedKey.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
+  var isToday = homeCalSelectedKey === fmtKey(new Date());
+  var label = (isToday ? 'Today · ' : '') + ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dt.getDay()] + ', ' + NT_MONTHS[dt.getMonth()] + ' ' + dt.getDate();
+  hwTools('sched-widget', '<span class="nt-sub">' + label + '</span>'
+    + ntBtn('Filter', "_schSet('hideDone')", { ico: NT_ICO.filter, on: _sch.hideDone, title: _sch.hideDone ? 'Showing open items only' : 'Hide done items' })
+    + ntBtn(_sch.sort === 'time' ? 'Time' : 'Name', "_schSet('sort')", { ico: NT_ICO.sort, title: 'Sort by time or name' })
+    + ntBtn('', "_schSet('search')", { ico: NT_ICO.search, aria: 'Search', on: _sch.searching })
+    + '<button type="button" class="nt-new" onclick="_schNew()">New</button>');
+  el.innerHTML = (_sch.searching ? '<input type="search" class="nt-search" id="sched-q" aria-label="Search" value="' + hwEsc(_sch.q) + '" oninput="_schQuery(this.value)" onkeydown="if(event.key===\'Escape\'){_schSet(\'search\')}">' : '')
+    + '<div class="nt-table" role="table" aria-label="Schedule">'
+    +   '<div class="nt-tr nt-th" role="row"><span role="columnheader"></span><span role="columnheader">Time</span><span role="columnheader">Name</span><span role="columnheader">Task</span><span role="columnheader">Section</span><span role="columnheader" class="nt-r">Worked</span></div>'
+    +   '<div id="sched-rows"></div>'
+    + '</div>'
+    + '<button type="button" class="nt-add" onclick="_schNew()">' + NT_ICO.plus + '<span>New</span></button>';
+  _schRows();
+}
+function _schRows() {
+  var box = document.getElementById('sched-rows');
+  if (!box) return;
+  var items = collectDayItems(homeCalSelectedKey);
+  if (_sch.hideDone) items = items.filter(function (it) { return !it.done; });
+  var q = String(_sch.q || '').trim().toLowerCase();
+  if (q) items = items.filter(function (it) { return (String(it.title) + ' ' + String(it.parent || '')).toLowerCase().indexOf(q) >= 0; });
+  if (_sch.sort === 'name') items = items.slice().sort(function (a, b) { return String(a.title).localeCompare(String(b.title), 'ko'); });
+  box.innerHTML = items.map(function (it) {
+    var task = (typeof tasks !== 'undefined') ? tasks.find(function (t) { return t.id === it.taskId; }) : null;
+    var step = (task && it.kind === 'step') ? (task.steps || []).find(function (s) { return String(s.id) === String(it.stepId); }) : null;
+    var link = (task && typeof mdtLinkOf === 'function') ? mdtLinkOf(task) : null;
+    var sec = link && link.sgText ? link.sgText : '';
+    var time = (it.anchor === 'bar' && it.end - it.date > 86400000) ? 'Span'
+      : it.hasTime ? String(it.date.getHours()).padStart(2, '0') + ':' + String(it.date.getMinutes()).padStart(2, '0') : 'All day';
+    var worked = (step && typeof stepSlotMin === 'function' && stepSlotMin(step) > 0) ? fmtWorkMin(stepSlotMin(step)) : '';
+    var sid = it.kind === 'step' ? ',\'' + hwEsc(String(it.stepId)) + '\'' : '';
+    var open = '_schOpen(' + it.taskId + (it.kind === 'step' ? ',\'' + hwEsc(String(it.stepId)) + '\'' : '') + ')';
+    return '<div class="nt-tr' + (it.done ? ' is-done' : '') + '" role="row" style="--hc:' + hwEsc(it.color) + '" onclick="' + open + '">'
+      + '<span role="cell"><button type="button" class="hcal-chk nt-chk' + (it.done ? ' is-on' : '') + '" role="checkbox" aria-checked="' + (it.done ? 'true' : 'false') + '"'
+      +   ' aria-label="' + (it.done ? 'Mark not done' : 'Mark done') + '" onclick="homeCalToggle(event,' + it.taskId + sid + ');renderHomeScheduleWidget()">'
+      +   '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.6 6.3l2.2 2.2 4.6-4.8"/></svg></button></span>'
+      + '<span role="cell" class="nt-muted nt-num">' + time + '</span>'
+      + '<span role="cell" class="nt-name">' + hwEsc(it.title) + '</span>'
+      + '<span role="cell" class="nt-muted nt-ell">' + hwEsc(it.kind === 'step' ? (it.parent || '') : '') + '</span>'
+      + '<span role="cell">' + (sec ? '<span class="nt-tag">' + hwEsc(sec) + '</span>' : '') + '</span>'
+      + '<span role="cell" class="nt-muted nt-num nt-r">' + worked + '</span>'
+      + '</div>';
+  }).join('');
+}
+
 // Calendar 페이지와 같은 항목·같은 표시 규칙 (calpage.js 는 home.js 뒤에 로드되지만 부를 때는 이미 있다)
 function homeCalItems() {
   if (typeof calCollectItems !== 'function') return [];
@@ -233,7 +302,8 @@ function calSyncScale() {
   // 폰은 격자를 한 줄로 접어 카드가 내용만큼 늘어난다 — 행 높이가 없으므로 달력은 폭에 맞춘
   //  높이로 두고, 그 아래에 고른 날의 내역을 늘 보여 준다 (2026-11-11 사용자 요청).
   var stacked = window.innerWidth <= 768;
-  var base = stacked ? null : calBaseGridH(body, headH);
+  // 아래 목록이 없으면(Schedule 위젯이 떠 있을 때) 달력이 칸 전체를 쓴다 (2026-12-14)
+  var base = (stacked || !detail) ? null : calBaseGridH(body, headH);
   var availH = stacked ? Math.round(availW / 7 * 5.2) : (base ? Math.min(base, roomH) : roomH);
   // 1칸 높이면 달력이 다 쓰고 남는 게 없다 → 목록은 아예 접는다.
   // (억지로 끼워 넣으면 날짜 한 줄이 카드 밖으로 밀려난다)
@@ -332,11 +402,18 @@ function collectDueDotsMap(rangeStart, rangeEnd) {
 }
 
 function buildCalHeader(label) {
+  // Notion 식: 달 이름 · ‹ Today › 를 제목 줄 도구 칸에 (2026-12-14). 도구 칸이 없는 곳만 예전 머리
+  if (document.getElementById('cal-widget-tools')) {
+    hwTools('cal-widget', ntBtn(label, 'homeCalOpen()', { cls: 'is-label', title: 'Open in Calendar' })
+      + ntBtn('', 'homeCalPrev()', { ico: NT_ICO.prev, aria: 'Previous' }) + ntBtn('Today', 'homeCalToday()')
+      + ntBtn('', 'homeCalNext()', { ico: NT_ICO.next, aria: 'Next' }));
+    return '';
+  }
   return '<div class="cal-header">'
     + '<div style="display:flex;align-items:center;gap:6px;">'
-    + '<button class="cal-arrow" onclick="homeCalPrev()" aria-label="이전">‹</button>'
-    + '<button type="button" class="cal-month-label hcal-open" onclick="homeCalOpen()" title="CALENDAR 에서 보기">' + label + '</button>'
-    + '<button class="cal-arrow" onclick="homeCalNext()" aria-label="다음">›</button>'
+    + '<button class="cal-arrow" onclick="homeCalPrev()" aria-label="Previous">‹</button>'
+    + '<button type="button" class="cal-month-label hcal-open" onclick="homeCalOpen()" title="Open in Calendar">' + label + '</button>'
+    + '<button class="cal-arrow" onclick="homeCalNext()" aria-label="Next">›</button>'
     + '</div>'
     + '</div>';
 }
@@ -364,8 +441,7 @@ function buildCalDayCell(dt, todayStr, dotMap, year, month, day) {
 function buildMonthlyCalGrid() {
   var year = homeCalYear, month = homeCalMonth;
   var today = new Date();
-  var MONTHS = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
-  var DAY_KO = (typeof weekDayOrder === 'function') ? weekDayOrder() : ['일','월','화','수','목','금','토'];
+  var DAY_KO = ((typeof weekDayOrder === 'function') ? weekDayOrder() : ['일','월','화','수','목','금','토']).map(function (d) { return NT_DOW_KO_EN[d] || d; });
 
   var rangeStart = new Date(year, month, 1);
   var rangeEnd   = new Date(year, month+1, 0, 23, 59, 59);
@@ -376,7 +452,7 @@ function buildMonthlyCalGrid() {
   var daysInMonth = new Date(year, month+1, 0).getDate();
   var prevLast = new Date(year, month, 0).getDate();
 
-  var html = buildCalHeader(year + '년 ' + MONTHS[month]);
+  var html = buildCalHeader(NT_MONTHS[month] + ' ' + year);
   html += '<div class="cal-grid">';
 
   DAY_KO.forEach(function(d) { html += '<div class="cal-dh">' + d + '</div>'; });
@@ -401,8 +477,7 @@ function buildMonthlyCalGrid() {
 }
 
 function buildWeeklyCalGrid() {
-  var MONTHS = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
-  var DAY_KO = ['일','월','화','수','목','금','토'];
+  var DAY_KO = ['S','M','T','W','T','F','S'];
   var start = new Date(homeCalWeekStart);
   var end = new Date(start); end.setDate(end.getDate()+6); end.setHours(23,59,59,999);
   var today = new Date();
@@ -412,7 +487,7 @@ function buildWeeklyCalGrid() {
 
   var label;
   if (start.getMonth() === end.getMonth()) {
-    label = start.getFullYear() + '년 ' + MONTHS[start.getMonth()] + ' ' + start.getDate() + '–' + end.getDate() + '일';
+    label = NT_MONTHS[start.getMonth()] + ' ' + start.getDate() + '–' + end.getDate();
   } else {
     label = (start.getMonth()+1) + '/' + start.getDate() + ' – ' + (end.getMonth()+1) + '/' + end.getDate();
   }
@@ -440,11 +515,17 @@ function homeCalNext() {
   renderHomeCalendar();
 }
 function homeCalSetView(v) { homeCalView=v; renderHomeCalendar(); }
+function homeCalToday() {
+  var d = new Date(); homeCalYear = d.getFullYear(); homeCalMonth = d.getMonth(); homeCalSelectedKey = fmtKey(d);
+  homeCalWeekStart = new Date(d); homeCalWeekStart.setHours(0,0,0,0); homeCalWeekStart.setDate(d.getDate() - d.getDay());
+  renderHomeCalendar(); if (typeof renderHomeScheduleWidget === 'function') renderHomeScheduleWidget();
+}
 
 // 날짜 클릭 → 선택 표시 + 하단 상세 패널 갱신
 function selectCalDate(year, month, day) {
   homeCalSelectedKey = fmtKey(new Date(year, month, day));
   renderHomeCalendar();
+  if (typeof renderHomeScheduleWidget === 'function') renderHomeScheduleWidget();
 }
 
 // 그 날에 걸치는 Task · To Do — 안 끝낸 것 먼저, 그 안에서는 기간(막대) · 종일 · 시각 순
@@ -467,7 +548,7 @@ function renderHomeMandalartWidget() {
   if (!el) return;
   if (typeof loadMandalarts === 'function') loadMandalarts();
   if (typeof mandalarts === 'undefined' || !mandalarts.length) {
-    el.innerHTML = emptyWidget('', '만다라트가 없습니다.\n만다라트에서 추가해보세요');
+    el.innerHTML = emptyWidget('', '');
     return;
   }
   // 현재 연도(없으면 최신 연도)의 만다라트 사용
@@ -477,7 +558,7 @@ function renderHomeMandalartWidget() {
   var m = (typeof getMdt === 'function') ? getMdt(year) : null;
   if (!m) m = mandalarts[mandalarts.length - 1];
   if (!m || !m.subGoals || !m.subGoals.length) {
-    el.innerHTML = emptyWidget('', '등록된 SECTION이 없습니다');
+    el.innerHTML = emptyWidget('', '');
     return;
   }
   // ⚠️ Mandalart 페이지의 'SECTION별 달성 현황'(buildMdtPerfDashboard)과 같은 것을 보여 준다.
@@ -506,7 +587,7 @@ function renderHomeMandalartWidget() {
     // 위젯에는 Section 이모지(sg.emoji)를 붙이지 않는다 — 이름만 (2026-11-02).
     //  이모지는 만다라트 페이지에서만 쓴다.
     return '<div class="mda-row" onclick="navToMenu(\'mandalart\')"'
-      + ' title="' + hwEsc(name) + ' · 달성 ' + perf.done + '/' + perf.total + ' · 연간 ' + perf.pct + '%">'
+      + ' title="' + hwEsc(name) + ' · done ' + perf.done + '/' + perf.total + ' · year ' + perf.pct + '%">'
       + '<span class="mda-name">' + hwEsc(name) + '</span>'
       + '<span class="mda-cnt">' + perf.done + '/' + perf.total + '</span>'
       + '<div class="mda-track"><div class="mda-fill" style="width:' + perf.pct + '%;background:' + color + ';"></div></div>'
@@ -537,19 +618,19 @@ function renderHomeHabitWidget() {
   var el = document.getElementById('habit-body');
   if (!el) return;
   if (typeof getAllHabitActions !== 'function') {
-    el.innerHTML = emptyWidget('🌱', '등록된 습관 목표가 없습니다.\n만다라트에서 추가해보세요');
+    el.innerHTML = emptyWidget('🌱', '');
     return;
   }
   var today = new Date();
   var all = getAllHabitActions() || [];
   var habits = all.filter(function(h) { return +h.m.year === today.getFullYear(); });
   if (!habits.length) {
-    el.innerHTML = emptyWidget('🌱', '등록된 습관 목표가 없습니다.\n만다라트에서 추가해보세요');
+    el.innerHTML = emptyWidget('🌱', '');
     return;
   }
   // 요일은 영문 한 글자(2026-11-27 사용자 요청 — 예전 일·월·화…). 마우스를 올리면 한글 요일 · 날짜가 보인다
   var DOW = ['S','M','T','W','T','F','S'];
-  var DOW_KO = ['일','월','화','수','목','금','토'];
+  var DOW_KO = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   // 정렬: 가나다순 · 단, 오늘 달성한 습관은 하단으로
   habits = habits.slice().sort(function(x, y) {
     var tk = fmtKey(today);
@@ -658,8 +739,8 @@ function hpToggleHabitDay(year, sgId, actId, dateKey) {
 //    · 위젯 : 오늘 ±5일 · '오늘 손댈 일이 남은' Task 와 그 Task 의 안 끝난 To Do 만
 //      한 화면에 다 들어와야 하는 자리라, 고를 것도 접을 것도 두지 않았다.
 //  설정에서 켠 사람만 쓰는 위젯이라 기본은 꺼져 있다.
-var HGW_BACK   = 5;    // 오늘 기준 뒤로 며칠
-var HGW_FWD    = 5;    // 오늘 기준 앞으로 며칠
+var HGW_BACK   = 3;    // 오늘 기준 뒤로 며칠 (2026-12-14 Timeline: 3일 전 ~ 열흘 뒤 = 2주)
+var HGW_FWD    = 10;   // 오늘 기준 앞으로 며칠
 var HGW_ROWS   = 5;    // 보여 줄 Task 수
 var HGW_TODOS  = 4;    // Task 하나에 보여 줄 To Do 수
 
@@ -690,11 +771,11 @@ function renderHomeGanttMini() {
   if (!el) return;
 
   if (typeof tasks === 'undefined' || typeof getTaskProgress !== 'function') {
-    el.innerHTML = emptyWidget('📊', '진행 중인 Task가 없습니다');
+    el.innerHTML = emptyWidget('📊', '');
     return;
   }
 
-  var DOW = ['일','월','화','수','목','금','토'];
+  var DOW = ['S','M','T','W','T','F','S'];
   var today = hgwDayStart(new Date());
   var days  = HGW_BACK + HGW_FWD + 1;
   var winS  = hgwAddDays(today, -HGW_BACK);        // 창 첫날 00:00
@@ -718,7 +799,7 @@ function renderHomeGanttMini() {
   // 기간·오늘 날짜를 따로 적지 않는다 — 바로 아래 날짜 눈금이 그대로 보여 주고,
   // 좁은 카드에서는 그 한 줄이 목록에서 행 하나를 빼앗는다.
   if (!vis.length) {
-    el.innerHTML = emptyWidget('📊', '오늘 할 일이 있는 Task가 없습니다');
+    el.innerHTML = emptyWidget('📊', '');
     return;
   }
 
@@ -762,8 +843,8 @@ function renderHomeGanttMini() {
       } else {
         // 창 밖 — 마감이 한참 지났거나 한참 남았다. 어느 쪽인지만 알린다.
         barHtml = ce < winS
-          ? '<span class="hgw-edge is-l is-off is-late">‹ 지남</span>'
-          : '<span class="hgw-edge is-r is-off">이후 ›</span>';
+          ? '<span class="hgw-edge is-l is-off is-late">‹ Past</span>'
+          : '<span class="hgw-edge is-r is-off">Later ›</span>';
       }
     }
 
@@ -789,8 +870,8 @@ function renderHomeGanttMini() {
       if (sd) {
         var dd = hgwDayStart(sd);
         var late = dd < today;
-        if (dd < winS)      mark = '<span class="hgw-edge is-l is-off is-late">‹ 지남</span>';
-        else if (dd > winL) mark = '<span class="hgw-edge is-r is-off">이후 ›</span>';
+        if (dd < winS)      mark = '<span class="hgw-edge is-l is-off is-late">‹ Past</span>';
+        else if (dd > winL) mark = '<span class="hgw-edge is-r is-off">Later ›</span>';
         else mark = '<span class="hgw-dot' + (late ? ' is-late' : '') + '" style="left:'
           + (hgwPct(dd, winS, days) + (50 / days)).toFixed(2) + '%;'
           + (late ? '' : 'background:' + color + ';') + '" title="' + hwEsc(nm) + '"></span>';
@@ -805,7 +886,7 @@ function renderHomeGanttMini() {
 
     var more = open.length > HGW_TODOS
       ? '<div class="hgw-row is-todo is-more"><div class="hgw-lbl">'
-        + '<span class="hgw-tick"></span><span class="hgw-name">+' + (open.length - HGW_TODOS) + '개 더</span>'
+        + '<span class="hgw-tick"></span><span class="hgw-name">+' + (open.length - HGW_TODOS) + ' more</span>'
         + '</div>' + lane('') + '</div>'
       : '';
 
@@ -818,7 +899,7 @@ function renderHomeGanttMini() {
     +   '<div class="hgw-list">' + rows + '</div>'
     + '</div>'
     + (vis.length > HGW_ROWS
-        ? '<div class="hgw-more">+' + (vis.length - HGW_ROWS) + '개 Task 더 · 전체보기에서 확인</div>' : '');
+        ? '<div class="hgw-more">+' + (vis.length - HGW_ROWS) + ' more tasks</div>' : '');
 
   hgwSyncWidth();
 }
@@ -889,7 +970,7 @@ function renderHomeWebWidget() {
         + '</div>';
     }
     return '<div class="hwb-item hwb-item-memo" draggable="true" data-kind="memo" data-note-id="' + n.id + '"' + DND
-      + ' onclick="memoEditOpen(\'' + n.id + '\', event)" title="누르면 고치기 · 끌면 옮기기">'
+      + ' onclick="memoEditOpen(\'' + n.id + '\', event)" title="Click to edit · drag to move">'
       + '<span class="hwb-strip" style="background:var(--text-3);"></span>'
       + '<span class="hwb-text hwb-text-full">' + hwEsc(n.text) + '</span>'
       + '</div>';
@@ -897,7 +978,7 @@ function renderHomeWebWidget() {
 
   var taskHtml = actTasks.map(function(t) {
     return '<div class="hwb-item" draggable="true" data-kind="task" data-task-id="' + t.id + '"' + DND
-      + ' onclick="openDetailPanel(' + t.id + ')" title="누르면 상세 보기 · 끌면 옮기기">'
+      + ' onclick="openDetailPanel(' + t.id + ')" title="Click to open · drag to move">'
       + '<span class="hwb-strip" style="background:var(--success);"></span>'
       + '<span class="hwb-text">' + hwEsc(cleanName(t.text)) + '</span>'
       + dueBadge(t.dueDateTime)
@@ -908,7 +989,7 @@ function renderHomeWebWidget() {
   var stepHtml = actSteps.map(function(e) {
     var parent = cleanName(e.task.text);
     return '<div class="hwb-item hwb-item-step" draggable="true" data-kind="step" data-task-id="' + e.task.id + '" data-step-id="' + e.step.id + '"' + DND
-      + ' onclick="if(typeof tlOpenStep===\'function\')tlOpenStep(' + e.task.id + ',' + e.step.id + ');else openDetailPanel(' + e.task.id + ')" title="누르면 상위 Task 와 이 To Do 열기 · 끌면 옮기기">'
+      + ' onclick="if(typeof tlOpenStep===\'function\')tlOpenStep(' + e.task.id + ',' + e.step.id + ');else openDetailPanel(' + e.task.id + ')" title="Click to open · drag to move">'
       + '<span class="hwb-strip" style="background:var(--info);"></span>'
       + '<span class="hwb-stack">'
       +   '<span class="hwb-text">' + hwEsc(cleanName(e.step.text)) + '</span>'
@@ -926,7 +1007,7 @@ function renderHomeWebWidget() {
   var hadFocus = !!(prevInp && document.activeElement === prevInp);
   var caret = hadFocus ? [prevInp.selectionStart, prevInp.selectionEnd] : null;
   var writeHtml = '<div class="hwb-write">'
-    + '<textarea class="hwb-write-inp" id="hwb-memo-inp" rows="1" aria-label="메모 입력 (Enter 추가 · Shift+Enter 줄바꿈)"'
+    + '<textarea class="hwb-write-inp" id="hwb-memo-inp" rows="1" aria-label="New memo (Enter to add, Shift+Enter for a new line)"'
     + ' autocomplete="off" oninput="tlAutosize(this, 120)"'
     + ' onkeydown="if(tlEnterSubmits(event)){event.preventDefault();hwbAddMemo();}"></textarea>'
     + '<button class="hwb-write-btn" onclick="hwbAddMemo()">+ Memo</button>'
@@ -935,9 +1016,9 @@ function renderHomeWebWidget() {
   var scroll = hwbScroll();
   el.innerHTML = writeHtml
     + '<div class="hwb-board">'
-    + col('memo', 'Archiving', memos.length, memoHtml, '작성한 메모가 없어요')
-    + col('task', 'Task', actTasks.length, taskHtml, '미완료 Task가 없어요')
-    + col('step', 'To Do', actSteps.length, stepHtml, '미완료 To Do가 없어요')
+    + col('memo', 'Archiving', memos.length, memoHtml, '')
+    + col('task', 'Task', actTasks.length, taskHtml, '')
+    + col('step', 'To-do', actSteps.length, stepHtml, '')
     + '</div>';
   var inp = document.getElementById('hwb-memo-inp');
   if (inp && draft) { inp.value = draft; tlAutosize(inp, 120); }
@@ -1060,7 +1141,7 @@ function focusLog(s, action) {
   s.log.push({ at: new Date().toISOString(), action: action });
 }
 
-var FOCUS_ACTION_LABEL = { start: '시작', pause: '정지', resume: '재개', end: '종료' };
+var FOCUS_ACTION_LABEL = { start: 'Start', pause: 'Pause', resume: 'Resume', end: 'End' };
 
 // ── 조작 ──────────────────────────────────
 function focusPickSession(val) {
@@ -1143,12 +1224,12 @@ function focusEnd() {
   // 무엇이 남았는지 알려 준다 (2026-11-12) — 1분이 안 된 세션은 블록이 안 생겨서 고장처럼 보였다.
   //  수행 시간은 Calendar 주 보기에 블록으로 나온다(2026-11-27 Work Diary 시간표를 그리로 옮겼다)
   var note = '';
-  if (!step) note = 'To Do 를 찾지 못해 수행 시간을 남기지 못했어요';
+  if (!step) note = 'To-do not found — time was not saved';
   else if (madeN) {
     var hh = Math.floor(madeMin / 60), mm = madeMin % 60;
-    note = '수행 시간 ' + (hh ? hh + '시간' + (mm ? ' ' : '') : '') + (mm || !hh ? mm + '분' : '') + ' 기록' + (madeN > 1 ? ' (' + madeN + '칸)' : '');
+    note = 'Logged ' + (hh ? hh + 'h' + (mm ? ' ' : '') : '') + (mm || !hh ? mm + 'm' : '') + (madeN > 1 ? ' (' + madeN + ' blocks)' : '');
   }
-  else if (sec > 0) note = '1분이 안 돼 수행 시간은 남기지 않았어요';
+  else if (sec > 0) note = 'Under a minute — not logged';
   if (step && !step.completed) focusAskComplete(task, step, note);
   else if (note && typeof showNbToast === 'function') showNbToast(note);
 }
@@ -1162,12 +1243,12 @@ function focusAskComplete(task, step, note) {
   ov.id = 'tl-ask';
   ov.className = 'tl-ask-overlay';
   ov.innerHTML = '<div class="tl-ask" role="dialog" aria-modal="true" aria-labelledby="tl-ask-title">'
-    + '<div class="tl-ask-title" id="tl-ask-title">To Do 를 완료할까요?</div>'
+    + '<div class="tl-ask-title" id="tl-ask-title">Mark this to-do done?</div>'
     + '<div class="tl-ask-name">' + hwEsc(focusCleanText(step.text)) + '</div>'
     + '<div class="tl-ask-sub">' + hwEsc(focusCleanText(task.text)) + (note ? ' · ' + hwEsc(note) : '') + '</div>'
     + '<div class="tl-ask-acts">'
-    +   '<button type="button" class="btn-secondary" data-ans="no">아니요</button>'
-    +   '<button type="button" class="btn-primary" data-ans="yes">완료</button>'
+    +   '<button type="button" class="btn-secondary" data-ans="no">Not yet</button>'
+    +   '<button type="button" class="btn-primary" data-ans="yes">Mark done</button>'
     + '</div></div>';
   function done(yes) {
     document.removeEventListener('keydown', onKey, true);
@@ -1181,7 +1262,7 @@ function focusAskComplete(task, step, note) {
     var cur = focusLoad();
     if (cur && cur.taskId === t2.id && String(cur.stepId) === String(s2.id) && !cur.running) focusSave(null);   // 끝낸 To Do 는 고른 것에서 뺀다
     focusRefreshSiblings();
-    if (typeof showNbToast === 'function') showNbToast('완료했어요');
+    if (typeof showNbToast === 'function') showNbToast('Marked done');
   }
   function onKey(e) {
     if (e.isComposing) return;
@@ -1269,7 +1350,7 @@ function focusDialSvg(sec, running) {
     svg += '<path class="fw-arc ' + (odd ? 'is-light' : 'is-dark') + '" d="' + focusArcPath(R, FOCUS_ARC_FROM, sweep) + '"/>';
   }
   svg += '<text x="50" y="46" class="fw-dial-time' + (running ? ' is-running' : '') + '">' + focusFmtDur(sec) + '</text>';
-  svg += '<text x="50" y="59" class="fw-dial-label">' + (running ? 'FOCUS' : (sec > 0 ? 'PAUSED' : 'FOCUS')) + '</text>';
+  svg += '<text x="50" y="59" class="fw-dial-label">' + (running || !sec ? 'of ' + FOCUS_DIAL_MIN + ' min' : 'Paused') + '</text>';
   svg += '</svg>';
   return svg;
 }
@@ -1280,8 +1361,8 @@ var FOCUS_ICO_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5"
 function focusPlayBtnHtml(s, running) {
   var dis = !s && !running;
   return '<button type="button" class="fw-play' + (running ? ' is-running' : '') + '"'
-    + (dis ? ' disabled title="먼저 To Do 를 고르세요"' : ' title="' + (running ? '일시정지' : (s && s.segments && s.segments.length ? '이어서 시작' : '시작')) + '"')
-    + ' aria-label="' + (running ? '일시정지' : '시작') + '" onclick="focusPlayToggle()">'
+    + (dis ? ' disabled title="Choose a to-do first"' : ' title="' + (running ? 'Pause' : (s && s.segments && s.segments.length ? 'Resume' : 'Start')) + '"')
+    + ' aria-label="' + (running ? 'Pause' : 'Start') + '" onclick="focusPlayToggle()">'
     + (running ? FOCUS_ICO_PAUSE : FOCUS_ICO_PLAY) + '</button>';
 }
 function focusPlayToggle() {
@@ -1302,12 +1383,12 @@ function focusAskPaused() {
   ov.id = 'tl-ask';
   ov.className = 'tl-ask-overlay';
   ov.innerHTML = '<div class="tl-ask" role="dialog" aria-modal="true" aria-labelledby="tl-ask-title">'
-    + '<div class="tl-ask-title" id="tl-ask-title">일시정지했어요</div>'
+    + '<div class="tl-ask-title" id="tl-ask-title">Paused</div>'
     + '<div class="tl-ask-name">' + hwEsc(focusCleanText(s.text)) + '</div>'
-    + '<div class="tl-ask-sub">지금까지 ' + focusFmtDur(focusElapsedSec(s)) + ' · 다시 시작할까요, 종료할까요?</div>'
+    + '<div class="tl-ask-sub">' + focusFmtDur(focusElapsedSec(s)) + ' so far</div>'
     + '<div class="tl-ask-acts">'
-    +   '<button type="button" class="btn-secondary" data-ans="end">종료</button>'
-    +   '<button type="button" class="btn-primary" data-ans="resume">다시 시작</button>'
+    +   '<button type="button" class="btn-secondary" data-ans="end">End session</button>'
+    +   '<button type="button" class="btn-primary" data-ans="resume">Resume</button>'
     + '</div></div>';
   function done(ans) {
     document.removeEventListener('keydown', onKey, true);
@@ -1412,7 +1493,7 @@ function renderFocusWidget() {
   var todos = focusOpenTodos();
   var curKey = s ? (s.taskId + ':' + s.stepId) : '';
 
-  var opts = '<option value="">To Do 선택…</option>'
+  var opts = '<option value="">Choose a to-do</option>'
     + todos.map(function(e) {
         var k = e.taskId + ':' + e.stepId;
         return '<option value="' + k + '"' + (k === curKey ? ' selected' : '') + '>'
@@ -1428,7 +1509,7 @@ function renderFocusWidget() {
   var sessions = focusTodaySessions();
 
   if (!todos.length && !s && !sessions.length) {
-    el.innerHTML = '<div class="fw-wrap">' + emptyWidget('⏱', '아직 남은 To Do가 없습니다') + '</div>';
+    el.innerHTML = '<div class="fw-wrap">' + emptyWidget('⏱', '') + '</div>';
     return;
   }
 
@@ -1438,11 +1519,11 @@ function renderFocusWidget() {
           + '<span class="fw-sess-time">' + focusFmtClock(f.endedAt) + '</span>'
           + '<span class="fw-sess-txt" title="' + hwEsc(focusCleanText(f.text)) + '">' + hwEsc(focusCleanText(f.text)) + '</span>'
           + '<span class="fw-sess-dur">' + focusFmtDur(f.durSec) + '</span>'
-          + '<button class="fw-sess-del" title="기록 삭제 — 이 세션의 수행 시간을 지웁니다"'
+          + '<button class="fw-sess-del" title="Delete session and its logged time" aria-label="Delete session"'
           + ' onclick="focusDeleteSession(' + f.taskId + ',\'' + f.stepId + '\',' + f.idx + ')">✕</button>'
           + '</div>';
       }).join('')
-    : '<div class="fw-sess-empty">오늘 기록한 세션이 없습니다</div>';
+    : '';
 
   // 시계가 남는 자리를 다 쓰고, 버튼은 그 아래에 나란히 선다 (.fw-main).
   // To Do 선택·오늘 완료 목록(.fw-side)은 세로로 긴 카드에선 그 아래, 가로로 긴 카드에선
@@ -1455,9 +1536,9 @@ function renderFocusWidget() {
     +   '</div>'
     + '</div>'
     + '<div class="fw-side">'
-    +   '<select class="fw-select" ' + (running ? 'disabled title="정지한 뒤에 바꿀 수 있어요"' : '')
+    +   '<select class="fw-select" ' + (running ? 'disabled title="Pause to change"' : '')
     +     ' onchange="focusPickSession(this.value)">' + opts + '</select>'
-    +   '<div class="fw-sess-head">오늘 기록 <span class="fw-sess-count">' + sessions.length + '</span></div>'
+    +   (sessions.length ? '<div class="fw-sess-head">Today</div>' : '')
     +   '<div class="fw-sess-list">' + sessionHtml + '</div>'
     + '</div>'
     + '</div>';
@@ -1555,15 +1636,15 @@ function buildMemoWidget() {
   var el = document.getElementById('memo-body');
   if (!el) return;
   el.innerHTML = '<div class="qm-bar">'
-    + '<span class="qm-circle" title="메모 저장" onclick="saveQuickMemo()"></span>'
-    + '<input type="text" class="qm-input" id="quick-memo-ta" placeholder="추가" autocomplete="off"'
+    + '<span class="qm-circle" title="Save memo" onclick="saveQuickMemo()"></span>'
+    + '<input type="text" class="qm-input" id="quick-memo-ta" aria-label="New memo" autocomplete="off"'
     + ' onkeydown="if(event.key===\'Enter\'){ saveQuickMemo(); }">'
     + '<div class="qm-icons">'
-    + '<button type="button" class="qm-icon" id="qm-date-btn" title="날짜 설정" onclick="qmPickDate()">'
+    + '<button type="button" class="qm-icon" id="qm-date-btn" title="Set date" aria-label="Set date" onclick="qmPickDate()">'
     + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/></svg>'
     + '<span class="qm-icon-val" id="qm-date-val"></span>'
     + '</button>'
-    + '<input type="date" id="qm-date" class="qm-native" onchange="qmSyncLabels()" aria-label="날짜">'
+    + '<input type="date" id="qm-date" class="qm-native" onchange="qmSyncLabels()" aria-label="Date">'
     + '</div>'
     + '</div>';
 }
@@ -1616,7 +1697,7 @@ function saveQuickMemo() {
   var old = document.getElementById('nb-toast');
   if (old) old.remove();
   var t = document.createElement('div');
-  t.id = 'nb-toast'; t.className = 'nb-toast'; t.textContent = '✅ 메모가 저장됐어요';
+  t.id = 'nb-toast'; t.className = 'nb-toast'; t.textContent = 'Memo saved';
   document.body.appendChild(t);
   requestAnimationFrame(function(){ t.classList.add('show'); });
   setTimeout(function(){ t.classList.remove('show'); setTimeout(function(){ t.remove(); }, 300); }, 2200);
@@ -1636,20 +1717,40 @@ function hwEsc(text) {
 // 오늘 날짜 짧은 표기 (홈 위젯 카드 액션용)
 function fmtTodayShort() {
   var d = new Date();
-  var days = ['일','월','화','수','목','금','토'];
-  return (d.getMonth()+1) + '월 ' + d.getDate() + '일 (' + days[d.getDay()] + ')';
+  var days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  return days[d.getDay()] + ', ' + NT_MONTHS[d.getMonth()] + ' ' + d.getDate();
 }
 
 // 홈 위젯 빈 상태 플레이스홀더 (아이콘 + 메시지). 아이콘을 비우면 메시지만.
+//  2026-12-14 사용자 요청('앱 내부 안내 메세지 일괄 제거'): 아이콘 · 문구 없이 빈칸만 둔다. 인자는 부르는 곳이 많아 그대로 받는다.
 function emptyWidget(icon, message) {
-  var msg = String(message == null ? '' : message).split('\n').map(function(line) {
-    return hwEsc(line);
-  }).join('<br>');
-  return '<div class="hw-empty">'
-    + (icon ? '<div style="font-size:24px;margin-bottom:6px;opacity:0.7;">' + icon + '</div>' : '')
-    + '<div>' + msg + '</div>'
-    + '</div>';
+  return '<div class="hw-empty" aria-hidden="true"></div>';
 }
+
+// 위젯 제목 줄 오른쪽 도구 칸을 채운다 (buildCardShell 의 #<id>-tools)
+function hwTools(id, html) {
+  var el = document.getElementById(id + '-tools');
+  if (el) el.innerHTML = html || '';
+}
+// Notion 식 도구 단추 아이콘 (stroke, currentColor)
+var NT_ICO = {
+  filter: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M2 3.5h10M4 7h6M6 10.5h2"/></svg>',
+  sort:   '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M4 2v10M1.8 9.8 4 12l2.2-2.2M10 12V2M7.8 4.2 10 2l2.2 2.2"/></svg>',
+  search: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>',
+  prev:   '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>',
+  next:   '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5"/></svg>',
+  plus:   '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 2v10M2 7h10"/></svg>',
+  open:   '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5.5 2.5h6v6M11.5 2.5 4 10M2.5 6v5.5H8"/></svg>'
+};
+function ntBtn(label, onclick, opts) {
+  opts = opts || {};
+  return '<button type="button" class="nt-btn' + (opts.on ? ' is-on' : '') + (opts.cls ? ' ' + opts.cls : '') + '"'
+    + (opts.title ? ' title="' + hwEsc(opts.title) + '"' : '') + (opts.aria ? ' aria-label="' + hwEsc(opts.aria) + '"' : '')
+    + (opts.on != null ? ' aria-pressed="' + (opts.on ? 'true' : 'false') + '"' : '')
+    + ' onclick="' + onclick + '">' + (opts.ico || '') + (label ? '<span>' + label + '</span>' : '') + '</button>';
+}
+var NT_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var NT_DOW_KO_EN = { '일':'S','월':'M','화':'T','수':'W','목':'T','금':'F','토':'S' };
 
 // 날짜 → 'YYYY-MM-DD' 로컬 키 (캘린더/습관 로그 공용)
 function fmtKey(d) {
@@ -1674,7 +1775,8 @@ var HW_COLS = 6, HW_ROWS = 5;
 
 // v9 — 격자가 6×4 에서 6×5 로 한 줄 늘었다 (2026-09-29).
 //  v8 배치는 버리지 않고 hwMigrateV8 이 옮겨 온다 — 열 수가 같아 자리는 그대로 쓸 수 있다.
-var HW_LKEY = 'home-layout-v9';
+// v10 (2026-12-14) — Notion 시안의 새 기본 배치. v9 · v8 은 지우지 않고 남겨 두고, 옮겨 오지 않는다(새 기본으로 시작).
+var HW_LKEY = 'home-layout-v10';
 var HW_LKEY_V8 = 'home-layout-v8';
 
 // ── 위젯 목록 — Home 과 Recap 이 함께 쓴다 (2026-11-30, 사용자 요청) ──
@@ -1685,34 +1787,36 @@ var HW_LKEY_V8 = 'home-layout-v8';
 //  name = 설정 목록 · 자리 바꾸기 안내에 쓰는 이름(Calendar 가 둘이라 월 · 연으로 가른다). 카드 머리글은 title 그대로.
 //  ⚠️ 기본으로 켜는 위젯의 기본 자리가 판 안에서 겹치지 않게. 꺼 둔 위젯의 def 는 켤 때 찾을 크기다(hwFindFreeSpot).
 var HW_WIDGET_CATALOG = [
-  { id:'cal-widget',       title:'Calendar',       name:'Calendar · 월',  nav:'calendar',  body:'cal-body',       render:'renderHomeCalendar',
-    home:{ def:{c:1,r:1,w:2,h:2}, on:true },  recap:{ def:{c:1,r:1,w:2,h:2}, on:false } },
-  { id:'web-widget',       title:'Web',            nav:'cloud',     body:'web-body',       render:'renderHomeWebWidget',
-    home:{ def:{c:3,r:1,w:2,h:2}, on:true },  recap:{ def:{c:1,r:1,w:2,h:2}, on:false } },
-  { id:'focus-widget',     title:'Focus On',       nav:null,        body:'focus-body',     render:'renderFocusWidget',
+  // 2026-12-14 Notion 시안: Schedule(고른 날 목록) 새로, Gantt → Timeline, 기본 배치를 시안대로
+  { id:'sched-widget',     title:'Schedule',       nav:'week',      body:'sched-body',     render:'renderHomeScheduleWidget',
+    home:{ def:{c:1,r:1,w:4,h:2}, on:true },  recap:{ def:{c:1,r:1,w:3,h:2}, on:false } },
+  { id:'cal-widget',       title:'Calendar',       name:'Calendar · Month', nav:'calendar', body:'cal-body',  render:'renderHomeCalendar',
+    home:{ def:{c:5,r:4,w:2,h:2}, on:true },  recap:{ def:{c:1,r:1,w:2,h:2}, on:false } },
+  { id:'gantt-widget',     title:'Timeline',       nav:'gantt',     body:'gantt-body',     render:'renderHomeGanttMini',
+    home:{ def:{c:1,r:3,w:6,h:1}, on:true },  recap:{ def:{c:1,r:1,w:2,h:2}, on:false } },
+  { id:'focus-widget',     title:'Focus',          nav:null,        body:'focus-body',     render:'renderFocusWidget',
     home:{ def:{c:5,r:1,w:2,h:2}, on:true },  recap:{ def:{c:1,r:1,w:2,h:2}, on:false } },
-  { id:'habit-widget',     title:'Habit Tracker',  name:'Habit Tracker · 7일', nav:'habit',     body:'habit-body',     render:'renderHomeHabitWidget',
-    home:{ def:{c:1,r:3,w:3,h:3}, on:true },  recap:{ def:{c:1,r:1,w:3,h:3}, on:false } },
+  { id:'habit-widget',     title:'Habits',         name:'Habits · 7 days', nav:'habit',  body:'habit-body',     render:'renderHomeHabitWidget',
+    home:{ def:{c:1,r:4,w:2,h:2}, on:true },  recap:{ def:{c:1,r:1,w:3,h:3}, on:false } },
+  { id:'web-widget',       title:'Web',            nav:'cloud',     body:'web-body',       render:'renderHomeWebWidget',
+    home:{ def:{c:3,r:4,w:2,h:2}, on:true },  recap:{ def:{c:1,r:1,w:2,h:2}, on:false } },
   { id:'mandalart-widget', title:'Mandalart',      nav:'mandalart', body:'mandalart-body', render:'renderHomeMandalartWidget',
-    home:{ def:{c:4,r:3,w:2,h:3}, on:true },  recap:{ def:{c:1,r:1,w:2,h:3}, on:true } },
+    home:{ def:{c:4,r:3,w:2,h:3}, on:false }, recap:{ def:{c:1,r:1,w:2,h:3}, on:true } },
   { id:'wheel-widget',     title:'Life Wheel',     nav:'wheel',     body:'wheel-body',     render:'renderHomeLifeWheel',
-    home:{ def:{c:6,r:3,w:1,h:2}, on:true },  recap:{ def:{c:1,r:1,w:1,h:2}, on:false } },
-  // Home 의 6열 5행 한 칸은 Gantt 몫으로 비워 둔다 — 격자가 꽉 차 있으면 켤 때 빈자리를 못 찾아 남과 겹친다
-  { id:'gantt-widget',     title:'Gantt',          nav:'gantt',     body:'gantt-body',     render:'renderHomeGanttMini',
-    home:{ def:{c:6,r:5,w:1,h:1}, on:false }, recap:{ def:{c:1,r:1,w:2,h:2}, on:false } },
+    home:{ def:{c:6,r:3,w:1,h:2}, on:false }, recap:{ def:{c:1,r:1,w:1,h:2}, on:false } },
   // 아래 둘은 2026-11-27 Recap 과 함께 생겼다 (recap.js)
-  { id:'rc-year-widget',   title:'Calendar',       name:'Calendar · 연',  nav:'calendar',  body:'rcyear-body',    render:'renderRecapYearWidget',
+  { id:'rc-year-widget',   title:'Calendar',       name:'Calendar · Year',  nav:'calendar',  body:'rcyear-body',    render:'renderRecapYearWidget',
     home:{ def:{c:1,r:1,w:3,h:3}, on:false }, recap:{ def:{c:3,r:1,w:4,h:3}, on:true } },
-  { id:'rc-track-widget',  title:'Weekly Tracker', nav:null,        body:'rctrk-body',     render:'renderRecapTrackerWidget',
+  { id:'rc-track-widget',  title:'Weekly reviews', nav:null,        body:'rctrk-body',     render:'renderRecapTrackerWidget',
     home:{ def:{c:1,r:1,w:3,h:2}, on:false }, recap:{ def:{c:4,r:4,w:3,h:2}, on:true } },
   // 2026-12-11 사용자 요청: 습관마다 올해 1~12월 달성을 색 칸(히트맵)으로 — 7일짜리 Habit Tracker 와는 다른 위젯이다
-  { id:'rc-habit-widget',  title:'Habit Tracker',  name:'Habit Tracker · 연', nav:'habit', body:'rchabit-body', render:'renderRecapHabitWidget',
+  { id:'rc-habit-widget',  title:'Habits',         name:'Habits · Year', nav:'habit', body:'rchabit-body', render:'renderRecapHabitWidget',
     home:{ def:{c:1,r:1,w:3,h:2}, on:false }, recap:{ def:{c:1,r:4,w:3,h:2}, on:true } },
 ];
 // 판마다 설정 목록에 늘어놓을 순서 — 그 판에서 원래 쓰던 위젯이 먼저
 var HW_BOARD_ORDER = {
-  home:  ['cal-widget', 'web-widget', 'focus-widget', 'habit-widget', 'mandalart-widget', 'wheel-widget', 'gantt-widget', 'rc-year-widget', 'rc-track-widget', 'rc-habit-widget'],
-  recap: ['mandalart-widget', 'rc-year-widget', 'rc-track-widget', 'rc-habit-widget', 'cal-widget', 'web-widget', 'focus-widget', 'habit-widget', 'wheel-widget', 'gantt-widget'],
+  home:  ['sched-widget', 'cal-widget', 'gantt-widget', 'focus-widget', 'habit-widget', 'web-widget', 'mandalart-widget', 'wheel-widget', 'rc-year-widget', 'rc-track-widget', 'rc-habit-widget'],
+  recap: ['mandalart-widget', 'rc-year-widget', 'rc-track-widget', 'rc-habit-widget', 'sched-widget', 'cal-widget', 'web-widget', 'focus-widget', 'habit-widget', 'wheel-widget', 'gantt-widget'],
 };
 // 판 하나의 위젯 목록 — 격자 엔진이 읽는 모양 { id, title, name, nav, body, render, def, on }
 function hwBoardWidgets(boardId) {
@@ -1781,7 +1885,7 @@ function hwLoadLayout() {
   try { raw = localStorage.getItem(HW_LKEY); } catch (e) {}
   if (raw == null) {
     // 옛 배치가 있으면 옮겨 온다 — Home 은 v8, Recap 은 v1 (recap.js recapMigrateV1)
-    var mig = (_hwBoard.id === 'home') ? hwMigrateV8() : (typeof _hwBoard.migrate === 'function' ? _hwBoard.migrate() : null);
+    var mig = (_hwBoard.id === 'home') ? null : (typeof _hwBoard.migrate === 'function' ? _hwBoard.migrate() : null);
     if (mig) { hwSaveLayout(mig); return mig; }
     return {};
   }
@@ -1916,10 +2020,10 @@ function hwMakeRoom(id, w, h) {
 function hwPaletteSync() {
   var page = document.querySelector('.home-page'), old = document.getElementById('hw-palette');
   if (!page || !_hwEditOn) { if (old) old.remove(); return; }
-  var html = '<span class="hw-pal-h">위젯</span>' + HOME_WIDGETS.map(function (w) {
+  var html = '<span class="hw-pal-h">Widgets</span>' + HOME_WIDGETS.map(function (w) {
     var on = hwVisible(w.id), nm = hwEsc(w.name || w.title);
     return '<button type="button" class="hw-pal-chip' + (on ? ' is-on' : '') + '" aria-pressed="' + on + '" onclick="hwPaletteToggle(\'' + w.id + '\')"'
-      + ' title="' + (on ? '누르면 이 화면에서 내립니다' : '누르면 이 화면에 올립니다') + '">' + nm + '</button>';
+      + ' title="' + (on ? 'Remove from this page' : 'Add to this page') + '">' + nm + '</button>';
   }).join('');
   if (!old) {
     old = document.createElement('div');
@@ -1931,9 +2035,9 @@ function hwPaletteSync() {
 }
 function hwPaletteToggle(id) {
   var on = hwVisible(id);
-  if (on && hwVisibleWidgets().length <= 1) { hwToast('위젯을 모두 내릴 수는 없습니다'); return; }
-  if (hwSetVisible(id, !on) === false) hwToast('격자가 꽉 찼습니다 — 다른 위젯을 먼저 내려 주세요');
-  else if (_hwShrunk) hwToast(_hwShrunk + ' 위젯을 줄여 자리를 만들었습니다');
+  if (on && hwVisibleWidgets().length <= 1) { hwToast('Keep at least one widget'); return; }
+  if (hwSetVisible(id, !on) === false) hwToast('The grid is full — remove a widget first');
+  else if (_hwShrunk) hwToast(_hwShrunk + ' was made smaller to make room');
 }
 function hwToast(msg) { if (typeof showNbToast === 'function') showNbToast(msg); else alert(msg); }
 
@@ -1943,7 +2047,20 @@ function buildHomeLayout() {
     var p = hwPlace(w.id);
     return buildCardShell(w.id, w.title, w.nav, w.body, p);
   }).join('');
-  return '<div class="home-page"><div class="home-grid" id="home-grid">' + cards + '</div></div>';
+  return '<div class="home-page">' + ntPageHead(_hwBoard.id === 'home' ? 'Today' : 'Recap') + '<div class="home-grid" id="home-grid">' + cards + '</div></div>';
+}
+
+// Notion 식 페이지 제목 (2026-12-14) — Today · Recap 이 함께 쓴다
+function ntPageHead(title) {
+  // 2026-12-14 2단계: 모든 페이지가 위쪽 제목 줄(#topbar)을 쓰므로 PC · 폰 모두 따로 그리지 않는다
+  return '';
+  var d = new Date();
+  var sub = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()] + ', '
+    + ['January','February','March','April','May','June','July','August','September','October','November','December'][d.getMonth()]
+    + ' ' + d.getDate() + ', ' + d.getFullYear();
+  var wk = (typeof getWeekKey === 'function') ? String(getWeekKey()).split('-W')[1] : '';
+  return '<header class="nt-page-head"><h1 class="nt-page-title">' + title + '</h1>'
+    + '<div class="nt-page-sub"><span>' + sub + '</span>' + (wk ? '<span>Week ' + parseInt(wk, 10) + '</span>' : '') + '</div></header>';
 }
 
 function renderHomeView() {
@@ -2003,13 +2120,13 @@ function renderHomeEditBtn() {
   var slot = document.getElementById('topbar-home-slot');
   if (!slot) return;
   slot.innerHTML = _hwEditOn
-    ? '<button type="button" class="btn-primary hw-edit-btn is-on" onclick="hwSetEditMode(false)" aria-pressed="true">완료</button>'
+    ? '<button type="button" class="btn-primary hw-edit-btn is-on" onclick="hwSetEditMode(false)" aria-pressed="true">Done</button>'
     : '<button type="button" class="btn-secondary hw-edit-btn" onclick="hwSetEditMode(true)" aria-pressed="false"'
-      + ' title="위젯을 올리고 내리고, 옮기고, 크기를 바꿉니다">'
+      + ' title="Add, remove, move and resize widgets">'
       + '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
       + '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/>'
       + '<rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 14v6M14 17h6"/></svg>'
-      + '<span>위젯 배치</span></button>';
+      + '<span>Edit layout</span></button>';
 }
 
 function hwSetEditMode(on) {
@@ -2073,7 +2190,7 @@ function hwAddTrackHandles(grid) {
 function hwMakeTrackHandle(kind, idx, offset) {
   var h = document.createElement('div');
   h.className = 'hw-track hw-track-' + kind;
-  h.title = (kind === 'col') ? '드래그해 열 너비 조정' : '드래그해 행 높이 조정';
+  h.title = (kind === 'col') ? 'Drag to resize the column' : 'Drag to resize the row';
   h.style[kind === 'col' ? 'left' : 'top'] = offset + 'px';
   h.addEventListener('mousedown', function (e) { hwTrackDrag(e, kind, idx, h, offset); });
   // 경계선에 올리기만 해도 칸 구역을 보여 준다 — 끌기 전에 어디가 몇 번째 칸인지 알 수 있게
@@ -2215,7 +2332,7 @@ function hwClearGhost() {
 }
 // 자리 미리보기에 크기를 적는다 — '2 × 3 칸'
 function hwGhostLabel(g, p, ok) {
-  g.textContent = ok ? (p.w + ' × ' + p.h + ' 칸') : '겹쳐서 놓을 수 없음';
+  g.textContent = ok ? (p.w + ' × ' + p.h) : 'Overlaps another widget';
 }
 
 // ── 편집 안내선 (2026-11-11) ──────────────────
@@ -2237,8 +2354,8 @@ function hwGuideShow(activeId, peek) {
     for (var c = 1; c <= HW_COLS; c++) {
       var free = !occ[r][c];
       // 맨 윗줄에는 열 번호, 맨 왼쪽 줄에는 행 번호를 적는다
-      var lbl = (r === 1 ? '<span class="hw-gnum hw-gnum-c">' + c + '열</span>' : '')
-              + (c === 1 ? '<span class="hw-gnum hw-gnum-r">' + r + '행</span>' : '');
+      var lbl = (r === 1 ? '<span class="hw-gnum hw-gnum-c">C' + c + '</span>' : '')
+              + (c === 1 ? '<span class="hw-gnum hw-gnum-r">R' + r + '</span>' : '');
       html += '<div class="hw-gcell' + (free ? ' is-free' : '') + '" style="grid-column:' + c + ';grid-row:' + r + '">' + lbl + '</div>';
     }
   }
@@ -2260,7 +2377,7 @@ function hwGuideHide() {
 function hwTrackBadge(grid, isCol, idx, sizes) {
   var b = grid.querySelector('.hw-track-badge');
   if (!b) { b = document.createElement('div'); b.className = 'hw-track-badge'; grid.appendChild(b); }
-  var name = isCol ? '열' : '행';
+  var name = isCol ? 'Col ' : 'Row ';
   b.textContent = (idx + 1) + name + ' ' + Math.round(sizes[idx]) + 'px  |  ' + (idx + 2) + name + ' ' + Math.round(sizes[idx + 1]) + 'px';
 }
 
@@ -2299,7 +2416,7 @@ function hwAddGridDrop(grid) {
     g.classList.toggle('is-swap', !!plan.swap);
     if (plan.swap) {
       var od = hwDef(plan.swap);
-      g.textContent = (od ? (od.name || od.title) : '') + ' 와 자리 바꾸기 · ' + plan.p.w + ' × ' + plan.p.h + ' 칸';
+      g.textContent = (od ? (od.name || od.title) : '') + ' — swap · ' + plan.p.w + ' × ' + plan.p.h;
     } else hwGhostLabel(g, plan.p, plan.ok);
   });
   grid.addEventListener('drop', function (e) {
@@ -2337,7 +2454,7 @@ function hwAddResizeGrip(card, id) {
   if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
   var grip = document.createElement('div');
   grip.className = 'hw-grip';
-  grip.title = '드래그해 칸 단위로 크기 조정';
+  grip.title = 'Drag to resize';
   card.appendChild(grip);
   // 손잡이에 올리기만 해도 칸 구역을 보여 준다
   grip.addEventListener('mouseenter', function () { if (!_hwEditing) hwGuideShow(id, true); });

@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  var SW_URL  = './sw.js?v=20261214b';   /* @@BUILD:SW_URL — build-sw.js가 자동 갱신 */
+  var SW_URL  = './sw.js?v=20261214h';   /* @@BUILD:SW_URL — build-sw.js가 자동 갱신 */
   // 지금 화면 파일 묶음의 빌드 번호 (설정 > 버전 이 보여 준다). SW_URL 은 빌드마다 바뀌므로 늘 맞다 — APK 에도 이 파일이 들어간다.
   window.TASKLOG_BUILD = 'v' + SW_URL.replace(/^.*[?&]v=/, '');
   var isHttps = location.protocol === 'https:';
@@ -91,7 +91,7 @@
     var x = document.createElement('button');
     x.className = 'pwa-toast-x';
     x.type = 'button';
-    x.setAttribute('aria-label', '닫기');
+    x.setAttribute('aria-label', 'Close');
     x.textContent = '✕';
     x.onclick = close;
     el.appendChild(x);
@@ -153,7 +153,7 @@
   }
 
   function promptUpdate(worker) {
-    toast('새 버전이 준비되었습니다.', '업데이트', function () {
+    toast('A new version is ready.', 'Update', function () {
       worker.postMessage({ type: 'SKIP_WAITING' });
     });
   }
@@ -195,7 +195,7 @@
       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
       '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>' +
       '<polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' +
-      '<span>앱 설치</span>';
+      '<span>Install app</span>';
     b.onclick = function () {
       if (!deferredPrompt) return;
       deferredPrompt.prompt();
@@ -223,7 +223,7 @@
     setDismissed();
     var b = document.getElementById('pwa-install-btn');
     if (b) b.remove();
-    toast('TaskLog가 설치되었습니다.', null, null, 3000);
+    toast('TaskLog installed.', null, null, 3000);
   });
 
   // iOS Safari 는 beforeinstallprompt 가 없음 → 안내 문구
@@ -231,7 +231,7 @@
     if (!isIOS || html.classList.contains('pwa-standalone') || dismissed()) return;
     if (!isHttps) return;
     setTimeout(function () {
-      toast('공유 → "홈 화면에 추가"로 앱처럼 사용할 수 있어요.', '알겠어요', setDismissed, 12000);
+      toast('Use Share → “Add to Home Screen” to install.', 'OK', setDismissed, 12000);
     }, 4000);
   });
 
@@ -239,7 +239,7 @@
   window.tasklogShowInstall = function () {
     try { localStorage.removeItem(DISMISS_KEY); } catch (e) {}
     if (deferredPrompt) showInstallButton();
-    else toast('브라우저 메뉴에서 "앱 설치 / 홈 화면에 추가"를 선택하세요.', null, null, 5000);
+    else toast('Choose “Install app” in the browser menu.', null, null, 5000);
   };
 
   /* ── 6. 매니페스트 바로가기 (?page=todo&focus=today 등) ── */
@@ -366,10 +366,10 @@
   /* ── 9. 온라인/오프라인 표시 ─────────────────────────────── */
   var offlineClose = null;
   window.addEventListener('offline', function () {
-    if (!offlineClose) offlineClose = toast('오프라인 — 변경사항은 연결 후 동기화됩니다.');
+    if (!offlineClose) offlineClose = toast('Offline — changes will sync when you reconnect.');
   });
   window.addEventListener('online', function () {
     if (offlineClose) { offlineClose(); offlineClose = null; }
-    toast('다시 연결되었습니다.', null, null, 2500);
+    toast('Back online.', null, null, 2500);
   });
 })();

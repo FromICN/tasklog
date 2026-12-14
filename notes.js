@@ -132,7 +132,7 @@ function notesSectionLabel(task) {
   var sg = (task.mdtGoal && task.mdtGoal.sgId) || (task.mdtAction && task.mdtAction.sgId) || null;
   var yr = (task.mdtGoal && task.mdtGoal.year) || (task.mdtAction && task.mdtAction.year) || null;
   if (sg != null && typeof wbsGoalText === 'function') return wbsGoalText(sg, task.lwSectionName || 'Section', yr);
-  return task.lwSectionName || '📂 미분류';
+  return task.lwSectionName || 'No section';
 }
 function notesTaskPassesSecFilter(task) { return !_notesSecFilter[notesTaskSectionKey(task)]; }
 
@@ -169,7 +169,7 @@ function notesDistinctSections() {
     if (a === '_') return 1; if (b === '_') return -1;
     return mdtSectionRank(yr, a) - mdtSectionRank(yr, b);
   });
-  return keys.map(function(k){ return { key: k, label: (k === '_') ? '📂 미분류' : present[k] }; });
+  return keys.map(function(k){ return { key: k, label: (k === '_') ? 'No section' : present[k] }; });
 }
 
 function notesSetSearch(val) { _notesSearch = (val || '').trim(); renderNoteBoard(); }
@@ -203,10 +203,10 @@ function notesSecFilterPanelHtml() {
       + '<span>' + escNb(s.label) + '</span></label>';
   }).join('');
   return '<div class="wbs-titlefilter">'
-    + '<div class="wbs-titlefilter-head"><span>표시 항목(Section)</span>'
+    + '<div class="wbs-titlefilter-head"><span>Sections</span>'
     +   '<span class="wbs-tf-actions">'
-    +     '<button onclick="notesSecFilterAll(true,event)">전체</button>'
-    +     '<button onclick="notesSecFilterAll(false,event)">해제</button>'
+    +     '<button onclick="notesSecFilterAll(true,event)">All</button>'
+    +     '<button onclick="notesSecFilterAll(false,event)">None</button>'
     +   '</span></div>'
     + '<div class="wbs-titlefilter-list">' + items + '</div>'
     + '</div>';
@@ -218,11 +218,11 @@ function renderNotesTools() {
   var _active = notesFilterActive();
   var _sval = escNb(_notesSearch).replace(/"/g, '&quot;');
   slot.innerHTML = '<div class="wbs-title-tools" style="position:relative;">'
-    + '<button class="bd-colpick-btn' + (_active ? ' on' : '') + '" id="notes-search-btn" title="검색 · 필터" onclick="notesToggleSearch(event)">'
+    + '<button class="bd-colpick-btn' + (_active ? ' on' : '') + '" id="notes-search-btn" title="Search and filter" aria-label="Search and filter" onclick="notesToggleSearch(event)">'
     + _icon + '</button>'
     + (_notesSearchOpen
         ? '<div class="bd-colpick-panel" onclick="event.stopPropagation();" onmousedown="event.stopPropagation();">'
-          + '<div class="bd-colpick-search-wrap"><input type="text" class="bd-colpick-search" id="notes-search-inp" placeholder="Memo · Task · To Do 검색"'
+          + '<div class="bd-colpick-search-wrap"><input type="text" class="bd-colpick-search" id="notes-search-inp" placeholder="Search" aria-label="Search"'
           + ' value="' + _sval + '" oninput="notesSetSearch(this.value)" onclick="event.stopPropagation();" onmousedown="event.stopPropagation();"></div>'
           + appPeriodNoteHtml()
           + notesSecFilterPanelHtml()
@@ -250,13 +250,13 @@ function renderNotesView() {
     '<div class="nb-layout">'
     + '<div class="nb-write-panel">'
     // 안내 문구(placeholder)는 2026-11-26, 입력칸 왼쪽의 '+ Memo' 이름표는 2026-11-27 사용자 요청으로 뺐다. 화면 읽기용 이름만 남긴다.
-    + '<textarea class="nb-textarea" id="nb-input" rows="1" aria-label="메모 입력 (Enter 추가 · Shift+Enter 줄바꿈)" onkeydown="nbInputKeyDown(event)" oninput="nbFitInput(this)"></textarea>'
+    + '<textarea class="nb-textarea" id="nb-input" rows="1" aria-label="New memo" onkeydown="nbInputKeyDown(event)" oninput="nbFitInput(this)"></textarea>'
     + '<button class="nb-add-btn" onclick="nbAddNote()">+ Memo</button>'
     + '</div>'
     + '<div class="nb-board" id="nb-board">'
-    + buildNbColumn('memo', 'Archiving', '작성한 메모가 여기 쌓여요')
-    + buildNbColumn('task', 'Task', '미완료 Task가 모두 표시돼요')
-    + buildNbColumn('step', 'To Do', '미완료 To Do가 모두 표시돼요')
+    + buildNbColumn('memo', 'Archiving', '')
+    + buildNbColumn('task', 'Task', '')
+    + buildNbColumn('step', 'To Do', '')
     + '</div>'
     + '</div>';
   renderNotesTools();
@@ -312,7 +312,7 @@ function buildMemoCard(note) {
   var dueStr = '';
   if (note.dueDate) {
     var dp = note.dueDate.split('-');
-    dueStr = parseInt(dp[1],10) + '월 ' + parseInt(dp[2],10) + '일';
+    dueStr = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(dp[1],10) - 1] + ' ' + parseInt(dp[2],10);
     if (note.dueTime) dueStr += ' ' + note.dueTime;
   }
   var dueHtml = dueStr ? '<span class="nb-card-due">📅 ' + dueStr + '</span>' : '';
@@ -320,7 +320,7 @@ function buildMemoCard(note) {
   // 고치는 중인 카드는 끌 수 없다 — 끌기가 살아 있으면 편집창 안에서 글자를 고를 수 없다
   var editing = memoIsEditing(note.id);
   return '<div class="nb-card nb-card-memo' + (editing ? ' is-editing' : '') + '" draggable="' + (editing ? 'false' : 'true') + '" data-kind="memo" data-note-id="' + note.id + '"'
-    + (editing ? '' : ' onclick="memoEditOpen(this.dataset.noteId, event)" title="누르면 고칠 수 있어요"')
+    + (editing ? '' : ' onclick="memoEditOpen(this.dataset.noteId, event)" title="Click to edit"')
     + ' ondragstart="nbDragStart(event)" ondragover="nbCardDragOver(event,this)" ondrop="nbCardDrop(event,this)">'
     + '<div class="nb-card-strip" style="background:#555;"></div>'
     + '<div class="nb-card-body">'
@@ -329,8 +329,8 @@ function buildMemoCard(note) {
     + '<div class="nb-card-footer">'
     + '<span class="nb-card-time">'+timeStr+'</span>'
     + '<span class="nb-card-acts">'
-    + (editing ? '' : '<button class="nb-card-edit" title="고치기" onclick="memoEditOpen(this.closest(\'.nb-card\').dataset.noteId, event)">✎</button>')
-    + '<button class="nb-card-del" title="지우기" onclick="event.stopPropagation();deleteNote(this.closest(\'.nb-card\').dataset.noteId)">✕</button>'
+    + (editing ? '' : '<button class="nb-card-edit" title="Edit" aria-label="Edit" onclick="memoEditOpen(this.closest(\'.nb-card\').dataset.noteId, event)">✎</button>')
+    + '<button class="nb-card-del" title="Delete" aria-label="Delete" onclick="event.stopPropagation();deleteNote(this.closest(\'.nb-card\').dataset.noteId)">✕</button>'
     + '</span>'
     + '</div>'
     + '</div>'
@@ -352,7 +352,7 @@ function buildTaskCard(task) {
   else if (task.lwSectionName) proj = (_em ? _em + ' ' : '') + task.lwSectionName;
   var projHtml = proj ? '<div class="nb-card-taskref">'+escNb(proj)+'</div>' : '';
   return '<div class="nb-card" draggable="true" data-kind="task" data-task-id="' + task.id + '"'
-    + ' style="cursor:pointer;" title="클릭하면 상세 보기"'
+    + ' style="cursor:pointer;" title="Open"'
     + ' onclick="openDetailPanel(' + task.id + ')"'
     + ' ondragstart="nbDragStart(event)" ondragover="nbCardDragOver(event,this)" ondrop="nbCardDrop(event,this)">'
     + '<div class="nb-card-strip" style="background:var(--success);"></div>'
@@ -369,7 +369,7 @@ function buildTaskCard(task) {
 function buildStepCard(task, step) {
   var dueHtml = nbDueBadgeIso(step.dueDateTime, step.hasTime);
   return '<div class="nb-card" draggable="true" data-kind="step" data-task-id="' + task.id + '" data-step-id="' + step.id + '"'
-    + ' style="cursor:pointer;" title="클릭하면 상위 Task 와 이 To Do 를 엽니다"'
+    + ' style="cursor:pointer;" title="Open"'
     + ' onclick="if(typeof tlOpenStep===\'function\')tlOpenStep(' + task.id + ',' + step.id + ');else openDetailPanel(' + task.id + ')"'
     + ' ondragstart="nbDragStart(event)" ondragover="nbCardDragOver(event,this)" ondrop="nbCardDrop(event,this)">'
     + '<div class="nb-card-strip" style="background:var(--info);"></div>'
@@ -426,15 +426,15 @@ function memoEscText(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;
 
 function memoEditorHtml() {
   var st = _memoEdit || { text: '' };
-  var hint = tlTouchKeyboard() ? '' : 'Enter 저장 · Shift+Enter 줄바꿈 · Esc 취소';
+  var hint = tlTouchKeyboard() ? '' : '';
   return '<div class="memo-edit" onclick="event.stopPropagation()">'
-    + '<textarea class="memo-edit-ta" id="memo-edit-ta" rows="2" aria-label="메모 고치기"' + (hint ? ' title="' + hint + '"' : '')
+    + '<textarea class="memo-edit-ta" id="memo-edit-ta" rows="2" aria-label="Edit memo"' + (hint ? ' title="' + hint + '"' : '')
     + ' oninput="memoEditInput(this)" onkeydown="memoEditKey(event)" onkeyup="memoEditCaret(this)" onmouseup="memoEditCaret(this)">'
     + memoEscText(st.text) + '</textarea>'
     + '<div class="memo-edit-bar">'
     + '<span class="memo-edit-hint">' + hint + '</span>'
-    + '<button type="button" class="memo-edit-btn" onclick="memoEditCancel()">취소</button>'
-    + '<button type="button" class="memo-edit-btn is-primary" onclick="memoEditSave()">저장</button>'
+    + '<button type="button" class="memo-edit-btn" onclick="memoEditCancel()">Cancel</button>'
+    + '<button type="button" class="memo-edit-btn is-primary" onclick="memoEditSave()">Save</button>'
     + '</div></div>';
 }
 
@@ -476,7 +476,7 @@ function memoEditSave(quiet) {
   var ta = document.getElementById('memo-edit-ta');
   var text = String(ta ? ta.value : st.text).trim();
   if (!text) {
-    showNbToast('빈 메모는 저장하지 않았어요 — 지우려면 ✕');
+    showNbToast('Empty memo not saved — use ✕ to delete');
   } else {
     loadNotes();                                   // 다른 기기에서 온 값 위에 고친다
     var n = notesData.find(function(x){ return String(x.id) === String(st.id); });
@@ -583,7 +583,7 @@ function nbDrop(e, colEl) {
   _nbDropAt = { x: e.clientX, y: e.clientY };
   nbApplyMove(d, colEl.dataset.nbType || colEl.id.replace('nbcol-', ''));   // memo | task | step (Home 위젯은 data-nb-type)
 }
-var _nbDropAt = null;        // 놓은 자리 — 칼럼이 없는 Home 위젯에서 'Task 고르기' 창을 그 옆에 띄운다
+var _nbDropAt = null;        // 놓은 자리 — 칼럼이 없는 Home 위젯에서 'Choose a task' 창을 그 옆에 띄운다
 
 // 끄는 동안의 표시를 모두 걷는다. 놓으면서 다시 그리면 끌던 카드가 사라져 dragend 가 문서까지 오지 않는다 → 놓을 때도 부른다
 function nbDragClear() {
@@ -661,7 +661,7 @@ function nbApplyMove(d, target) {
   if (d.kind === 'task') {
     var src = (typeof tasks !== 'undefined') ? tasks.find(function(t){ return t.id === d.taskId; }) : null;
     var n = src && src.steps ? src.steps.length : 0;
-    if (n && !confirm('"' + String(src.text || '').replace(/^\[\d{6}\]\s*/, '') + '" 에 To Do ' + n + '개가 있습니다.\n옮기면 그 To Do 가 함께 지워집니다. 옮길까요?')) return;
+    if (n && !confirm('“' + String(src.text || '').replace(/^\[\d{6}\]\s*/, '') + '” has ' + n + ' to-dos. Moving it deletes them. Move?')) return;
   }
   var scroll = nbWidgetScroll();
   nbMove(d, target);
@@ -676,7 +676,7 @@ function nbMove(d, target) {
     if (target === 'task') {
       nbRemoveNote(note.id);
       if (typeof addTask === 'function') addTask(note.text, note.dueDate, note.dueTime);
-      showNbToast('✅ TASK로 이동했어요');
+      showNbToast('Moved to Task');
     } else if (target === 'step') {
       nbStartStepLink({ mode:'memo', sourceId:note.id, text:note.text, dueDate:note.dueDate, dueTime:note.dueTime });
     }
@@ -690,7 +690,7 @@ function nbMove(d, target) {
     if (target === 'memo') {
       createNote(task.text, nbIsoToDateStr(task.dueDateTime), nbIsoToTimeStr(task.dueDateTime, task.hasTime));
       if (typeof deleteTask === 'function') deleteTask(task.id);
-      showNbToast('🗄️ Archiving으로 이동했어요');
+      showNbToast('Moved to Archiving');
     } else if (target === 'step') {
       nbStartStepLink({ mode:'task', sourceId:task.id, text:task.text,
         dueDate:nbIsoToDateStr(task.dueDateTime), dueTime:nbIsoToTimeStr(task.dueDateTime, task.hasTime),
@@ -708,11 +708,11 @@ function nbMove(d, target) {
     if (target === 'task') {
       nbRemoveStep(pt.id, st.id);
       if (typeof addTask === 'function') addTask(st.text, sDate, sTime);
-      showNbToast('✅ TASK로 승격했어요');
+      showNbToast('Turned into a task');
     } else if (target === 'memo') {
       nbRemoveStep(pt.id, st.id);
       createNote(st.text, sDate, sTime);
-      showNbToast('🗄️ Archiving으로 이동했어요');
+      showNbToast('Moved to Archiving');
     }
     return;
   }
@@ -763,10 +763,10 @@ function nbPickerItemsHtml(q){
     if(!q) return true;
     return String(t.text||'').toLowerCase().indexOf(q)>=0;
   });
-  if(!list.length) return '<div class="nb-picker-empty">검색 결과가 없어요</div>';
+  if(!list.length) return '';
   return list.map(function(t){
     var due=t.dueDateTime ? nbFmtPickerDue(t.dueDateTime) : '';
-    var label=escNb(String(t.text||'').replace(/^\[\d{6}\] /,'')) || '(제목 없음)';
+    var label=escNb(String(t.text||'').replace(/^\[\d{6}\] /,'')) || '(Untitled)';
     return '<div class="nb-picker-item" onclick="nbAssignStep('+t.id+')">'
       + '<span class="nb-picker-dot">•</span>'
       + '<span class="nb-picker-item-text">'+label+'</span>'
@@ -786,18 +786,18 @@ function showStepPicker(excludeId) {
   _nbPickerTasks = all;
   if (all.length === 0) {
     _nbPending = null;
-    showNbToast('연결할 TASK가 없어요. 먼저 TASK를 추가하세요.');
+    showNbToast('Add a task first.');
     return;
   }
   var picker = document.createElement('div');
   picker.className = 'nb-step-picker';
   picker.innerHTML =
-    '<div class="nb-picker-header">🪜 연결할 TASK 선택</div>'
-    + '<input type="text" class="nb-picker-search" id="nb-picker-search" placeholder="🔍 TASK 검색..."'
+    '<div class="nb-picker-header">Choose a task</div>'
+    + '<input type="text" class="nb-picker-search" id="nb-picker-search" placeholder="Search" aria-label="Search"'
     + ' oninput="nbFilterPicker(this.value)" onkeydown="if(event.key===\'Escape\'){nbCancelStepLink();}">'
     + '<div class="nb-picker-list" id="nb-picker-list">' + nbPickerItemsHtml('') + '</div>'
     + '<div class="nb-picker-footer">'
-    + '<button class="nb-picker-cancel" onclick="nbCancelStepLink()">취소</button>'
+    + '<button class="nb-picker-cancel" onclick="nbCancelStepLink()">Cancel</button>'
     + '</div>';
   var col = document.getElementById('nbcol-step');
   if (col) col.appendChild(picker);
@@ -822,7 +822,7 @@ function nbAssignStep(taskId) {
   if (p.mode === 'memo') nbRemoveNote(p.sourceId);
   else if (p.mode === 'task' && typeof deleteTask === 'function') deleteTask(p.sourceId); // 전체 재렌더
   nbRefresh(scroll);
-  showNbToast('📋 TO DO로 연결됐어요');
+  showNbToast('Added as a to-do');
 }
 
 function nbCancelStepLink() {
@@ -830,7 +830,7 @@ function nbCancelStepLink() {
   removeStepPickers();
 }
 
-// 떠 있는 'Task 고르기' 창(Home 위젯)은 바깥을 누르면 닫는다 — 옮기지 않는다
+// 떠 있는 'Choose a task' 창(Home 위젯)은 바깥을 누르면 닫는다 — 옮기지 않는다
 document.addEventListener('mousedown', function(e) {
   var p = document.querySelector('.nb-step-picker.is-float');
   if (p && !p.contains(e.target)) nbCancelStepLink();
@@ -864,11 +864,11 @@ function renderHomeNotesWidget() {
   if (!el) return;
   var recent = getArchivingNotes().slice(0, 4);
   var html = '<div class="hw-notes-write">'
-    + '<input type="text" class="hw-notes-input" id="hw-notes-inp" placeholder="빠른 메모..."'
+    + '<input type="text" class="hw-notes-input" id="hw-notes-inp" aria-label="Quick memo"'
     + ' onkeydown="if(event.key===\'Enter\'){ hwQuickNote();}">'
     + '<button class="hw-notes-add" onclick="hwQuickNote()">+</button>'
     + '</div>'
-    + (recent.length === 0 ? '<div class="hw-empty">메모가 없어요!</div>' : '')
+    + (recent.length === 0 ? '' : '')
     + recent.map(function(n){
         return '<div class="hw-note-item"><span class="hw-note-text">'+escNb(n.text)+'</span></div>';
       }).join('');

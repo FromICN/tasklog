@@ -68,7 +68,7 @@ function wbsAttachSecResize() {
   if (!head || head.querySelector('.cr-handle')) return;
   var h = document.createElement('div');
   h.className = 'cr-handle wbs-sec-handle';
-  h.title = '끌어서 Section 칸 폭 조정 · 두 번 누르면 원래대로';
+  h.title = 'Drag to resize · double-click to reset';
   head.appendChild(h);
   h.addEventListener('click', function (e) { e.stopPropagation(); });
   h.addEventListener('dblclick', function (e) {
@@ -167,10 +167,10 @@ function handleWbsYearSelect(val) {
 
 function promptNewWbsYear() {
   var def = wbsYearVal() + 1;
-  var input = prompt('추가할 연도를 입력하세요', def);
+  var input = prompt('Year to add', def);
   if (input == null) return;
   var y = parseInt(input, 10);
-  if (isNaN(y) || y < 2000 || y > 2100) { alert('2000~2100 사이의 연도를 입력하세요.'); return; }
+  if (isNaN(y) || y < 2000 || y > 2100) { alert('Enter a year between 2000 and 2100.'); return; }
   if (typeof appSetYear === 'function') appSetYear(y);
 }
 
@@ -182,15 +182,15 @@ function renderWbsTitleYear() {
   if (years.indexOf(cur) === -1) years.push(cur);
   years.sort(function(a, b){ return b - a; });
   var opts = years.map(function(y){
-    return '<option value="' + y + '"' + (y === cur ? ' selected' : '') + '>' + y + '년</option>';
+    return '<option value="' + y + '"' + (y === cur ? ' selected' : '') + '>' + y + '</option>';
   }).join('');
-  opts += '<option value="__new__">+ 새 연도 추가</option>';
-  opts += '<option value="__delete__">🗑 현재 연도 삭제</option>';
+  opts += '<option value="__new__">+ Add year</option>';
+  opts += '<option value="__delete__">Delete this year</option>';
   // 기간은 설정 > 화면의 표시 기간이 맡는다 (패널에 한 줄로 알려 준다)
   var _titleFilterActive = Object.keys(_wbsTitleFilter).length > 0;
   var _panelOn = _wbsSearchOpen || _wbsSearch || _titleFilterActive;
   slot.innerHTML = '<div class="wbs-title-tools" style="position:relative;">'
-    + '<button class="bd-colpick-btn' + (_panelOn ? ' on' : '') + '" id="wbs-search-btn" title="검색 · 제목 필터" onclick="wbsToggleSearch(event)">'
+    + '<button class="bd-colpick-btn' + (_panelOn ? ' on' : '') + '" id="wbs-search-btn" title="Search" aria-label="Search" onclick="wbsToggleSearch(event)">'
     + (typeof BD_FILTER_ICON !== 'undefined' ? BD_FILTER_ICON : '\uD83D\uDD0D') + '</button>'
     + (_wbsSearchOpen
         ? '<div class="bd-colpick-panel" onclick="event.stopPropagation();" onmousedown="event.stopPropagation();">'
@@ -300,8 +300,8 @@ function wbsSectionLabel(lk, lwSecs) {
   if (sec) return (sec.emoji ? sec.emoji + ' ' : '') + sec.name;
   var mdt = wbsLiveMdt();
   var sg = mdt ? (mdt.subGoals || []).find(function(s){ return s.id === idx + 1; }) : null;
-  if (sg) return (sg.emoji ? sg.emoji + ' ' : '') + (sg.text || ('영역 ' + (idx + 1)));
-  return '영역 ' + (idx + 1);
+  if (sg) return (sg.emoji ? sg.emoji + ' ' : '') + (sg.text || ('Area ' + (idx + 1)));
+  return 'Area ' + (idx + 1);
 }
 
 // ── 우측 컬럼: START / DUE / STATUS (날짜는 TASK 행에만 표시) ──
@@ -343,8 +343,8 @@ function wbsLinkedText(task, dir) {
 //  여러 개면 '이름 외 n' 으로 줄여 보이고, 전부는 마우스를 올리면 보인다.
 function wbsLinkedCol(task, dir) {
   var names = wbsLinkedNames(task, dir);
-  var txt = names.length > 1 ? names[0] + ' 외 ' + (names.length - 1) : (names[0] || '');
-  return wbsCell(wbsColDef(dir), txt, 't:' + task.id + ':' + dir, names.length ? names.join('\n') + '\n(눌러서 고치기)' : '눌러서 연계 Task 걸기');
+  var txt = names.length > 1 ? names[0] + ' +' + (names.length - 1) : (names[0] || '');
+  return wbsCell(wbsColDef(dir), txt, 't:' + task.id + ':' + dir, names.length ? names.join('\n') + '' : 'Link a task');
 }
 
 function wbsStartCol(task) {
@@ -365,15 +365,15 @@ function wbsDueCol(task) {
 //  기본으로 켜진 칸은 예전 다섯 칸 그대로다. 표시 여부는 wbsColVis (이 기기 전용).
 //  edit: 'status' · 'date' · 'list' · 'text' = 칸을 누르면 그 자리에서 고친다(wbsEditCell). 없으면 읽기 전용.
 var WBS_COLS = [
-  { key: 'prev',     label: '선행 Task', cls: 'wbs-col-prev',        on: true,  edit: 'link'   },
-  { key: 'next',     label: '후행 Task', cls: 'wbs-col-next',        on: true,  edit: 'link'   },
+  { key: 'prev',     label: 'Before', cls: 'wbs-col-prev',        on: true,  edit: 'link'   },
+  { key: 'next',     label: 'After', cls: 'wbs-col-next',        on: true,  edit: 'link'   },
   { key: 'start',    label: 'Start',     cls: 'wbs-col-start',       on: true,  edit: 'date'   },
   { key: 'due',      label: 'Due',       cls: 'wbs-col-due',         on: true,  edit: 'date'   },
   { key: 'status',   label: 'Status',    cls: 'wbs-col-status-cell', on: true,  edit: 'status' },
   { key: 'project',  label: 'Project',   cls: 'wbs-col-project',     on: false },
   { key: 'progress', label: 'To Do',     cls: 'wbs-col-progress',    on: false },
-  { key: 'work',     label: '수행 시간', cls: 'wbs-col-work',        on: false },
-  { key: 'donedate', label: '완료일',    cls: 'wbs-col-donedate',    on: false },
+  { key: 'work',     label: 'Worked', cls: 'wbs-col-work',        on: false },
+  { key: 'donedate', label: 'Done',    cls: 'wbs-col-donedate',    on: false },
   { key: 'coworker', label: 'Coworker',  cls: 'wbs-col-coworker',    on: false, edit: 'list'   },
   { key: 'upstream', label: 'UpStream',  cls: 'wbs-col-upstream',    on: false, edit: 'list'   },
   { key: 'memo',     label: 'Memo',      cls: 'wbs-col-memo',        on: false, edit: 'text'   },
@@ -450,7 +450,7 @@ function wbsTaskCells(task) {
   out.next = wbsLinkedCol(task, 'next');
   out.start = wbsCell(wbsColDef('start'), task.startDate ? wbsShortDate(task.startDate, task.startHasTime) : '', 't:' + id + ':start');
   out.due = wbsCell(wbsColDef('due'), task.dueDateTime ? wbsShortDate(task.dueDateTime, task.hasTime) : '', 't:' + id + ':due');
-  out.status = '<span class="wbs-col-status-cell wbs-ed-cell" data-wbs-ed="t:' + id + ':status" title="눌러서 바꾸기">' + wbsStatusBadge(wbsTaskStatusLabel(task)) + '</span>';
+  out.status = '<span class="wbs-col-status-cell wbs-ed-cell" data-wbs-ed="t:' + id + ':status">' + wbsStatusBadge(wbsTaskStatusLabel(task)) + '</span>';
   out.project = wbsCell(wbsColDef('project'), wbsProjText(task), null);
   var steps = task.steps || [];
   out.progress = wbsCell(wbsColDef('progress'), steps.length ? steps.filter(function (s) { return s.completed; }).length + '/' + steps.length : '', null);
@@ -465,7 +465,7 @@ function wbsTaskCells(task) {
 function wbsStepCells(task, step) {
   var k = 's:' + task.id + ':' + step.id, out = {};
   out.due = wbsCell(wbsColDef('due'), step.dueDateTime ? wbsShortDate(step.dueDateTime, step.hasTime) : '', k + ':due');
-  out.status = '<span class="wbs-col-status-cell wbs-ed-cell" data-wbs-ed="' + k + ':status" title="눌러서 바꾸기">' + wbsStatusBadge(step.completed ? '완료' : '대기') + '</span>';
+  out.status = '<span class="wbs-col-status-cell wbs-ed-cell" data-wbs-ed="' + k + ':status">' + wbsStatusBadge(step.completed ? '완료' : '대기') + '</span>';
   var wm = (typeof stepSlotMin === 'function') ? stepSlotMin(step) : 0;
   out.work = wbsCell(wbsColDef('work'), wm ? fmtWorkMin(wm) : '', null);
   out.donedate = wbsCell(wbsColDef('donedate'), step.completed ? wbsDoneDay(step) : '', null);
@@ -522,7 +522,7 @@ function wbsColVal(task, key) {
 
 function wbsColDisplayVal(task, key) {
   var v = String(wbsColVal(task, key)).trim();
-  return v === '' ? '(없음)' : v;
+  return v === '' ? '(empty)' : v;
 }
 
 function wbsColFilterVal(task, key) {
@@ -558,8 +558,8 @@ function wbsDistinctVals(key) {
     set[wbsColFilterVal(t, key)] = true;
   });
   return Object.keys(set).sort(function(a, b) {
-    if (a === '(없음)') return 1;
-    if (b === '(없음)') return -1;
+    if (a === '(empty)') return 1;
+    if (b === '(empty)') return -1;
     return a.localeCompare(b, 'ko');
   });
 }
@@ -593,7 +593,7 @@ function wbsDistinctSections() {
   }
   Object.keys(present).filter(function(k){ return k !== '_'; }).sort(function(a,b){ return +a - +b; })
     .forEach(function(k){ ordered.push({ key: k, label: wbsGoalText(parseInt(k, 10), 'Section') }); delete present[k]; });
-  if (present['_']) ordered.push({ key: '_', label: '📂 미분류' });
+  if (present['_']) ordered.push({ key: '_', label: 'No section' });
   return ordered;
 }
 function wbsPassesTitleFilter(task) {
@@ -623,10 +623,10 @@ function wbsTitleFilterPanelHtml() {
       + '<span>' + wbsEsc(s.label) + '</span></label>';
   }).join('');
   return '<div class="wbs-titlefilter">'
-    + '<div class="wbs-titlefilter-head"><span>제목 표시 항목</span>'
+    + '<div class="wbs-titlefilter-head"><span>Show</span>'
     +   '<span class="wbs-tf-actions">'
-    +     '<button onclick="wbsTitleFilterAll(true,event)">전체</button>'
-    +     '<button onclick="wbsTitleFilterAll(false,event)">해제</button>'
+    +     '<button onclick="wbsTitleFilterAll(true,event)">All</button>'
+    +     '<button onclick="wbsTitleFilterAll(false,event)">None</button>'
     +   '</span></div>'
     + '<div class="wbs-titlefilter-list">' + items + '</div>'
     + '</div>';
@@ -690,13 +690,14 @@ function wbsCfHit(words, text) {
 function wbsCfTaskText(task, key) {
   if (key === 'item') {
     var y = wbsTaskYear(task), sg = wbsTaskSgId(task);
-    var sec = sg != null ? wbsGoalText(sg, task.mdtGoal && task.mdtGoal.text, y) : '미분류';
-    var act = (task.mdtAction && task.mdtAction.actionId) ? wbsActionText(sg, task.mdtAction.actionId, task.mdtAction.text, y) : 'Project 미연결';
+    var sec = sg != null ? wbsGoalText(sg, task.mdtGoal && task.mdtGoal.text, y) : 'No section';
+    var act = (task.mdtAction && task.mdtAction.actionId) ? wbsActionText(sg, task.mdtAction.actionId, task.mdtAction.text, y) : 'No project';
     return sec + '\n' + act + '\n' + (task.text || '');
   }
   if (key === 'start') return task.startDate ? wbsShortDate(task.startDate, task.startHasTime) : '';
   if (key === 'due') return task.dueDateTime ? wbsShortDate(task.dueDateTime, task.hasTime) : '';
   if (key === 'prev' || key === 'next') return wbsLinkedText(task, key);
+  if (key === 'status' && typeof tlStatusLabel === 'function') { var st = wbsColVal(task, key); return st + ' ' + tlStatusLabel(st); }   // 글자 필터: 영어 · 한국어 둘 다 맞는다 (2026-12-14)
   return wbsColVal(task, key);   // status · project · progress · work · donedate · coworker · upstream · memo
 }
 // To Do 줄에 보이는 글자 (WBS_CF_STEP_KEYS 만)
@@ -725,11 +726,11 @@ function wbsCfActive(key) {
 
 function wbsCfLabel(key) { return key === 'item' ? 'Section' : ((wbsColDef(key) || {}).label || key); }
 function wbsCfHint(key) {
-  if (key === 'item') return 'Section · Project · Task · To Do 이름에서 찾습니다';
-  if (key === 'start' || key === 'due' || key === 'donedate') return '예: 2026-12 · 12-03' + (key === 'start' ? '' : ' · To Do 도 봅니다');
-  if (key === 'status') return '대기 · 진행 · 중단 · 완료 · 취소';
-  if (key === 'work') return '예: 1h · 30m · To Do 도 봅니다';
-  return '이 칸에 보이는 글자로 찾습니다';
+  if (key === 'item') return '';
+  if (key === 'start' || key === 'due' || key === 'donedate') return '2026-12, 12-03' + (key === 'start' ? '' : '');
+  if (key === 'status') return 'Not started, In progress, Stopped, Done, Cancelled';
+  if (key === 'work') return '1h, 30m';
+  return '';
 }
 function wbsCfListHtml(key) {
   if (!WBS_CF_LIST_KEYS[key]) return '';
@@ -739,7 +740,7 @@ function wbsCfListHtml(key) {
       + ' onchange="wbsToggleFilterVal(\'' + key + '\',\'' + encodeURIComponent(v) + '\',event)">'
       + '<span>' + wbsEsc(v) + '</span></label>';
   }).join('');
-  return items || '<div class="wbs-ed-hint">항목 없음</div>';
+  return items || '';
 }
 // 다른 칸에 걸린 필터 수 (이 창 밖에서 줄이 빠지는 까닭을 알려 준다)
 function wbsCfOtherN(key) {
@@ -762,17 +763,17 @@ function wbsColFilterOpen(key, ev) {
   box.className = 'wbs-ed wbs-cf';
   box.innerHTML = '<div class="wbs-cf-head"><span class="wbs-cf-title">' + wbsEsc(wbsCfLabel(key)) + '</span><span class="wbs-cf-n"></span></div>'
     + '<div class="wbs-cf-row">'
-    +   '<input type="text" class="wbs-ed-inp wbs-cf-inp" aria-label="' + wbsEsc(wbsCfLabel(key)) + ' 칸에서 찾을 글자" autocomplete="off" spellcheck="false">'
-    +   '<button type="button" class="wbs-cf-x" title="지우기" aria-label="지우기">✕</button>'
+    +   '<input type="text" class="wbs-ed-inp wbs-cf-inp" aria-label="' + wbsEsc(wbsCfLabel(key)) + '" autocomplete="off" spellcheck="false">'
+    +   '<button type="button" class="wbs-cf-x" title="Clear" aria-label="Clear">✕</button>'
     + '</div>'
     + '<div class="wbs-ed-hint">' + wbsCfHint(key) + '</div>'
     + (WBS_CF_LIST_KEYS[key]
-        ? '<div class="wbs-cf-lhead"><span>보일 값</span><span class="wbs-cf-lact">'
-          + '<button type="button" onclick="wbsFilterAll(\'' + key + '\',true,event)">전체</button>'
-          + '<button type="button" onclick="wbsFilterAll(\'' + key + '\',false,event)">해제</button></span></div>'
+        ? '<div class="wbs-cf-lhead"><span>Show</span><span class="wbs-cf-lact">'
+          + '<button type="button" onclick="wbsFilterAll(\'' + key + '\',true,event)">All</button>'
+          + '<button type="button" onclick="wbsFilterAll(\'' + key + '\',false,event)">None</button></span></div>'
           + '<div class="wbs-cf-list"></div>'
         : '')
-    + '<div class="wbs-cf-foot" hidden><span class="wbs-cf-foot-n"></span><button type="button" class="wbs-cf-clear">모두 지우기</button></div>';
+    + '<div class="wbs-cf-foot" hidden><span class="wbs-cf-foot-n"></span><button type="button" class="wbs-cf-clear">Clear all</button></div>';
   box.addEventListener('mousedown', function (e) { e.stopPropagation(); });
   box.addEventListener('click', function (e) { e.stopPropagation(); });
   var inp = box.querySelector('.wbs-cf-inp');
@@ -821,13 +822,13 @@ function wbsCfSync() {
   var cell = document.getElementById('wbs-th-' + key);
   if (!cell) { wbsCfClose(); return; }   // 칸을 숨겼거나 다른 화면으로 갔다
   cell.classList.add('is-cf');
-  box.querySelector('.wbs-cf-n').textContent = 'Task ' + _wbsShownN + '개';
+  box.querySelector('.wbs-cf-n').textContent = _wbsShownN + ' tasks';
   box.querySelector('.wbs-cf-x').hidden = !_wbsColText[key];
   var list = box.querySelector('.wbs-cf-list');
   if (list) { var st = list.scrollTop; list.innerHTML = wbsCfListHtml(key); list.scrollTop = st; }
   var other = wbsCfOtherN(key), foot = box.querySelector('.wbs-cf-foot');
   foot.hidden = !other;
-  if (other) box.querySelector('.wbs-cf-foot-n').textContent = '다른 칸 필터 ' + other + '개';
+  if (other) box.querySelector('.wbs-cf-foot-n').textContent = 'Other filters: ' + other;
   wbsCfPlace();
 }
 function wbsCfPlace() {
@@ -859,8 +860,8 @@ function wbsHeadCell(key, label, cls, filterable) {
   var upOn = (_wbsSort.key === key && _wbsSort.dir === 'asc');
   var dnOn = (_wbsSort.key === key && _wbsSort.dir === 'desc');
   var filterOn = wbsCfActive(key);
-  var tip = (filterOn && wbsCfWords(key) ? '필터: ' + String(_wbsColText[key]).trim() + '\n' : '')
-    + '클릭: 글자로 거르기' + (filterable ? ' · 드래그: 순서 변경' : '');
+  var tip = (filterOn && wbsCfWords(key) ? 'Filter: ' + String(_wbsColText[key]).trim() + '\n' : '')
+    + 'Click to filter' + (filterable ? ' · drag to reorder' : '');
   // 오른쪽 컬럼(filterable)만 드래그로 순서를 바꾼다 — Section 칸은 자리가 고정
   var labelHtml = '<span class="bd-th-label' + (filterOn ? ' bd-filter-on' : '') + '"'
     + (filterable ? ' draggable="true" ondragstart="wbsColDragStart(\'' + key + '\',event)"' : '')
@@ -870,8 +871,8 @@ function wbsHeadCell(key, label, cls, filterable) {
   return '<span class="' + cls + ' wbs-head-cell' + (_wbsCfKey === key ? ' is-cf' : '') + '" id="wbs-th-' + key + '" style="position:relative;"' + thAttrs + '>'
     + labelHtml
     + '<span class="bd-sortbtns">'
-    + '<button class="bd-sortbtn' + (upOn ? ' on' : '') + '" title="오름차순" onclick="wbsSetSort(\'' + key + '\',\'asc\',event)">▲</button>'
-    + '<button class="bd-sortbtn' + (dnOn ? ' on' : '') + '" title="내림차순" onclick="wbsSetSort(\'' + key + '\',\'desc\',event)">▼</button>'
+    + '<button class="bd-sortbtn' + (upOn ? ' on' : '') + '" title="Ascending" onclick="wbsSetSort(\'' + key + '\',\'asc\',event)">▲</button>'
+    + '<button class="bd-sortbtn' + (dnOn ? ' on' : '') + '" title="Descending" onclick="wbsSetSort(\'' + key + '\',\'desc\',event)">▼</button>'
     + '</span>'
     + '</span>';
 }
@@ -882,7 +883,7 @@ function wbsHeaderRow() {
     + '<span class="wbs-tog-empty"></span>'
     // 표시할 칸 고르기(☰)는 Section 머리글 칸의 오른쪽 끝 — 칸을 많이 켜 트리가 옆으로 밀려도 보인다
     + wbsHeadCell('item', 'Section', 'wbs-sec-label wbs-head-label', false).replace(/<\/span>$/,
-        '<button type="button" class="wbs-colpick-btn' + (_wbsColPickOpen ? ' on' : '') + '" title="표시할 칸 고르기" aria-label="표시할 칸 고르기" onclick="wbsToggleColPick(event)">'
+        '<button type="button" class="wbs-colpick-btn' + (_wbsColPickOpen ? ' on' : '') + '" title="Properties" aria-label="Properties" onclick="wbsToggleColPick(event)">'
         + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></span>')
     + wbsOrderedCols().map(function(c) {
         return wbsHeadCell(c.key, c.label, 'wbs-colhead ' + c.cls, true);
@@ -894,13 +895,13 @@ function wbsHeaderRow() {
 // 표시할 칸 고르기 (2026-11-27)
 var _wbsColPickOpen = false;
 function wbsColPickHtml() {
-  return '<div class="wbs-colpick-h">표시할 칸</div>'
+  return '<div class="wbs-colpick-h">Properties</div>'
     + wbsAllOrderedCols().map(function (c) {
         return '<label class="todo-colpick-item"><input type="checkbox"' + (wbsColVisible(c.key) ? ' checked' : '')
           + ' onchange="wbsColPickToggle(\'' + c.key + '\', this.checked)"><span>' + wbsEsc(c.label) + '</span>'
-          + (c.edit ? '<em class="wbs-colpick-ed">고치기</em>' : '') + '</label>';
+          + (c.edit ? '<em class="wbs-colpick-ed">Editable</em>' : '') + '</label>';
       }).join('')
-    + '<div class="wbs-colpick-foot">선행 · 후행 · Status · Start · Due · Coworker · UpStream · Memo 칸은 눌러서 바로 고칩니다</div>';
+    + '';
 }
 function wbsOpenColPick() {
   var btn = document.querySelector('#wbs-root .wbs-colpick-btn');
@@ -992,7 +993,7 @@ var WBS_STATUS_COLORS = {
 
 function wbsStatusBadge(label) {
   var c = WBS_STATUS_COLORS[label] || 'var(--st-wait)';
-  return '<span class="wbs-status-text" style="color:' + c + ';font-weight:600;">' + label + '</span>';
+  return '<span class="wbs-status-text" style="color:' + c + ';font-weight:600;">' + (typeof tlStatusLabel === 'function' ? tlStatusLabel(label) : label) + '</span>';
 }
 
 // TASK 자체 상태값 기준 (완료 체크 우선, 없으면 task.status, 기본 대기)
@@ -1146,9 +1147,9 @@ function wbsEditCell(cell) {
   else if (f.key === 'upstream') val = (f.obj.upstreamDepts || []).join(', ');
   else if (isMemo) val = f.obj.notes || '';
   box.innerHTML = (isMemo
-      ? '<textarea class="wbs-ed-inp wbs-ed-ta" rows="4" aria-label="Memo (Enter 저장 · Shift+Enter 줄바꿈)"></textarea>'
-      : '<input type="text" class="wbs-ed-inp" ' + (isDate ? 'inputmode="numeric" maxlength="10" aria-label="날짜 YYYY-MM-DD (비우면 지움)"' : 'aria-label="쉼표로 여러 개"') + '>')
-    + '<div class="wbs-ed-hint">' + (isDate ? 'YYYY-MM-DD · 비우면 지움' : isMemo ? 'Enter 저장 · Shift+Enter 줄바꿈 · Esc 취소' : '쉼표로 여러 개 · Enter 저장 · Esc 취소') + '</div>';
+      ? '<textarea class="wbs-ed-inp wbs-ed-ta" rows="4" aria-label="Memo"></textarea>'
+      : '<input type="text" class="wbs-ed-inp" ' + (isDate ? 'inputmode="numeric" maxlength="10" aria-label="Date YYYY-MM-DD"' : 'aria-label="Comma-separated"') + '>')
+    + '<div class="wbs-ed-hint">' + (isDate ? '' : isMemo ? '' : '') + '</div>';
   var inp = box.querySelector('.wbs-ed-inp');
   inp.value = val;
   if (isDate && typeof mdtDateMask === 'function') inp.addEventListener('input', function () { mdtDateMask(inp); });
@@ -1193,22 +1194,22 @@ function wbsLinkOptionsHtml(task, dir) {
   });
   function opt(o) { return '<option value="' + o.id + '">' + wbsEsc(wbsLinkedName(o.id).slice(0, 40)) + '</option>'; }
   function grp(label, arr) { return arr.length ? '<optgroup label="' + label + '">' + arr.map(opt).join('') + '</optgroup>' : ''; }
-  return '<option value="">+ ' + (dir === 'prev' ? '선행' : '후행') + ' Task 걸기</option>'
-    + grp('같은 Project', same) + grp('진행 중', open) + grp('끝난 Task', done);
+  return '<option value="">+ ' + (dir === 'prev' ? 'Before' : 'After') + '</option>'
+    + grp('Same project', same) + grp('Open', open) + grp('Done', done);
 }
 function wbsEditLinks(f, cell, box) {
   var dir = f.key, task = f.task;
   var ids = (dir === 'prev' ? task.prevTaskIds : task.nextTaskIds) || [];
   box.classList.add('wbs-ed-links');
-  box.innerHTML = '<div class="wbs-ed-lhead">' + (dir === 'prev' ? '선행 Task' : '후행 Task') + '</div>'
+  box.innerHTML = '<div class="wbs-ed-lhead">' + (dir === 'prev' ? 'Before' : 'After') + '</div>'
     + (ids.length ? ids.map(function (id) {
         var o = tasks.find(function (x) { return x.id === id; });
-        var name = o ? wbsLinkedName(id) : '(지워진 Task)';
+        var name = o ? wbsLinkedName(id) : '(Deleted task)';
         return '<div class="wbs-ed-link' + (o && o.completed ? ' is-done' : '') + '"><span class="wbs-ed-link-tx" title="' + wbsEsc(name) + '">' + wbsEsc(name) + '</span>'
-          + '<button type="button" class="wbs-ed-link-x" data-x="' + id + '" title="연계 끊기" aria-label="연계 끊기">✕</button></div>';
-      }).join('') : '<div class="wbs-ed-hint">걸린 Task 가 없습니다</div>')
-    + '<select class="wbs-ed-inp wbs-ed-sel" aria-label="연계 Task 걸기">' + wbsLinkOptionsHtml(task, dir) + '</select>'
-    + '<div class="wbs-ed-hint">걸면 상대 Task 의 ' + (dir === 'prev' ? '후행' : '선행') + '에도 들어갑니다 · 바로 저장</div>';
+          + '<button type="button" class="wbs-ed-link-x" data-x="' + id + '" title="Unlink" aria-label="Unlink">✕</button></div>';
+      }).join('') : '')
+    + '<select class="wbs-ed-inp wbs-ed-sel" aria-label="Link a task">' + wbsLinkOptionsHtml(task, dir) + '</select>'
+    + '<div class="wbs-ed-hint" hidden>' + (dir === 'prev' ? '후행' : '선행') + '</div>';
   var ref = cell.dataset.wbsEd;
   function after() {
     renderWbsView();
@@ -1251,7 +1252,7 @@ function wbsApplyText(f, v, before) {
   v = String(v == null ? '' : v);
   if (key === 'start' || key === 'due') {
     v = v.trim();
-    if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) { if (typeof showNbToast === 'function') showNbToast('날짜는 YYYY-MM-DD 로 적어 주세요'); return; }
+    if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) { if (typeof showNbToast === 'function') showNbToast('Use YYYY-MM-DD'); return; }
     if (v === before) return;
     var field = key === 'start' ? 'startDate' : 'dueDateTime';
     if (!v) {
@@ -1295,7 +1296,7 @@ function wbsToggleStep(taskId, stepId) {
 function buildWbsTree() {
   _wbsCfMemo = {}; _wbsShownN = 0;
   if (typeof tasks === 'undefined' || !tasks.length)
-    return '<div class="wbs-empty">✨ 등록된 할 일이 없어요<br><small>TASK에 Section·Project를 설정하면 여기서 트리로 볼 수 있어요.</small></div>';
+    return '';
 
   var filtered = tasks.filter(function(t) {
     if (!(wbsTaskPassesFilter(t) && wbsMatchesSearch(t) && wbsPassesColFilters(t) && wbsPassesTitleFilter(t))) return false;
@@ -1306,7 +1307,7 @@ function buildWbsTree() {
   });
   _wbsShownN = filtered.length;
   if (!filtered.length)
-    return wbsHeaderRow() + '<div class="wbs-empty">✨ 조건에 맞는 할 일이 없어요</div>';
+    return wbsHeaderRow() + '';
 
   // groups[sgKey][actionKey] = [task, ...]  (sgKey = 만다라트 subGoal id, actionKey = action id)
   var groups = {};
@@ -1338,8 +1339,8 @@ function buildWbsTree() {
     var stored = (firstTask && firstTask.mdtGoal) ? firstTask.mdtGoal.text : '';
     html += renderWbsCoreGroup('sg-' + sk, wbsGoalText(sgId, stored, wbsTaskYear(firstTask)), groups[sk], lk, sgId);
   });
-  if (groups['_']) html += renderWbsCoreGroup('sg-none', '📂 미분류', groups['_'], '_', null);
-  return html || '<div class="wbs-empty">✨ 등록된 할 일이 없어요</div>';
+  if (groups['_']) html += renderWbsCoreGroup('sg-none', 'No section', groups['_'], '_', null);
+  return html || '';
 }
 
 // 1단계: SECTION
@@ -1348,7 +1349,7 @@ function renderWbsSection(nodeId, label, sgGroups, lk) {
   var open = _wbsOpen[nodeId];
   var inner = '';
   // 미분류(Section 없음) 그룹
-  if (sgGroups['_']) inner += renderWbsCoreGroup(nodeId + '-none', 'Section 미연결', sgGroups['_'], lk);
+  if (sgGroups['_']) inner += renderWbsCoreGroup(nodeId + '-none', 'No section', sgGroups['_'], lk);
   Object.keys(sgGroups).filter(function(k){ return k !== '_'; }).forEach(function(sk) {
     var actionGroups = sgGroups[sk];
     var first = Object.values(actionGroups)[0];
@@ -1386,7 +1387,7 @@ function renderWbsCoreGroup(nodeId, label, actionGroups, lk, sgId) {
     + ' data-wbs-drop-year="' + (dropYear != null ? dropYear : '') + '"'
     + ' data-wbs-drop-sgtext="' + encodeURIComponent(sgText || '') + '"';
   var inner = '';
-  if (actionGroups['_']) inner += renderWbsActionGroup(nodeId + '-none', 'Project 미연결', actionGroups['_'], lk, '_', '', sgId, dropYear, sgText);
+  if (actionGroups['_']) inner += renderWbsActionGroup(nodeId + '-none', 'No project', actionGroups['_'], lk, '_', '', sgId, dropYear, sgText);
   Object.keys(actionGroups).filter(function(k){ return k !== '_'; }).forEach(function(ak) {
     var taskArr = actionGroups[ak];
     var first = taskArr[0];
@@ -1433,8 +1434,8 @@ function renderWbsActionGroup(nodeId, label, taskArr, lk, ak, akText, sgId, drop
 function wbsTaskTextHtml(task) {
   var bad = (typeof taskProjYearMismatch === 'function') && taskProjYearMismatch(task);
   var tip = bad
-    ? '⚠️ Project 연도(' + task.mdtAction.year + ')가 Task 일자(' + taskDateYears(task.startDate, task.dueDateTime).join('·') + ')와 달라요 — 클릭해서 편집'
-    : '클릭해서 편집';
+    ? 'Project year (' + task.mdtAction.year + ') differs from task dates (' + taskDateYears(task.startDate, task.dueDateTime).join('·') + ')'
+    : 'Click to edit';
   return '<span class="wbs-task-text' + (task.completed ? ' done' : '') + (bad ? ' wbs-yr-bad' : '') + '" data-wbs-open="' + task.id + '" title="' + wbsEsc(tip) + '">'
     + (bad ? '⚠️ ' : '') + wbsEsc(task.text) + '</span>';
 }
@@ -1462,7 +1463,7 @@ function renderWbsTask(task) {
           var cbKey = task.id + ':' + step.id;
           return '<div class="wbs-row wbs-step-row" draggable="true" data-wbs-drag-step="' + cbKey + '">'
             + '<span class="wbs-step-cb" data-wbs-step-cb="' + cbKey + '">' + (step.completed ? '☑' : '☐') + '</span>'
-            + '<span class="wbs-step-text' + (step.completed ? ' done' : '') + '" data-wbs-step-edit="' + cbKey + '" title="클릭해서 편집">' + wbsEsc(step.text) + '</span>'
+            + '<span class="wbs-step-text' + (step.completed ? ' done' : '') + '" data-wbs-step-edit="' + cbKey + '" title="Click to edit">' + wbsEsc(step.text) + '</span>'
             + wbsColsHtml(wbsStepCells(task, step))
             + '<span class="wbs-count-spacer"></span>'
             + '</div>';
@@ -1635,7 +1636,7 @@ function wbsStepFromTask(t) {
     step.dueDateTime = due; step.hasTime = !!t.hasTime;
   }
   if (step.completed) { stepFillSlot(step); stepSyncEnd(step, true); }   // 끝낸 To Do 에는 수행 시간이 하나는 있어야 한다 (2026-12-11)
-  if (due && start && !sameDay) lost.push('Start ' + _wbsMD(start) + ' (마감 ' + _wbsMD(due) + ' 만 남습니다)');
+  if (due && start && !sameDay) lost.push('Start ' + _wbsMD(start) + ' (only due ' + _wbsMD(due) + ' is kept)');
 
   if (String(t.notes || '').trim()) lost.push('Memo');
   if (!t.completed && t.status && t.status !== '대기' && t.status !== '완료') lost.push('Status ' + t.status);
@@ -1644,7 +1645,7 @@ function wbsStepFromTask(t) {
   var up = (t.upstreamDepts || []).filter(Boolean);
   if (up.length) lost.push('UpStream ' + up.join(', '));
   var nLink = (t.prevTaskIds || []).length + (t.nextTaskIds || []).length;
-  if (nLink) lost.push('선행·후행 연계 ' + nLink + '개');
+  if (nLink) lost.push('Linked tasks: ' + nLink);
   return { step: step, lost: lost };
 }
 
@@ -1679,7 +1680,7 @@ function wbsTaskToStep(srcId, destId, isCopy) {
   var dest = tasks.find(function (t) { return t.id === destId; });
   if (!src || !dest) return;
   if (Array.isArray(src.steps) && src.steps.length) {
-    showNbToast('To Do 가 있는 Task 는 다른 Task 아래로 넣을 수 없습니다');
+    showNbToast('A task with to-dos cannot go under another task');
     return;
   }
   var conv = wbsStepFromTask(src), step = conv.step;
@@ -1689,12 +1690,12 @@ function wbsTaskToStep(srcId, destId, isCopy) {
   //  저장 안 한 변경이 있으면 잃는 칸 목록에 같이 적어 한 번만 묻는다.
   var srcPanel = !isCopy && _wbsPanelOn(src.id);
   var lost = conv.lost.slice();
-  if (srcPanel && rpState.dirty) lost.push('열려 있는 Task 창에서 저장하지 않은 변경');
+  if (srcPanel && rpState.dirty) lost.push('Unsaved changes in the open task panel');
   if (!isCopy && lost.length) {
-    var msg = '「' + sName + '」을(를) 「' + dName + '」의 To Do 로 옮깁니다.\n\n'
-      + '옮기면 아래 내용은 남지 않습니다 (To Do 에는 없는 칸).\n'
+    var msg = '「' + sName + '” into “' + dName + '” as a to-do.\n\n'
+      + 'These will not be kept (to-dos do not have them):\n'
       + lost.map(function (x) { return '· ' + x; }).join('\n')
-      + '\n\n옮길까요? (옮긴 뒤 알림의 \'되돌리기\'로 되돌릴 수 있습니다)';
+      + '\n\nMove it? (You can undo right after.)';
     if (!confirm(msg)) return;
   }
   if (srcPanel) { rpState.dirty = false; closeRightPanel(); }
@@ -1732,8 +1733,8 @@ function wbsTaskToStep(srcId, destId, isCopy) {
   wbsFlashStep(dest.id, step.id);
 
   _wbsUndo = undo;
-  var tail = undo.mdt ? ' · 만다라트 실적 ' + undo.mdt + '줄도 따라감' : '';
-  wbsUndoToast((isCopy ? '복사 · ' : '') + '「' + sName + '」 → 「' + dName + '」의 To Do' + tail);
+  var tail = undo.mdt ? ' · Mandalart results: ' + undo.mdt + ' moved too' : '';
+  wbsUndoToast((isCopy ? 'Copied · ' : '') + '「' + sName + '」 → 「' + dName + '”' + tail);
 }
 
 function wbsFlashStep(taskId, stepId) {
@@ -1752,7 +1753,7 @@ function wbsUndoToast(msg) {
   var t = document.createElement('div');
   t.id = 'nb-toast';
   t.className = 'nb-toast wbs-undo-toast';
-  t.innerHTML = '<span class="wbs-undo-msg"></span><button type="button" class="wbs-undo-btn">되돌리기</button>';
+  t.innerHTML = '<span class="wbs-undo-msg"></span><button type="button" class="wbs-undo-btn">Undo</button>';
   t.querySelector('.wbs-undo-msg').textContent = msg;
   t.querySelector('.wbs-undo-btn').onclick = function () { wbsUndoTaskToStep(); };
   document.body.appendChild(t);
@@ -1807,7 +1808,7 @@ function wbsUndoTaskToStep() {
   saveTasks();
   if (typeof updateCategoryCounts === 'function') updateCategoryCounts();
   if (currentMenu === 'wbs') renderWbsView();
-  showNbToast('되돌렸습니다');
+  showNbToast('Undone');
 }
 
 document.addEventListener('dragstart', function(e) {
@@ -1848,7 +1849,7 @@ document.addEventListener('dragover', function(e) {
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = copy ? 'copy' : 'move';
       taskRow.classList.add('wbs-drop-target', 'wbs-drop-sub');
-      taskRow.setAttribute('data-wbs-sub-label', copy ? '↳ To Do 로 복사' : '↳ To Do 로 넣기');
+      taskRow.setAttribute('data-wbs-sub-label', copy ? '↳ Copy as to-do' : '↳ Move as to-do');
       return;
     }
     _wbsDrag.denyRow = null;
@@ -1904,7 +1905,7 @@ document.addEventListener('dragend', function() {
   // To Do 가 있는 Task 를 다른 Task 줄에 놓으려 했으면 왜 안 되는지 알린다
   //  (지나가기만 한 줄은 다음 dragover 가 denyRow 를 비우므로 알리지 않는다)
   if (_wbsDrag && _wbsDrag.type === 'task' && _wbsDrag.denyRow && typeof showNbToast === 'function') {
-    showNbToast('To Do 가 있는 Task 는 다른 Task 아래로 넣을 수 없습니다');
+    showNbToast('A task with to-dos cannot go under another task');
   }
   document.querySelectorAll('.wbs-drop-target, .wbs-drop-sub, .wbs-drop-deny').forEach(function(el){ el.classList.remove('wbs-drop-target', 'wbs-drop-sub', 'wbs-drop-deny'); });
   document.querySelectorAll('.wbs-dragging').forEach(function(el){ el.classList.remove('wbs-dragging'); });
@@ -1966,8 +1967,8 @@ function wbsCtxTargetInfo(row) {
 // SECTION 밑에 Project(만다라트 실행항목) 추가
 function wbsCtxAddProject(row) {
   var info = wbsCtxTargetInfo(row);
-  if (info.sgId == null) { alert('Mandalart 에 연결된 Section 에서만 Project 를 추가할 수 있어요.'); return; }
-  var name = prompt('추가할 Project 이름');
+  if (info.sgId == null) { alert('Projects can only be added to a section linked to Mandalart.'); return; }
+  var name = prompt('Project name');
   if (name == null) return;
   name = name.trim();
   if (!name) return;
@@ -1976,11 +1977,11 @@ function wbsCtxAddProject(row) {
   var year = info.year || ((typeof lwCurrentYear !== 'undefined' && lwCurrentYear) || new Date().getFullYear());
   var m = (typeof getMdt === 'function') ? getMdt(year) : null;
   var sg = m ? (m.subGoals || []).find(function(s){ return s.id === info.sgId; }) : null;
-  if (!sg) { alert(year + '년 Mandalart 에서 이 Section 을 찾지 못했어요.'); return; }
+  if (!sg) { alert(year + ' Mandalart has no such section.'); return; }
 
   var slot = (sg.actions || []).find(function(a){ return !a.text || !a.text.trim(); });
   if (!slot) {
-    alert('이 Section 의 실행항목 8칸이 모두 차 있어요.\nMandalart 에서 정리한 뒤 다시 시도해 주세요.');
+    alert('All 8 project cells in this section are used.');
     return;
   }
   slot.text = name;
@@ -1988,7 +1989,7 @@ function wbsCtxAddProject(row) {
 
   // WBS 트리는 'TASK 가 달린 가지'만 보여 준다. 첫 TASK 를 같이 만들지 않으면
   // 방금 만든 Project 가 화면에 나타나지 않아 실패한 것처럼 보인다.
-  var first = prompt('"' + name + '" 의 첫 TASK 이름\n(비워 두면 Mandalart 에만 추가되고, TASK 를 넣을 때 트리에 나타납니다)');
+  var first = prompt('"' + name + '" — first task name (optional)');
   if (first != null && first.trim()) {
     wbsCtxCreateTask(first.trim(), info, slot.id, name);
   } else {
@@ -2002,7 +2003,7 @@ function wbsCtxAddTask(row) {
   var akRaw = row.dataset.wbsDropAk;
   var ak = (akRaw === '_' || akRaw === '' || akRaw === undefined) ? null : parseInt(akRaw);
   var akText = row.dataset.wbsDropAkText ? decodeURIComponent(row.dataset.wbsDropAkText) : '';
-  var name = prompt('추가할 TASK 이름');
+  var name = prompt('Task name');
   if (name == null) return;
   name = name.trim();
   if (!name) return;
@@ -2032,7 +2033,7 @@ function wbsCtxAddStep(taskId) {
   if (typeof tasks === 'undefined') return;
   var task = tasks.find(function(t){ return t.id === taskId; });
   if (!task) return;
-  var text = prompt('추가할 To Do 이름');
+  var text = prompt('To-do name');
   if (text == null) return;
   text = text.trim();
   if (!text) return;
@@ -2054,12 +2055,12 @@ document.addEventListener('contextmenu', function(e) {
 
   var items = null;
   if (row.classList.contains('wbs-core-row')) {
-    items = [{ label: '+ Project 추가', run: function(){ wbsCtxAddProject(row); } }];
+    items = [{ label: '+ Project', run: function(){ wbsCtxAddProject(row); } }];
   } else if (row.classList.contains('wbs-action-row')) {
-    items = [{ label: '+ TASK 추가', run: function(){ wbsCtxAddTask(row); } }];
+    items = [{ label: '+ Task', run: function(){ wbsCtxAddTask(row); } }];
   } else if (row.classList.contains('wbs-task-row')) {
     var tid = parseInt(row.dataset.wbsDropTask, 10);
-    if (!isNaN(tid)) items = [{ label: '+ To Do 추가', run: function(){ wbsCtxAddStep(tid); } }];
+    if (!isNaN(tid)) items = [{ label: '+ To-do', run: function(){ wbsCtxAddStep(tid); } }];
   }
   if (!items) return;
 

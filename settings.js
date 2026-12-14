@@ -128,9 +128,9 @@ function buildSettingsAccount() {
   if (!u) {
     return '<div class="set-acct is-guest">'
       + '<div class="set-acct-av">?</div>'
-      + '<div class="set-acct-main"><div class="set-acct-name">로그인 전</div>'
-      + '<div class="set-acct-sub">로그인하면 기기 간 동기화와 Drive 백업을 쓸 수 있어요.</div></div>'
-      + '<div class="set-acct-acts"><button class="btn-primary" onclick="if(typeof handleSignIn===\'function\')handleSignIn();closeSettings()">구글로 로그인</button></div>'
+      + '<div class="set-acct-main"><div class="set-acct-name">Not signed in</div>'
+      + '</div>'
+      + '<div class="set-acct-acts"><button class="btn-primary" onclick="if(typeof handleSignIn===\'function\')handleSignIn();closeSettings()">Sign in with Google</button></div>'
       + '</div>';
   }
   var disp = (typeof getDisplayName === 'function') ? getDisplayName() : (u.name || '');
@@ -145,17 +145,17 @@ function buildSettingsAccount() {
     +   '<div class="set-acct-sub">' + (u.name && u.name !== disp ? 'Google: ' + sEsc(u.name) + ' · ' : '') + sEsc(u.email || '') + '</div>'
     + '</div>'
     + (linked
-        ? '<span class="set-acct-badge" title="Google 계정 연결됨">연결됨</span>'
-        : '<button class="set-acct-badge is-warn" title="데이터 동기화는 정상입니다. 드라이브 백업만 재연결이 필요해요." onclick="if(typeof handleSignIn===\'function\')handleSignIn();closeSettings()">재연결</button>')
+        ? '<span class="set-acct-badge">Connected</span>'
+        : '<button class="set-acct-badge is-warn" title="Sync works. Drive backup needs you to reconnect." onclick="if(typeof handleSignIn===\'function\')handleSignIn();closeSettings()">Reconnect</button>')
     + '<div class="set-acct-acts">'
-    +   '<button class="btn-secondary" onclick="settingsAcctEditName(true)">이름 바꾸기</button>'
-    +   '<button class="btn-secondary" onclick="if(typeof handleSignOut===\'function\')handleSignOut();closeSettings()">로그아웃</button>'
+    +   '<button class="btn-secondary" onclick="settingsAcctEditName(true)">Rename</button>'
+    +   '<button class="btn-secondary" onclick="if(typeof handleSignOut===\'function\')handleSignOut();closeSettings()">Sign out</button>'
     + '</div>'
     + '<div class="set-acct-edit" id="set-acct-edit" hidden>'
-    +   '<input type="text" id="pm-nickname-input" class="settings-input" maxlength="30" value="' + sEsc(disp) + '" aria-label="표시 이름 (닉네임)"'
+    +   '<input type="text" id="pm-nickname-input" class="settings-input" maxlength="30" value="' + sEsc(disp) + '" aria-label="Display name"'
     +     ' onkeydown="if(event.key===\'Enter\'&&!event.isComposing){event.preventDefault();saveNickname();}else if(event.key===\'Escape\'){event.stopPropagation();settingsAcctEditName(false);}">'
-    +   '<button class="btn-primary pm-btn-save" onclick="saveNickname()">저장</button>'
-    +   '<span class="set-acct-hint">Google 계정 이름 대신 앱에서 쓸 이름</span>'
+    +   '<button class="btn-primary pm-btn-save" onclick="saveNickname()">Save</button>'
+    +   ''
     + '</div>'
     + '</div>';
 }
@@ -174,25 +174,25 @@ function closeSettings() {
 function buildSettingsModal() {
   return '<div class="settings-modal" onclick="event.stopPropagation()">'
     + '<div class="settings-modal-header">'
-    + '<span class="settings-modal-title">내 계정 · 설정</span>'
+    + '<span class="settings-modal-title">Settings</span>'
     + '<button class="settings-close" onclick="closeSettings()">✕</button>'
     + '</div>'
     + buildSettingsAccount()
     + '<div class="settings-body">'
     + '<div class="settings-tabs" id="settings-tabs">'
-    + buildSettingsTabBtn('general',  '일반')
-    + buildSettingsTabBtn('display',  '화면')
-    + buildSettingsTabBtn('menus',    '메뉴')
+    + buildSettingsTabBtn('general',  'General')
+    + buildSettingsTabBtn('display',  'Display')
+    + buildSettingsTabBtn('menus',    'Menus')
     + buildSettingsTabBtn('home',     'Today')
     + buildSettingsTabBtn('recap',    'Recap')
-    + buildSettingsTabBtn('backup',   '백업 & 복원')
-    + buildSettingsTabBtn('version',  '버전')
+    + buildSettingsTabBtn('backup',   'Backup')
+    + buildSettingsTabBtn('version',  'Version')
     + '</div>'
     + '<div class="settings-content" id="settings-content"></div>'
     + '</div>'
     + '<div class="settings-modal-footer">'
-    + '<button class="btn-secondary" onclick="closeSettings()">닫기</button>'
-    + '<button class="btn-primary" onclick="saveSettingsAndClose()">저장</button>'
+    + '<button class="btn-secondary" onclick="closeSettings()">Close</button>'
+    + '<button class="btn-primary" onclick="saveSettingsAndClose()">Save</button>'
     + '</div>'
     + '</div>';
 }
@@ -229,20 +229,20 @@ var TASKLOG_VERSION = {
   url: 'fromicn.github.io/tasklog'
 };
 var TASKLOG_V1_MENUS = [
-  ['Home', '위젯 대시보드 — 6×5 격자에 위젯을 자유롭게 배치'],
-  ['Calendar', '일 · 주 · 월 · 연 · 목록 · Gantt 보기와 검색'],
+  ['Home', 'Widget dashboard on a 6×5 grid'],
+  ['Calendar', 'Day, week, month, year, list and Gantt views'],
   ['MVV', 'Why · How · What · Action Plan'],
-  ['LW', 'Life Wheel — 8개 영역 점수 · Goal · Ideal · 핵심가치'],
-  ['M', 'Mandalart — Section 별 Project 실적 관리'],
-  ['Web', 'Archiving(메모) · Task · To Do 세 칼럼'],
-  ['HT', 'Habit Tracker — 습관형 Project 의 달성 달력'],
-  ['WD', 'Work Diary — 주간 시간표 · 달력 · Weekly Review'],
-  ['WBS', 'Section › Project › Task › To Do 트리']
+  ['LW', 'Life Wheel — 8 areas, goals and core values'],
+  ['M', 'Mandalart — project results by section'],
+  ['Web', 'Archiving, Task and To-do columns'],
+  ['HT', 'Habits — yearly habit calendar'],
+  ['WD', 'Work Diary — weekly timetable and review'],
+  ['WBS', 'Section › Project › Task › To-do tree']
 ];
 function tasklogRunEnv() {
-  try { if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) return 'Android 앱'; } catch (e) {}
-  if (document.documentElement.classList.contains('pwa-standalone')) return '설치한 웹앱 (PWA)';
-  return '웹 브라우저';
+  try { if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) return 'Android app'; } catch (e) {}
+  if (document.documentElement.classList.contains('pwa-standalone')) return 'Installed web app (PWA)';
+  return 'Web browser';
 }
 function buildTabVersion() {
   var v = TASKLOG_VERSION;
@@ -259,37 +259,37 @@ function buildTabVersion() {
   }).join('');
   return '<div class="ver-hero">'
     +   '<div class="ver-hero-name">TaskLog <b>v' + sEsc(v.name) + '</b></div>'
-    +   '<div class="ver-hero-sub">공식 버전 ' + sEsc(v.name) + ' · ' + sEsc(v.date) + ' 배포</div>'
+    +   '<div class="ver-hero-sub">Official version ' + sEsc(v.name) + ' · ' + sEsc(v.date) + '</div>'
     + '</div>'
-    + '<div class="settings-section-head">버전 정보</div>'
-    + row('버전', '<span class="ver-badge">공식</span> ' + sEsc(v.name) + '.0')
-    + row('공식 배포일', sEsc(v.date))
-    + row('빌드', sEsc(build || '—'), '화면 파일 묶음 번호 · 업데이트하면 바뀝니다 (버전 ' + sEsc(v.name) + ' 첫 빌드 ' + sEsc(v.firstBuild) + ')')
-    + row('실행 환경', sEsc(tasklogRunEnv()))
-    + row('웹 주소', sEsc(v.url))
-    + '<div class="settings-section-head">버전 ' + sEsc(v.name) + ' 구성</div>'
+    + '<div class="settings-section-head">About</div>'
+    + row('Version', '<span class="ver-badge">Official</span> ' + sEsc(v.name) + '.0')
+    + row('Released', sEsc(v.date))
+    + row('Build', sEsc(build || '—'), 'First build of version ' + sEsc(v.name) + ': ' + sEsc(v.firstBuild) + ')')
+    + row('Running as', sEsc(tasklogRunEnv()))
+    + row('Web address', sEsc(v.url))
+    + '<div class="settings-section-head">Version ' + sEsc(v.name) + ' contents</div>'
     + '<ul class="ver-menus">' + menus + '</ul>'
-    + '<div class="settings-row-desc ver-foot">폰 바탕화면 위젯 7종(만다라트 · 메모 목록 · 메모 + · To Do · 습관 · 오늘 일정 · 월간 달력)은 Android 앱에 들어 있습니다.</div>';
+    + '';
 }
 
 // ── General tab ───────────────────────────
 function buildTabGeneral() {
   // 계정(로그인 정보 · 로그아웃)은 2026-11-27 창 맨 위 계정 줄(buildSettingsAccount)로 옮겼다
-  return '<div class="settings-section-head" style="margin-top:8px;">지역</div>'
+  return '<div class="settings-section-head" style="margin-top:8px;">Region</div>'
     + '<div class="settings-row">'
-    + '<div><div class="settings-row-label">주 시작 요일</div><div class="settings-row-desc">캘린더 첫 번째 열 기준</div></div>'
+    + '<div><div class="settings-row-label">Week starts on</div></div>'
     + '<select class="settings-select" onchange="settingsSetWeekStart(this.value)">'
-    + '<option value="mon"' + (settingsState.weekStart === 'mon' ? ' selected' : '') + '>월요일</option>'
-    + '<option value="sun"' + (settingsState.weekStart === 'sun' ? ' selected' : '') + '>일요일</option>'
+    + '<option value="mon"' + (settingsState.weekStart === 'mon' ? ' selected' : '') + '>Monday</option>'
+    + '<option value="sun"' + (settingsState.weekStart === 'sun' ? ' selected' : '') + '>Sunday</option>'
     + '</select>'
     + '</div>'
-    + '<div class="settings-section-head">알림</div>'
+    + '<div class="settings-section-head">Notifications</div>'
     + '<div class="settings-row">'
-    + '<div><div class="settings-row-label">마감 임박 알림</div><div class="settings-row-desc">선택한 시점부터 표시</div></div>'
+    + '<div><div class="settings-row-label">Due soon</div></div>'
     + buildToggle('settings-notif-deadline', settingsState.notifDeadline, "settingsToggleKey('notifDeadline','settings-notif-deadline')")
     + '</div>'
     + '<div class="settings-row">'
-    + '<div><div class="settings-row-label">마감 알림 시점</div><div class="settings-row-desc">며칠 전부터 알릴지 선택</div></div>'
+    + '<div><div class="settings-row-label">Days before due</div></div>'
     + '<select class="settings-select" onchange="settingsSetNotifDays(this.value)">'
     + '<option value="3"' + (settingsState.notifDeadlineDays === 3 ? ' selected' : '') + '>D-3</option>'
     + '<option value="2"' + (settingsState.notifDeadlineDays === 2 ? ' selected' : '') + '>D-2</option>'
@@ -297,7 +297,7 @@ function buildTabGeneral() {
     + '</select>'
     + '</div>'
     + '<div class="settings-row">'
-    + '<div><div class="settings-row-label">주간일지 작성 알림</div><div class="settings-row-desc">매주 목요일부터 일요일까지</div></div>'
+    + '<div><div class="settings-row-label">Weekly review reminder</div></div>'
     + buildToggle('settings-notif-journal', settingsState.notifJournal, "settingsToggleKey('notifJournal','settings-notif-journal')")
     + '</div>'
     + '';
@@ -306,24 +306,24 @@ function buildTabGeneral() {
 // ── Display tab ───────────────────────────
 function buildTabDisplay() {
   var isDark = settingsState.darkMode;
-  return '<div class="settings-section-head" style="margin-top:8px;">테마</div>'
+  return '<div class="settings-section-head" style="margin-top:8px;">Theme</div>'
     + '<div style="background:var(--set-sec);border-radius:10px;padding:16px;border:1px solid var(--border);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;">'
     + '<div style="display:flex;align-items:center;gap:12px;">'
     + '<span style="font-size:22px;">' + (isDark ? '🌙' : '☀️') + '</span>'
-    + '<div><div class="settings-row-label">다크 모드</div>'
-    + '<div class="settings-row-desc">' + (isDark ? '현재 다크 모드가 활성화되어 있습니다' : '현재 라이트 모드가 활성화되어 있습니다') + '</div>'
+    + '<div><div class="settings-row-label">Dark mode</div>'
+    + '<div class="settings-row-desc">' + (isDark ? '' : '') + '</div>'
     + '</div></div>'
     + buildToggle('settings-darkmode-toggle', isDark, 'settingsToggleDark()')
     + '</div>'
     + '<div class="theme-previews">'
-    + buildThemePreview('라이트', '☀️', false, isDark)
-    + buildThemePreview('다크', '🌙', true, isDark)
+    + buildThemePreview('Light', '☀️', false, isDark)
+    + buildThemePreview('Dark', '🌙', true, isDark)
     + '</div>'
-    + '<div class="settings-section-head">텍스트 크기</div>'
+    + '<div class="settings-section-head">Text size</div>'
     + '<div class="font-size-group">'
-    + buildFontSizeBtn('small', '작게')
-    + buildFontSizeBtn('medium', '보통')
-    + buildFontSizeBtn('large', '크게')
+    + buildFontSizeBtn('small', 'Small')
+    + buildFontSizeBtn('medium', 'Medium')
+    + buildFontSizeBtn('large', 'Large')
     + '</div>'
     + buildPeriodSection();
 }
@@ -341,7 +341,7 @@ function buildThemePreview(label, icon, dark, isDark) {
     + '<div class="theme-preview-bottom" style="background:' + sbg + ';">'
     + '<span style="font-size:12px;">' + icon + '</span>'
     + '<span style="font-size:12px;font-weight:' + (sel ? 700 : 400) + ';color:var(--text-1);">' + label + '</span>'
-    + (sel ? '<span class="theme-preview-check">✓ 선택됨</span>' : '')
+    + (sel ? '<span class="theme-preview-check">✓</span>' : '')
     + '</div>'
     + '</div>';
 }
@@ -358,7 +358,7 @@ function buildFontSizeBtn(val, label) {
 //  (프로파일은 화면 폭으로 정해지므로, 데스크탑에 설치한 PWA도 데스크탑과 같다)
 function buildTabMenus() {
   if (typeof MENUS === 'undefined' || typeof getMenuVis !== 'function') {
-    return '<div class="settings-row-desc" style="padding:12px 0;">메뉴 정보를 불러오지 못했습니다.</div>';
+    return '';
   }
   var here = (typeof appMenuProfile === 'function') ? appMenuProfile() : 'desktop';
   var prof = (settingsState.menuProfile === 'mobile' || settingsState.menuProfile === 'desktop')
@@ -366,7 +366,7 @@ function buildTabMenus() {
   var vis = getMenuVis(prof);
 
   var segs = ['desktop','mobile'].map(function(p) {
-    var label = (p === 'desktop' ? '데스크탑' : '모바일') + (p === here ? ' (현재 기기)' : '');
+    var label = (p === 'desktop' ? 'Desktop' : 'Mobile') + (p === here ? ' (this device)' : '');
     return '<button class="menuvis-seg' + (p === prof ? ' active' : '') + '"'
       + ' onclick="settingsSetMenuProfile(\'' + p + '\')">' + label + '</button>';
   }).join('');
@@ -393,29 +393,29 @@ function buildTabMenus() {
     return head + '<div class="settings-row menuord-row tl-dnd-row" data-menuid="' + m.id + '"'
       + ' ondragover="settingsMenuDragOver(event,this)" ondragleave="settingsMenuDragLeave(event,this)"'
       + ' ondrop="settingsMenuDrop(event,this)">'
-      + '<span class="tl-drag-handle menuord-handle" draggable="true" title="드래그해 메뉴 순서 변경"'
+      + '<span class="tl-drag-handle menuord-handle" draggable="true" title="Drag to reorder"'
       + ' ondragstart="settingsMenuDragStart(event,\'' + m.id + '\')" ondragend="settingsMenuDragEnd(event)">⠿</span>'
       + '<div class="menuord-name"><div class="settings-row-label">' + sEsc(full) + '</div></div>'
       + buildToggle('menuvis-' + m.id, on, "settingsToggleMenu('" + m.id + "')")
       + '</div>';
   }).join('');
 
-  return '<div class="settings-section-head" style="margin-top:8px;">메뉴 표시 · 순서</div>'
+  return '<div class="settings-section-head" style="margin-top:8px;">Menus</div>'
     + '<div class="settings-row-desc" style="margin-bottom:10px;">'
-    + '메뉴(PC 는 왼쪽 위 ☰)에 보일 메뉴를 고릅니다. 왼쪽 손잡이를 끌면 순서를 바꿀 수 있습니다.'
-    + ' 데스크탑과 모바일 구성을 따로 저장하며, 접속한 화면 크기에 맞는 구성이 적용됩니다.'
+    + ''
+    + ''
     + '</div>'
     + '<div class="menuvis-segs">' + segs + '</div>'
     + rows
     + '<div class="settings-row-desc" style="margin-top:12px;">'
-    + '설정(⚙)은 항상 표시되며, 메뉴를 모두 끌 수는 없습니다.</div>'
+    + '</div>'
     + '<div style="margin-top:14px;">'
     + '<button class="btn-secondary" style="width:100%;height:36px;"'
-    + ' onclick="settingsResetMenus()">' + (prof === 'mobile' ? '모바일' : '데스크탑') + ' 기본값으로 되돌리기</button>'
+    + ' onclick="settingsResetMenus()">' + (prof === 'mobile' ? 'Mobile' : 'Desktop') + ' — reset to default</button>'
     + '</div>'
     + '<div class="settings-row-desc" style="margin-top:18px;">'
-    + 'Today · Recap 화면에 올릴 위젯은 <a href="#" onclick="setSettingsTab(\'home\');return false;">Today 탭</a> · '
-    + '<a href="#" onclick="setSettingsTab(\'recap\');return false;">Recap 탭</a>에서 고릅니다.</div>';
+    + ''
+    + '</div>';
 }
 
 // ── Home 탭: 위젯 표시 · 배치 미리보기 (2026-11-11) ─────────────
@@ -439,7 +439,7 @@ function buildTabRecap() { return buildTabBoard('recap'); }
 function buildTabBoard(id) {
   var b = settingsBoard(id);
   if (!b || typeof hwWithBoard !== 'function') {
-    return '<div class="settings-row-desc" style="padding:12px 0;">' + settingsBoardName(id) + ' 위젯 정보를 불러오지 못했습니다.</div>';
+    return '<div class="settings-row-desc" style="padding:12px 0;">' + settingsBoardName(id) + '</div>';
   }
   return hwWithBoard(b, function () { return buildTabBoardInner(id); });
 }
@@ -452,7 +452,7 @@ function settingsEditBoard(id) {
 function buildTabBoardInner(id) {
   var NAME = settingsBoardName(id);
   if (typeof HOME_WIDGETS === 'undefined' || typeof hwVisible !== 'function') {
-    return '<div class="settings-row-desc" style="padding:12px 0;">' + NAME + ' 위젯 정보를 불러오지 못했습니다.</div>';
+    return '<div class="settings-row-desc" style="padding:12px 0;">' + NAME + '</div>';
   }
   var colorOf = {};
   var catalog = (typeof HW_WIDGET_CATALOG !== 'undefined') ? HW_WIDGET_CATALOG : HOME_WIDGETS;
@@ -478,12 +478,12 @@ function buildTabBoardInner(id) {
 
   var map = '<div class="hwmap" style="grid-template-columns:' + cols.map(function(f){return f+'fr';}).join(' ')
     + ';grid-template-rows:' + rows.map(function(f){return f+'fr';}).join(' ') + '">' + cells + blocks + '</div>'
-    + '<div class="settings-row-desc" style="margin-top:6px;">빈 칸 ' + free + ' / ' + (HW_COLS * HW_ROWS) + '</div>';
+    + '<div class="settings-row-desc" style="margin-top:6px;">Empty cells ' + free + ' / ' + (HW_COLS * HW_ROWS) + '</div>';
 
   var list = HOME_WIDGETS.map(function(w) {
     var on = hwVisible(w.id);
     var p = hwPlace(w.id);
-    var where = on ? (p.c + '열 ' + p.r + '행 · ' + p.w + '×' + p.h + ' 칸') : '꺼짐';
+    var where = on ? ('Col ' + p.c + ', row ' + p.r + ' · ' + p.w + '×' + p.h) : 'Off';
     return '<div class="settings-row hwset-row">'
       + '<span class="hwset-dot" style="background:' + (on ? colorOf[w.id] : 'transparent') + ';border-color:' + colorOf[w.id] + '"></span>'
       + '<div class="hwset-name"><div class="settings-row-label">' + sEsc(wName(w)) + '</div>'
@@ -494,27 +494,27 @@ function buildTabBoardInner(id) {
 
   var isMobile = typeof appMenuProfile === 'function' && appMenuProfile() === 'mobile';
   var mobileNote = (isMobile && typeof isMenuVisible === 'function' && !isMenuVisible(id))
-    ? '<div class="settings-row-desc hwset-note">이 기기(모바일)에서는 ' + NAME + ' 메뉴가 꺼져 있습니다. '
-      + '<a href="#" onclick="setSettingsTab(\'menus\');return false;">메뉴 탭</a>에서 켜면 위젯이 한 줄에 하나씩 쌓여 보입니다.</div>'
+    ? '<div class="settings-row-desc hwset-note">' + NAME + ' is hidden on this device. '
+      + '<a href="#" onclick="setSettingsTab(\'menus\');return false;">Menus</a></div>'
     : '';
   // PC 만 — 폰은 격자를 한 줄로 접으므로 배치 편집이 없다
   var editBtn = isMobile ? ''
-    : '<button class="btn-primary hwset-edit" onclick="settingsEditBoard(\'' + id + '\')">' + NAME + ' 화면에서 배치 바꾸기</button>';
+    : '<button class="btn-primary hwset-edit" onclick="settingsEditBoard(\'' + id + '\')">' + NAME + ' — edit layout</button>';
 
-  return '<div class="settings-section-head" style="margin-top:8px;">' + NAME + ' 위젯</div>'
+  return '<div class="settings-section-head" style="margin-top:8px;">' + NAME + ' widgets</div>'
     + '<div class="settings-row-desc" style="margin-bottom:10px;">'
-    + NAME + ' 화면(' + HW_COLS + '×' + HW_ROWS + ' 격자)에 올릴 위젯을 고릅니다. 켜면 빈 칸을 찾아 앉고, 빈 칸이 없으면 다른 위젯을 나눠 자리를 만듭니다.'
-    + ' 자리와 크기는 ' + NAME + ' 화면에서 배치 편집을 켜고(아래 단추, 또는 화면 빈 곳 우클릭 › 위젯 배치) 머리글을 끌어 옮기고,'
-    + ' 오른쪽 아래 모서리를 끌어 조정합니다. 다른 위젯 위에 놓으면 크기가 달라도 서로 자리를 바꿉니다.'
-    + ' Today 와 Recap 은 같은 위젯 목록을 씁니다 — 같은 위젯을 두 화면에 함께 둘 수 있고, 켜고 끄기 · 자리는 화면마다 따로입니다.'
-    + ' 이 기기에만 저장됩니다.</div>'
+    + NAME + '' + HW_COLS + '×' + HW_ROWS + ''
+    + '' + NAME + ''
+    + ''
+    + ''
+    + '</div>'
     + mobileNote
     + map
-    + '<div class="settings-section-head" style="margin-top:16px;">위젯 목록</div>'
+    + '<div class="settings-section-head" style="margin-top:16px;">Widgets</div>'
     + list
     + '<div class="hwset-foot">'
     + editBtn
-    + '<button class="btn-secondary" onclick="settingsResetBoardWidgets(\'' + id + '\')">' + NAME + ' 배치 기본값으로 되돌리기</button>'
+    + '<button class="btn-secondary" onclick="settingsResetBoardWidgets(\'' + id + '\')">' + NAME + ' — reset layout</button>'
     + '</div>';
 }
 
@@ -527,9 +527,9 @@ function settingsToggleBoardWidget(id, wid) {
     if (on && hwVisibleWidgets().length <= 1) return 'last';
     return hwSetVisible(wid, !on) === false ? 'full' : 'ok';
   });
-  if (res === 'last') alert('위젯을 모두 끌 수는 없습니다.');
-  else if (res === 'full') alert(NAME + ' 격자에 빈 칸이 없습니다. 다른 위젯을 끄거나 ' + NAME + ' 에서 크기를 줄인 뒤 켜 주세요.');
-  else if (_hwShrunk && typeof showNbToast === 'function') showNbToast(_hwShrunk + ' 위젯을 줄여 자리를 만들었습니다');
+  if (res === 'last') alert('Keep at least one widget.');
+  else if (res === 'full') alert(NAME + ' is full. Turn off a widget or make one smaller in ' + NAME + ' first.');
+  else if (_hwShrunk && typeof showNbToast === 'function') showNbToast(_hwShrunk + ' was made smaller to make room');
   setSettingsTab(id);
 }
 function settingsToggleHomeWidget(wid) { settingsToggleBoardWidget('home', wid); }
@@ -537,7 +537,7 @@ function settingsToggleHomeWidget(wid) { settingsToggleBoardWidget('home', wid);
 function settingsResetBoardWidgets(id) {
   var b = settingsBoard(id), NAME = settingsBoardName(id);
   if (!b) return;
-  if (!confirm(NAME + ' 위젯의 표시 · 자리 · 칸 크기를 기본값으로 되돌릴까요?')) return;
+  if (!confirm(NAME + ': reset widgets, places and sizes to the default?')) return;
   // 지우지 않고 빈 배치로 덮는다 — Home 은 키가 없으면 hwLoadLayout 이 옛 v8 배치를 다시 옮겨 온다
   try { localStorage.setItem(b.lkey, '{}'); } catch (e) {}
   if (typeof currentMenu !== 'undefined' && currentMenu === id && typeof window[b.render] === 'function') window[b.render]();
@@ -555,7 +555,7 @@ function settingsToggleMenu(id) {
   var prof = settingsState.menuProfile || here;
   var vis = getMenuVis(prof);
   var ok = setMenuVis(prof, id, vis[id] === false);
-  if (!ok) { alert('메뉴를 모두 숨길 수는 없습니다.'); return; }
+  if (!ok) { alert('Keep at least one menu.'); return; }
   setSettingsTab('menus');
 }
 
@@ -610,7 +610,7 @@ function settingsSetNotifDays(v) {
 function buildTabBackup() {
   var signedIn   = typeof isSignedIn === 'function' && isSignedIn();
   var lastBackup = localStorage.getItem('last-backup-time');
-  var lastText   = lastBackup ? '마지막 백업: ' + new Date(lastBackup).toLocaleString('ko-KR') : '백업 기록 없음';
+  var lastText   = lastBackup ? 'Last backup: ' + new Date(lastBackup).toLocaleString('ko-KR') : 'No backups yet';
   var autoOn     = typeof autoBackupEnabled !== 'undefined' ? autoBackupEnabled : false;
 
   // 실제 데이터 개수 세기 (localStorage 기준)
@@ -624,50 +624,50 @@ function buildTabBackup() {
   var mdtCount   = cnt('my-tasklog-mandalart');
 
   return '<div class="backup-stats">'
-    + '<div class="backup-stats-title">현재 데이터 현황</div>'
+    + '<div class="backup-stats-title">Your data</div>'
     + '<div class="backup-stats-row">'
-    + '<div class="backup-stat"><div class="backup-stat-val">' + taskCount + '개</div><div class="backup-stat-lbl">Task</div></div>'
-    + '<div class="backup-stat"><div class="backup-stat-val">' + noteCount + '개</div><div class="backup-stat-lbl">메모</div></div>'
-    + '<div class="backup-stat"><div class="backup-stat-val">' + jrnlCount + '개</div><div class="backup-stat-lbl">저널</div></div>'
-    + '<div class="backup-stat"><div class="backup-stat-val">' + mdtCount + '개</div><div class="backup-stat-lbl">만다라트</div></div>'
+    + '<div class="backup-stat"><div class="backup-stat-val">' + taskCount + '</div><div class="backup-stat-lbl">Tasks</div></div>'
+    + '<div class="backup-stat"><div class="backup-stat-val">' + noteCount + '</div><div class="backup-stat-lbl">Memos</div></div>'
+    + '<div class="backup-stat"><div class="backup-stat-val">' + jrnlCount + '</div><div class="backup-stat-lbl">Journal</div></div>'
+    + '<div class="backup-stat"><div class="backup-stat-val">' + mdtCount + '</div><div class="backup-stat-lbl">Mandalarts</div></div>'
     + '</div>'
-    + '<div style="font-size:11px;color:var(--text-3);margin-top:8px;">백업 시 모든 페이지의 입력 데이터와 환경설정이 함께 저장됩니다.</div>'
+    + ''
     + '</div>'
-    + '<div class="settings-section-head">내보내기 / 양식</div>'
+    + '<div class="settings-section-head">Export</div>'
     + '<div class="settings-row">'
-    + '<div><div class="settings-row-label">전체 백업 내보내기 (JSON)</div><div class="settings-row-desc">모든 페이지 데이터 + 환경설정을 .json 파일로 다운로드</div></div>'
-    + '<button class="btn-secondary" style="font-size:12px;white-space:nowrap;flex-shrink:0;" onclick="exportJSON()">⬇ 내보내기</button>'
-    + '</div>'
-    + '<div class="settings-row">'
-    + '<div><div class="settings-row-label">엑셀 양식 다운로드 (Task)</div><div class="settings-row-desc">Task · To Do 를 엑셀(.xlsx)로 받아 고친 칸만 [파일로 복원]으로 반영 (받은 그대로 올리면 바뀌는 것 없음)</div></div>'
-    + '<button class="btn-secondary" style="font-size:12px;white-space:nowrap;flex-shrink:0;" onclick="downloadTaskExcel()">⬇ 엑셀</button>'
+    + '<div><div class="settings-row-label">Full backup (JSON)</div></div>'
+    + '<button class="btn-secondary" style="font-size:12px;white-space:nowrap;flex-shrink:0;" onclick="exportJSON()">Export</button>'
     + '</div>'
     + '<div class="settings-row">'
-    + '<div><div class="settings-row-label">엑셀 양식 다운로드 (만다라트)</div><div class="settings-row-desc">연도별 Section · Project 를 엑셀로 받아 고친 뒤 [파일로 복원]에 올리면 그 연도만 바뀝니다</div></div>'
-    + '<button class="btn-secondary" style="font-size:12px;white-space:nowrap;flex-shrink:0;" onclick="downloadMandalartExcel()">⬇ 엑셀</button>'
+    + '<div><div class="settings-row-label">Tasks (Excel)</div></div>'
+    + '<button class="btn-secondary" style="font-size:12px;white-space:nowrap;flex-shrink:0;" onclick="downloadTaskExcel()">Download</button>'
     + '</div>'
-    + '<div class="settings-section-head">Google Drive 백업</div>'
+    + '<div class="settings-row">'
+    + '<div><div class="settings-row-label">Mandalart (Excel)</div></div>'
+    + '<button class="btn-secondary" style="font-size:12px;white-space:nowrap;flex-shrink:0;" onclick="downloadMandalartExcel()">Download</button>'
+    + '</div>'
+    + '<div class="settings-section-head">Google Drive backup</div>'
     + '<div class="drive-section">'
-    + (!signedIn ? '<div class="drive-note">⚠️ Google 로그인 후 Drive 백업을 이용할 수 있습니다.</div>' : '')
+    + (!signedIn ? '' : '')
     + '<div class="drive-actions">'
-    + '<button class="drive-btn primary-btn" ' + (signedIn ? '' : 'disabled') + ' onclick="backupToDrive&&backupToDrive();refreshSettingsBackupStatus()">☁️ 지금 백업</button>'
-    + '<button class="drive-btn" ' + (signedIn ? '' : 'disabled') + ' onclick="restoreFromDrive&&restoreFromDrive()">📥 복원</button>'
+    + '<button class="drive-btn primary-btn" ' + (signedIn ? '' : 'disabled') + ' onclick="backupToDrive&&backupToDrive();refreshSettingsBackupStatus()">Back up now</button>'
+    + '<button class="drive-btn" ' + (signedIn ? '' : 'disabled') + ' onclick="restoreFromDrive&&restoreFromDrive()">Restore</button>'
     + '</div>'
     + '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0 0;">'
-    + '<div><div class="settings-row-label" style="font-size:12px;">자동 백업</div><div class="settings-row-desc">매시 정각 + 변경 시 Drive에 저장 (시간대별 24개 순환)</div></div>'
+    + '<div><div class="settings-row-label" style="font-size:12px;">Auto backup</div></div>'
     + buildToggle('settings-auto-backup', autoOn, 'settingsToggleAutoBackup()')
     + '</div>'
     + '<div class="drive-status" id="settings-backup-status">' + lastText + '</div>'
     + '</div>'
-    + '<div class="settings-section-head">파일로 복원</div>'
+    + '<div class="settings-section-head">Restore from file</div>'
     + '<div class="backup-dropzone" onclick="document.getElementById(\'restore-file-input\').click()">'
     + '<div style="font-size:28px;margin-bottom:8px;">📂</div>'
-    + '<div style="font-size:13px;font-weight:600;color:var(--text-1);margin-bottom:4px;">백업/엑셀 파일 업로드</div>'
-    + '<div style="font-size:11px;color:var(--text-3);">클릭하거나 파일을 드래그해 주세요 (.json 백업 · Task 엑셀 · 만다라트 엑셀 · 일정 가져오기 엑셀)</div>'
-    + '<div style="font-size:11px;color:var(--text-3);margin-top:4px;">일정 가져오기 엑셀은 지우는 것 없이 Task·To Do 를 더하고, 있던 항목에는 시간·메모만 채웁니다</div>'
+    + '<div style="font-size:13px;font-weight:600;color:var(--text-1);margin-bottom:4px;">Upload a backup or Excel file</div>'
+    + '<div style="font-size:11px;color:var(--text-3);">.json · .xlsx</div>'
+    + ''
     + '<input type="file" id="restore-file-input" accept=".json,.xlsx" style="display:none;" onchange="handleRestoreFile(this)">'
     + '</div>'
-    + '<div class="backup-warn">⚠️ 복원 시 현재 데이터가 덧어씨워집니다. 복원 전 반드시 백업을 먼저 진행하세요.</div>';
+    + '';
 }
 
 // ── Helpers ───────────────────────────────
@@ -707,7 +707,7 @@ function settingsSetWeekStart(v) {
 }
 function settingsToggleAutoBackup() {
   if (!(typeof isSignedIn === 'function' && isSignedIn())) {
-    alert('자동 백업을 사용하려면 먼저 Google 로그인을 해주세요! 🔑');
+    alert('Sign in with Google to use auto backup.');
     return;
   }
   if (typeof toggleAutoBackup === 'function') toggleAutoBackup();
@@ -728,26 +728,26 @@ function refreshSettingsBackupStatus() {
     var el = document.getElementById('settings-backup-status');
     if (!el) return;
     var lb = localStorage.getItem('last-backup-time');
-    el.textContent = lb ? '마지막 백업: ' + new Date(lb).toLocaleString('ko-KR') : '백업 없음';
+    el.textContent = lb ? 'Last backup: ' + new Date(lb).toLocaleString('ko-KR') : 'No backups';
   }, 200);
 }
 
 // ── Export / Restore ──────────────────────
 // 전체 백업 내보내기 — 모든 페이지 데이터를 통일된 형식으로 다운로드
 function exportJSON() {
-  if (typeof collectBackupData !== 'function') { alert('백업 모듈을 불러오지 못했습니다.'); return; }
+  if (typeof collectBackupData !== 'function') { alert('Could not load the backup module.'); return; }
   var data = collectBackupData();
   downloadBackupJSON(data, 'tasklog-backup-' + fmtDateForFile(new Date()) + '.json');
 }
 
 // 복원용 빈 양식 다운로드 — 백업 파일과 완전히 동일한 형식
 function downloadRestoreTemplate() {
-  if (typeof buildRestoreTemplate !== 'function') { alert('백업 모듈을 불러오지 못했습니다.'); return; }
-  downloadBackupJSON(buildRestoreTemplate(), 'tasklog-복원양식.json');
+  if (typeof buildRestoreTemplate !== 'function') { alert('Could not load the backup module.'); return; }
+  downloadBackupJSON(buildRestoreTemplate(), 'tasklog-restore-template.json');
 }
 
 function exportCSV() {
-  if (typeof tasks === 'undefined' || !tasks.length) { alert('내보낼 Task가 없습니다.'); return; }
+  if (typeof tasks === 'undefined' || !tasks.length) { alert('No tasks to export.'); return; }
   var header = ['ID', '이름', '완료', '시작일', '마감일'];
   var rows = tasks.map(function(t) {
     return [t.id, '"' + t.text.replace(/"/g, '""') + '"',
@@ -779,7 +779,7 @@ function handleRestoreFile(input) {
   // 엑셀 파일이면 전용 변환기로 처리
   if (/\.xlsx?$/i.test(file.name)) {
     if (typeof handleRestoreXlsx === 'function') { handleRestoreXlsx(file, input); }
-    else { alert('엑셀 모듈을 불러오지 못했습니다.'); input.value = ''; }
+    else { alert('Could not load the Excel module.'); input.value = ''; }
     return;
   }
   var reader = new FileReader();
@@ -787,16 +787,16 @@ function handleRestoreFile(input) {
     try {
       var data = JSON.parse(e.target.result);
       if (typeof isValidBackup !== 'function' || !isValidBackup(data))
-        throw new Error('올바른 백업/양식 파일이 아닙니다');
+        throw new Error('This is not a TaskLog backup or template file');
       var taskN = (typeof backupTaskCount === 'function') ? backupTaskCount(data) : 0;
-      if (!confirm('백업 파일의 내용으로 현재 데이터를 덮어씁니다.\n(Task ' + taskN + '개 등 모든 페이지 데이터)\n계속할까요?')) {
+      if (!confirm('This replaces your current data with the backup.\n(' + taskN + ' tasks and all other pages)\nContinue?')) {
         input.value = ''; return;
       }
       var n = applyBackupData(data);   // 통합 복원 엔진 (신규/구버전 형식 모두 지원)
-      alert('복원 완료! (' + n + '개 항목) 페이지를 새로고침합니다. ✅');
+      alert('Restored (' + n + ' items). Reloading.');
       location.reload();
     } catch (err) {
-      alert('복원 실패: ' + err.message);
+      alert('Restore failed: ' + err.message);
     }
     input.value = '';
   };
@@ -821,7 +821,7 @@ function appWeekStart() {
 }
 // 표시 순서의 요일 라벨 배열 (base 기본: 일~토)
 function weekDayOrder(base) {
-  base = base || ['일','월','화','수','목','금','토'];
+  base = base || ['S','M','T','W','T','F','S'];
   return appWeekStart() === 'mon' ? base.slice(1).concat([base[0]]) : base.slice();
 }
 // firstDay.getDay()(0=일) → 그리드 앞쪽 빈칸 개수
@@ -911,20 +911,20 @@ function appStepRange(task, step) {
 }
 function appPeriodLabel() {
   var p = appPeriod();
-  if (p.mode === 'all') return '전체';
-  if (p.mode === 'years') return p.years.join('·') + '년';
-  if (p.mode === 'range') return (p.from || '처음') + ' ~ ' + (p.to || '끝');
-  return new Date().getFullYear() + '년';
+  if (p.mode === 'all') return 'All time';
+  if (p.mode === 'years') return p.years.join(', ');
+  if (p.mode === 'range') return (p.from || 'start') + ' ~ ' + (p.to || 'end');
+  return String(new Date().getFullYear());
 }
 function appPeriodSyncLabel() {
   var el = document.getElementById('topbar-date');
   if (!el || typeof currentMenu === 'undefined' || currentMenu === 'home') return;
-  el.textContent = APP_PERIOD_MENUS.indexOf(currentMenu) >= 0 ? ('표시 기간 ' + appPeriodLabel()) : '';
+  el.textContent = APP_PERIOD_MENUS.indexOf(currentMenu) >= 0 ? ('Showing ' + appPeriodLabel()) : '';
 }
 // 검색·필터 패널에 넣는 한 줄 — 왜 안 보이는지, 어디서 바꾸는지 알려 준다
 function appPeriodNoteHtml() {
-  return '<div class="app-period-note"><span>표시 기간</span><b>' + sEsc(appPeriodLabel()) + '</b>'
-    + '<button type="button" onclick="appOpenPeriodSettings(event)">변경</button></div>';
+  return '<div class="app-period-note"><span>Showing</span><b>' + sEsc(appPeriodLabel()) + '</b>'
+    + '<button type="button" onclick="appOpenPeriodSettings(event)">Change</button></div>';
 }
 function appOpenPeriodSettings(ev) {
   if (ev) ev.stopPropagation();
@@ -947,7 +947,7 @@ function appPeriodYearOptions() {
 
 // ── 설정 > 화면 > 표시 기간 ──
 function buildPeriodSection() {
-  return '<div class="settings-section-head">표시 기간</div>'
+  return '<div class="settings-section-head">Date range</div>'
     + '<div class="set-period" id="set-period">' + buildPeriodInner() + '</div>';
 }
 function buildPeriodInner() {
@@ -955,10 +955,10 @@ function buildPeriodInner() {
   function seg(mode, label) {
     return '<button type="button" class="menuvis-seg' + (p.mode === mode ? ' active' : '') + '" onclick="settingsSetPeriodMode(\'' + mode + '\')">' + label + '</button>';
   }
-  var html = '<div class="menuvis-segs">' + seg('year', '올해') + seg('years', '연도 선택') + seg('range', '직접 기간') + seg('all', '전체') + '</div>';
+  var html = '<div class="menuvis-segs">' + seg('year', 'This year') + seg('years', 'Pick years') + seg('range', 'Custom') + seg('all', 'All time') + '</div>';
   if (p.mode === 'years') {
     html += '<div class="nb-period-years">' + appPeriodYearOptions().map(function (y) {
-      return '<button type="button" class="nb-period-chip' + (p.years.indexOf(y) >= 0 ? ' on' : '') + '" onclick="settingsTogglePeriodYear(' + y + ')">' + y + '년</button>';
+      return '<button type="button" class="nb-period-chip' + (p.years.indexOf(y) >= 0 ? ' on' : '') + '" onclick="settingsTogglePeriodYear(' + y + ')">' + y + '</button>';
     }).join('') + '</div>';
   } else if (p.mode === 'range') {
     function inp(k, ph) {
@@ -966,9 +966,9 @@ function buildPeriodInner() {
         + ' oninput="nbDateMask(this)" onchange="settingsPeriodCommit(this,\'' + k + '\')"'
         + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();settingsPeriodCommit(this,\'' + k + '\');}">';
     }
-    html += '<div class="nb-period-range">' + inp('from', '시작 YYYY-MM-DD') + '<span class="nb-period-sep">~</span>' + inp('to', '종료 YYYY-MM-DD') + '</div>';
+    html += '<div class="nb-period-range">' + inp('from', 'Start YYYY-MM-DD') + '<span class="nb-period-sep">~</span>' + inp('to', 'End YYYY-MM-DD') + '</div>';
   }
-  html += '<div class="settings-row-desc set-period-desc">WBS · Web · Gantt와 WEEK · CALENDAR의 검색에 적용됩니다. 달력 칸은 보는 날짜를 그대로 보여 줍니다. 끝내지 않은 지난 일은 기간 밖이어도 WBS · Web · Gantt에 남습니다. 이 기기에만 저장됩니다.</div>';
+  html += '';
   return html;
 }
 function _settingsPeriodRefresh() {

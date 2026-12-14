@@ -12,33 +12,33 @@
 //  type  : 'json'(배열/객체) | 'string'(단순 문자열)
 const BACKUP_REGISTRY = [
   // ── 사용자 입력 데이터 ──────────────────
-  { key: 'my-tasklog-data',       label: '할 일(Task)',          type: 'json'   },
-  { key: 'my-tasklog-notes',      label: '메모',                 type: 'json'   },
-  { key: 'my-tasklog-journal',    label: '저널',                 type: 'json'   },
-  { key: 'my-tasklog-lifewheel',  label: '인생수레바퀴',         type: 'json'   },
-  { key: 'my-tasklog-corevalues', label: '핵심가치',             type: 'json'   },
-  { key: 'my-tasklog-mandalart',  label: '만다라트',             type: 'json'   },
-  { key: 'tasklog-mvv-data',      label: 'MVV(미션·비전·가치)',  type: 'json'   },
-  { key: 'todoCols',              label: 'Board 컬럼 설정',      type: 'json'   },
-  { key: 'todoProjHidden',        label: 'Board 숨김 프로젝트',  type: 'json'   },
-  { key: 'mdtFavActions',         label: '만다라트 즐겨찾기',    type: 'json'   },
-  { key: 'my-tasklog-nickname',   label: '닉네임',               type: 'string' },
+  { key: 'my-tasklog-data',       label: 'Tasks',          type: 'json'   },
+  { key: 'my-tasklog-notes',      label: 'Memos',                 type: 'json'   },
+  { key: 'my-tasklog-journal',    label: 'Journal',                 type: 'json'   },
+  { key: 'my-tasklog-lifewheel',  label: 'Life Wheel',         type: 'json'   },
+  { key: 'my-tasklog-corevalues', label: 'Core values',             type: 'json'   },
+  { key: 'my-tasklog-mandalart',  label: 'Mandalart',             type: 'json'   },
+  { key: 'tasklog-mvv-data',      label: 'MVV',  type: 'json'   },
+  { key: 'todoCols',              label: 'Board columns',      type: 'json'   },
+  { key: 'todoProjHidden',        label: 'Board hidden projects',  type: 'json'   },
+  { key: 'mdtFavActions',         label: 'Mandalart favorites',    type: 'json'   },
+  { key: 'my-tasklog-nickname',   label: 'Display name',               type: 'string' },
   // ── 사용자가 직접 정한 순서·표시 (2026-11-25 추가 — 예전엔 백업에서 빠져 있었다) ──
-  { key: 'nbMemoOrder',               label: 'Web 메모 순서',      type: 'json'   },
-  { key: 'nbTaskOrder',               label: 'Web Task 순서',      type: 'json'   },
-  { key: 'nbStepOrder',               label: 'Web To Do 순서',     type: 'json'   },
-  { key: 'app-menu-visible-desktop',  label: '메뉴 표시 (PC)',     type: 'json'   },
-  { key: 'app-menu-visible-mobile',   label: '메뉴 표시 (폰)',     type: 'json'   },
-  { key: 'app-menu-order-v3-desktop', label: '메뉴 순서 (PC)',     type: 'json'   },   // 2026-11-26 v2 → v3 (Life Log · Task Log 묶음)
-  { key: 'app-menu-order-v2-mobile',  label: '메뉴 순서 (폰)',     type: 'json'   },
+  { key: 'nbMemoOrder',               label: 'Web memo order',      type: 'json'   },
+  { key: 'nbTaskOrder',               label: 'Web task order',      type: 'json'   },
+  { key: 'nbStepOrder',               label: 'Web to-do order',     type: 'json'   },
+  { key: 'app-menu-visible-desktop',  label: 'Menus shown (PC)',     type: 'json'   },
+  { key: 'app-menu-visible-mobile',   label: 'Menus shown (phone)',     type: 'json'   },
+  { key: 'app-menu-order-v3-desktop', label: 'Menu order (PC)',     type: 'json'   },   // 2026-11-26 v2 → v3 (Life Log · Task Log 묶음)
+  { key: 'app-menu-order-v2-mobile',  label: 'Menu order (phone)',     type: 'json'   },
   // ── 환경설정(사용자 선택값) ─────────────
-  { key: 'app-theme',             label: '테마',                 type: 'string' },
-  { key: 'app-lang',              label: '언어',                 type: 'string' },
-  { key: 'app-week-start',        label: '주 시작요일',          type: 'string' },
-  { key: 'app-font-size',         label: '글자 크기',            type: 'string' },
-  { key: 'app-notif-deadline',    label: '마감 알림',            type: 'string' },
-  { key: 'app-notif-journal',     label: '저널 알림',            type: 'string' },
-  { key: 'app-notif-deadline-days', label: '마감 알림 며칠 전',  type: 'string' },
+  { key: 'app-theme',             label: 'Theme',                 type: 'string' },
+  { key: 'app-lang',              label: 'Language',                 type: 'string' },
+  { key: 'app-week-start',        label: 'Week start',          type: 'string' },
+  { key: 'app-font-size',         label: 'Text size',            type: 'string' },
+  { key: 'app-notif-deadline',    label: 'Due reminders',            type: 'string' },
+  { key: 'app-notif-journal',     label: 'Review reminders',            type: 'string' },
+  { key: 'app-notif-deadline-days', label: 'Days before due',  type: 'string' },
   // ⚠️ 이 기기에서만 쓰는 값은 일부러 넣지 않는다 — 다른 기기의 백업으로 복원할 때 이 기기 화면이 바뀌면 안 된다:
   //  home-layout-v9(Home 배치) · app-display-period(표시 기간) · cal-*(달력 보기·표시·필터) · 칸 너비·순서 · 자동 백업 켜기
 ];
@@ -96,7 +96,7 @@ function writeBackupValue(key, value) {
 //  반환: 복원된 키 개수
 // ─────────────────────────────────────────────
 function applyBackupData(backup) {
-  if (!backup || typeof backup !== 'object') throw new Error('형식 오류');
+  if (!backup || typeof backup !== 'object') throw new Error('Invalid format');
   var restored = 0;
   window.__applyingRestore = true;   // 복원 중 쓰기는 '사용자 변경'으로 세지 않음
   try {
@@ -162,9 +162,9 @@ function buildRestoreTemplate() {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     backupDate: '',
-    _guide: '이 파일은 복원용 빈 양식입니다. 백업 파일과 동일한 형식이에요. '
-          + 'data 안의 각 항목에 값을 채운 뒤 [설정 > 백업 & 복원 > 파일 업로드]로 복원하세요. '
-          + '비워 둔 항목은 복원할 때 무시되어 기존 데이터를 건드리지 않습니다.',
+    _guide: 'Empty restore template in the backup format. '
+          + 'Fill in data and restore it in Settings › Backup. '
+          + 'Empty items are skipped.',
     _fields: fields,   // 각 키가 무슨 데이터인지 안내
     data: data,
   };

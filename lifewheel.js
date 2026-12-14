@@ -5,20 +5,20 @@
 const LIFEWHEEL_KEY = 'my-tasklog-lifewheel';
 
 const LW_SECTION_DEFAULTS = [
-  { emoji:'💼', name:'커리어/학업', info:'직장/학교에서의 성취와 성장' },
-  { emoji:'💰', name:'재정',        info:'수입, 자산, 재무 안정성' },
-  { emoji:'🏃', name:'건강',        info:'신체적 건강, 운동, 식습관' },
-  { emoji:'🧘', name:'정신/영감',   info:'멘탈 헬스, 명상, 창의성' },
-  { emoji:'👥', name:'인간관계',    info:'친구, 동료, 소셜 네트워크' },
-  { emoji:'❤️', name:'가족/연인',   info:'가까운 사람들과의 관계' },
-  { emoji:'📚', name:'자기계발',    info:'학습, 새로운 기술 습득' },
-  { emoji:'🎮', name:'취미/여가',   info:'즐거움, 재미, 휴식' }
+  { emoji:'💼', name:'Career/Study', info:'Work and school' },
+  { emoji:'💰', name:'Finance',        info:'Income and savings' },
+  { emoji:'🏃', name:'Health',      info:'Body, exercise, food' },
+  { emoji:'🧘', name:'Mind/Inspiration',   info:'Mental health, meditation, creativity' },
+  { emoji:'👥', name:'Relationships',    info:'Friends and colleagues' },
+  { emoji:'❤️', name:'Family/Partner',   info:'People closest to you' },
+  { emoji:'📚', name:'Self-development',    info:'Learning new skills' },
+  { emoji:'🎮', name:'Hobbies/Leisure',   info:'Fun and rest' }
 ];
 
 const LW_STATUS = {
-  strength: { label:'강점',     color:'var(--success)' },
-  maintain: { label:'유지/고민', color:'var(--warning)' },
-  concern:  { label:'개선 필요', color:'var(--danger)' }
+  strength: { label:'Strength',     color:'var(--success)' },
+  maintain: { label:'Steady', color:'var(--warning)' },
+  concern:  { label:'Needs work', color:'var(--danger)' }
 };
 
 // ────────────────────────────────────────────
@@ -28,73 +28,73 @@ const LW_STATUS = {
 const LW_CV_KEY = 'my-tasklog-corevalues';
 
 // 카테고리 순서 (이미지 기준)
-const LW_CV_CATS = ['성취와 성장', '안정과 평온', '관계와 공동체', '자유와 창의', '기여와 의미'];
+const LW_CV_CATS = ['Achievement & growth', 'Stability & calm', 'Relationships & community', 'Freedom & creativity', 'Contribution & meaning'];
 
 // 카테고리 헤더 색상
 const LW_CV_CAT_COLORS = {
-  '성취와 성장':   '#48bb78',
-  '안정과 평온':   '#4299e1',
-  '관계와 공동체': '#ed64a6',
-  '자유와 창의':   '#ecc94b',
-  '기여와 의미':   '#667eea',
+  'Achievement & growth':   '#48bb78',
+  'Stability & calm':   '#4299e1',
+  'Relationships & community': '#ed64a6',
+  'Freedom & creativity':   '#ecc94b',
+  'Contribution & meaning':   '#667eea',
 };
 
 const LW_CV_PRESETS = [
   // ── 성취와 성장 ──
-  { id:'growth',       label:'성장',     en:'Growth',      desc:'배우고 변화하며 스스로를 확장하는 것',        cat:'성취와 성장' },
-  { id:'challenge',    label:'도전',     en:'Challenge',   desc:'두려움을 넘어 새로운 시도를 감행하는 것',     cat:'성취와 성장' },
-  { id:'excellence',   label:'탁월함',   en:'Excellence',  desc:'최고의 기준을 세우고 꾸준히 정진하는 것',     cat:'성취와 성장' },
-  { id:'achievement',  label:'성취',     en:'Achievement', desc:'목표를 달성하고 결과를 만들어내는 것',        cat:'성취와 성장' },
-  { id:'focus',        label:'집중',     en:'Focus',       desc:'한 가지에 몰입하여 깊이 있는 결과를 내는 것', cat:'성취와 성장' },
-  { id:'initiative',   label:'자기주도', en:'Initiative',  desc:'스스로 방향을 정하고 행동으로 옮기는 것',     cat:'성취와 성장' },
-  { id:'impact',       label:'영향력',   en:'Impact',      desc:'주변과 세상에 긍정적인 변화를 이끄는 것',     cat:'성취와 성장' },
-  { id:'vision',       label:'비전',     en:'Vision',      desc:'장기적인 목표와 방향성을 갖는 것',            cat:'성취와 성장' },
-  { id:'resilience',   label:'회복탄력성', en:'Resilience', desc:'실패나 어려움 속에서도 다시 일어나는 힘',   cat:'성취와 성장' },
-  { id:'abundance',    label:'부와 자유', en:'Abundance',  desc:'경제적 풍요와 선택의 자유를 누리는 것',       cat:'성취와 성장' },
+  { id:'growth',       label:'Growth',   en:'Growth',      desc:'Learning, changing and growing',        cat:'Achievement & growth' },
+  { id:'challenge',    label:'Challenge',     en:'Challenge',   desc:'Trying new things despite fear',     cat:'Achievement & growth' },
+  { id:'excellence',   label:'Excellence',   en:'Excellence',  desc:'Holding a high standard',     cat:'Achievement & growth' },
+  { id:'achievement',  label:'Achievement',     en:'Achievement', desc:'Reaching goals and getting results',        cat:'Achievement & growth' },
+  { id:'focus',        label:'Focus',     en:'Focus',       desc:'Going deep on one thing', cat:'Achievement & growth' },
+  { id:'initiative',   label:'Initiative', en:'Initiative',  desc:'Setting your own direction',     cat:'Achievement & growth' },
+  { id:'impact',       label:'Impact',   en:'Impact',      desc:'Changing things for the better',     cat:'Achievement & growth' },
+  { id:'vision',       label:'Vision',     en:'Vision',      desc:'Having a long-term direction',            cat:'Achievement & growth' },
+  { id:'resilience',   label:'Resilience', en:'Resilience', desc:'Getting back up after setbacks',   cat:'Achievement & growth' },
+  { id:'abundance',    label:'Abundance', en:'Abundance',  desc:'Financial freedom and choice',       cat:'Achievement & growth' },
   // ── 안정과 평온 ──
-  { id:'stability',    label:'안정',     en:'Stability',   desc:'예측 가능하고 평온한 삶을 사는 것',           cat:'안정과 평온' },
-  { id:'health',       label:'건강',     en:'Health',      desc:'몸과 마음의 균형을 유지하는 것',              cat:'안정과 평온' },
-  { id:'calm',         label:'평온',     en:'Calm',        desc:'내면의 고요함과 마음의 여유를 가지는 것',     cat:'안정과 평온' },
-  { id:'order',        label:'질서',     en:'Order',       desc:'정돈되고 계획적인 삶을 지향하는 것',          cat:'안정과 평온' },
-  { id:'simplicity',   label:'단순함',   en:'Simplicity',  desc:'본질에 집중하고 불필요한 것을 줄이는 것',     cat:'안정과 평온' },
-  { id:'moderation',   label:'절제',     en:'Moderation',  desc:'욕심을 조절하고 균형을 유지하는 것',          cat:'안정과 평온' },
-  { id:'security',     label:'안전',     en:'Security',    desc:'물리적·정서적 보호 속에 안도감을 느끼는 것', cat:'안정과 평온' },
-  { id:'consistency',  label:'일관성',   en:'Consistency', desc:'말과 행동, 가치가 조화를 이루는 것',          cat:'안정과 평온' },
-  { id:'reliability',  label:'신뢰성',   en:'Reliability', desc:'믿을 수 있는 태도와 책임감을 지키는 것',      cat:'안정과 평온' },
-  { id:'integrity',    label:'진실성',   en:'Integrity',   desc:'정직하고 원칙에 따라 행동하는 것',            cat:'안정과 평온' },
+  { id:'stability',    label:'Stability',     en:'Stability',   desc:'A predictable, calm life',           cat:'Stability & calm' },
+  { id:'health',       label:'Health',   en:'Health',      desc:'Balance of body and mind',              cat:'Stability & calm' },
+  { id:'calm',         label:'Calm',     en:'Calm',        desc:'Inner quiet',     cat:'Stability & calm' },
+  { id:'order',        label:'Order',     en:'Order',       desc:'An organised, planned life',          cat:'Stability & calm' },
+  { id:'simplicity',   label:'Simplicity',   en:'Simplicity',  desc:'Keeping what matters',     cat:'Stability & calm' },
+  { id:'moderation',   label:'Moderation',     en:'Moderation',  desc:'Keeping balance',          cat:'Stability & calm' },
+  { id:'security',     label:'Security',     en:'Security',    desc:'Feeling safe', cat:'Stability & calm' },
+  { id:'consistency',  label:'Consistency',   en:'Consistency', desc:'Words and actions match',          cat:'Stability & calm' },
+  { id:'reliability',  label:'Reliability',   en:'Reliability', desc:'Being someone others can rely on',      cat:'Stability & calm' },
+  { id:'integrity',    label:'Integrity',   en:'Integrity',   desc:'Honest and principled',            cat:'Stability & calm' },
   // ── 관계와 공동체 ──
-  { id:'trust',        label:'신뢰',     en:'Trust',       desc:'진심과 약속을 기반으로 믿음을 쌓는 것',       cat:'관계와 공동체' },
-  { id:'respect',      label:'존중',     en:'Respect',     desc:'자신과 타인의 가치를 인정하는 것',            cat:'관계와 공동체' },
-  { id:'belonging',    label:'소속감',   en:'Belonging',   desc:'함께함 속에서 안정과 의미를 느끼는 것',       cat:'관계와 공동체' },
-  { id:'collaboration',label:'협력',     en:'Collaboration',desc:'함께 힘을 모아 시너지를 내는 것',           cat:'관계와 공동체' },
-  { id:'empathy',      label:'공감',     en:'Empathy',     desc:'타인의 감정을 이해하고 함께 느끼는 것',       cat:'관계와 공동체' },
-  { id:'compassion',   label:'배려',     en:'Compassion',  desc:'세심한 관심과 온기로 타인을 돌보는 것',       cat:'관계와 공동체' },
-  { id:'gratitude',    label:'감사',     en:'Gratitude',   desc:'주변의 좋은 것들에 고마움을 느끼는 것',       cat:'관계와 공동체' },
-  { id:'acceptance',   label:'포용',     en:'Acceptance',  desc:'차이와 다양성을 열린 마음으로 받아들이는 것', cat:'관계와 공동체' },
-  { id:'authenticity', label:'진정성',   en:'Authenticity',desc:'관계 속에서도 본연의 모습을 유지하는 것',    cat:'관계와 공동체' },
-  { id:'love',         label:'사랑',     en:'Love',        desc:'깊은 유대감과 애정을 나누는 것',              cat:'관계와 공동체' },
+  { id:'trust',        label:'Trust',     en:'Trust',       desc:'Building trust through promises kept',       cat:'Relationships & community' },
+  { id:'respect',      label:'Respect',     en:'Respect',     desc:'Valuing yourself and others',            cat:'Relationships & community' },
+  { id:'belonging',    label:'Belonging',   en:'Belonging',   desc:'Feeling part of something',       cat:'Relationships & community' },
+  { id:'collaboration',label:'Collaboration',     en:'Collaboration',desc:'Working well together',           cat:'Relationships & community' },
+  { id:'empathy',      label:'Empathy',     en:'Empathy',     desc:'Feeling with others',       cat:'Relationships & community' },
+  { id:'compassion',   label:'Compassion', en:'Compassion',  desc:'Caring for others',       cat:'Relationships & community' },
+  { id:'gratitude',    label:'Gratitude',     en:'Gratitude',   desc:'Noticing the good things',       cat:'Relationships & community' },
+  { id:'acceptance',   label:'Acceptance',     en:'Acceptance',  desc:'Open to difference', cat:'Relationships & community' },
+  { id:'authenticity', label:'Authenticity',   en:'Authenticity',desc:'Being yourself with others',    cat:'Relationships & community' },
+  { id:'love',         label:'Love',     en:'Love',        desc:'Deep connection and affection',              cat:'Relationships & community' },
   // ── 자유와 창의 ──
-  { id:'freedom',      label:'자유',     en:'Freedom',     desc:'스스로 선택하고 행동할 수 있는 권리',          cat:'자유와 창의' },
-  { id:'adventure',    label:'모험',     en:'Adventure',   desc:'새로운 경험과 미지의 세계를 탐험하는 것',     cat:'자유와 창의' },
-  { id:'creativity',   label:'창의성',   en:'Creativity',  desc:'독창적인 아이디어를 만들어내는 것',           cat:'자유와 창의' },
-  { id:'flexibility',  label:'유연성',   en:'Flexibility', desc:'변화에 적응하고 열린 태도를 가지는 것',       cat:'자유와 창의' },
-  { id:'individuality',label:'개성',     en:'Individuality',desc:'나만의 고유한 색과 방식을 표현하는 것',     cat:'자유와 창의' },
-  { id:'curiosity',    label:'호기심',   en:'Curiosity',   desc:'세상에 대한 탐구심을 멈추지 않는 것',         cat:'자유와 창의' },
-  { id:'joy',          label:'즐거움',   en:'Joy',         desc:'인생의 순간을 가볍고 기쁘게 즐기는 것',       cat:'자유와 창의' },
-  { id:'humor',        label:'유머',     en:'Humor',       desc:'유쾌함으로 상황을 긍정적으로 바라보는 것',    cat:'자유와 창의' },
-  { id:'autonomy',     label:'자율성',   en:'Autonomy',    desc:'타인의 기대가 아닌 내 기준으로 사는 것',      cat:'자유와 창의' },
-  { id:'openness',     label:'개방성',   en:'Openness',    desc:'새로운 생각과 관점을 수용하는 것',            cat:'자유와 창의' },
+  { id:'freedom',      label:'Freedom',     en:'Freedom',     desc:'Choosing for yourself',          cat:'Freedom & creativity' },
+  { id:'adventure',    label:'Adventure',     en:'Adventure',   desc:'Exploring the unknown',     cat:'Freedom & creativity' },
+  { id:'creativity',   label:'Creativity',   en:'Creativity',  desc:'Original ideas',           cat:'Freedom & creativity' },
+  { id:'flexibility',  label:'Flexibility',   en:'Flexibility', desc:'Adapting to change',       cat:'Freedom & creativity' },
+  { id:'individuality',label:'Individuality',     en:'Individuality',desc:'Your own way',     cat:'Freedom & creativity' },
+  { id:'curiosity',    label:'Curiosity',   en:'Curiosity',   desc:'Always asking',         cat:'Freedom & creativity' },
+  { id:'joy',          label:'Joy',   en:'Joy',         desc:'Enjoying the moment',       cat:'Freedom & creativity' },
+  { id:'humor',        label:'Humor',     en:'Humor',       desc:'Seeing the light side',    cat:'Freedom & creativity' },
+  { id:'autonomy',     label:'Autonomy',   en:'Autonomy',    desc:'Living by your own standards',      cat:'Freedom & creativity' },
+  { id:'openness',     label:'Openness',   en:'Openness',    desc:'Open to new ideas',            cat:'Freedom & creativity' },
   // ── 기여와 의미 ──
-  { id:'contribution', label:'기여',     en:'Contribution',desc:'타인과 사회에 도움이 되는 것',               cat:'기여와 의미' },
-  { id:'justice',      label:'정의',     en:'Justice',     desc:'옳고 그름을 분별하고 공정함을 추구하는 것',   cat:'기여와 의미' },
-  { id:'responsibility',label:'책임감',  en:'Responsibility',desc:'맡은 바를 끝까지 해내는 자세',             cat:'기여와 의미' },
-  { id:'kindness',     label:'배려',     en:'Kindness',    desc:'타인의 감정을 이해하고 보살피는 것',          cat:'기여와 의미' },
-  { id:'service',      label:'봉사',     en:'Service',     desc:'자신의 시간과 노력을 나누는 것',              cat:'기여와 의미' },
-  { id:'spirituality', label:'영성',     en:'Spirituality',desc:'더 큰 존재나 가치와의 연결을 느끼는 것',     cat:'기여와 의미' },
-  { id:'passion',      label:'열정',     en:'Passion',     desc:'진심으로 몰두하며 에너지를 쏟는 것',          cat:'기여와 의미' },
-  { id:'dedication',   label:'헌신',     en:'Dedication',  desc:'한 가지 일이나 사람에게 진심으로 임하는 것', cat:'기여와 의미' },
-  { id:'fairness',     label:'공정성',   en:'Fairness',    desc:'모두에게 같은 기회를 주고 균형을 추구하는 것',cat:'기여와 의미' },
-  { id:'purpose',      label:'의미',     en:'Purpose',     desc:'나의 행동이 세상과 연결된 이유를 찾는 것',    cat:'기여와 의미' },
+  { id:'contribution', label:'Contribution',     en:'Contribution',desc:'Helping others',               cat:'Contribution & meaning' },
+  { id:'justice',      label:'Justice',     en:'Justice',     desc:'Doing what is right',   cat:'Contribution & meaning' },
+  { id:'responsibility',label:'Responsibility',  en:'Responsibility',desc:'Seeing things through',             cat:'Contribution & meaning' },
+  { id:'kindness',     label:'Kindness', en:'Kindness',    desc:'Looking after others',          cat:'Contribution & meaning' },
+  { id:'service',      label:'Service',     en:'Service',     desc:'Giving your time',              cat:'Contribution & meaning' },
+  { id:'spirituality', label:'Spirituality',     en:'Spirituality',desc:'Connection to something bigger',     cat:'Contribution & meaning' },
+  { id:'passion',      label:'Passion',     en:'Passion',     desc:'Wholehearted energy',          cat:'Contribution & meaning' },
+  { id:'dedication',   label:'Dedication',     en:'Dedication',  desc:'Committing fully', cat:'Contribution & meaning' },
+  { id:'fairness',     label:'Fairness',   en:'Fairness',    desc:'Equal chances for all',cat:'Contribution & meaning' },
+  { id:'purpose',      label:'Purpose',     en:'Purpose',     desc:'Knowing why it matters',    cat:'Contribution & meaning' },
 ];
 
 var lwCoreValues = [];     // 선택된 핵심가치 id 배열
@@ -161,7 +161,7 @@ function getLwSections() {
   return yr.sections.map(function(s, i) {
     var def = LW_SECTION_DEFAULTS[i] || {};
     if (s.name) return s;
-    return Object.assign({}, s, { name: def.name || ('섹션' + (i + 1)) });
+    return Object.assign({}, s, { name: def.name || ('Section ' + (i + 1)) });
   });
 }
 
@@ -169,7 +169,7 @@ function makeLwSection(def, idx) {
   var base = LW_SECTION_DEFAULTS[idx] || {};
   return {
     emoji:      def.emoji      || base.emoji || '⭐',
-    name:       def.name       || base.name  || ('섹션'+(idx+1)),
+    name:       def.name       || base.name  || ('Section '+(idx+1)),
     info:       def.info       || base.info  || '',
     ideal:      def.ideal      || '',
     score:      def.score      !== undefined ? def.score : 5,
@@ -207,12 +207,12 @@ function ensureLwYearData(year) {
 
 function createLwYear(year) {
   var rec = ensureLwYearData(year);
-  if (!rec) { alert('올바른 연도를 입력하세요.'); return; }
+  if (!rec) { alert('Enter a valid year.'); return; }
   lwCurrentYear = rec.year; renderLifeWheelView();
 }
 
 function promptNewLwYear() {
-  var y = prompt('연도를 입력하세요:', new Date().getFullYear());
+  var y = prompt('Year:', new Date().getFullYear());
   if (!y) return;
   if (typeof appCreateYear === 'function') appCreateYear(parseInt(y, 10));
   else createLwYear(y);
@@ -312,10 +312,10 @@ function renderLwYearSlot() {
   if (years.indexOf(lwCurrentYear) === -1) years.push(lwCurrentYear);
   years.sort(function(a, b){ return b - a; });
   var opts = years.map(function(yr){
-    return '<option value="' + yr + '"' + (yr === lwCurrentYear ? ' selected' : '') + '>' + yr + '년</option>';
+    return '<option value="' + yr + '"' + (yr === lwCurrentYear ? ' selected' : '') + '>' + yr + '</option>';
   }).join('');
-  opts += '<option value="__new__">+ 새 연도 추가</option>';
-  opts += '<option value="__delete__">현재 연도 삭제</option>';
+  opts += '<option value="__new__">+ Add year</option>';
+  opts += '<option value="__delete__">Delete this year</option>';
   slot.innerHTML = '<select class="year-select" onchange="handleLwYearSelect(this.value)">' + opts + '</select>';
 }
 
@@ -390,12 +390,12 @@ function lwBuildModalCvBlock(rowIdx) {
     + '</div>'
     // 직접 입력창: 텍스트 입력 후 Enter/추가로 가치 등록
     + '<div class="lw-cv-input-row" style="display:flex;gap:6px;margin-top:6px;">'
-    + '<input type="text" id="lw-cv-direct-input" class="field-input" placeholder="가치를 직접 입력하세요" style="flex:1;"'
+    + '<input type="text" id="lw-cv-direct-input" class="field-input" aria-label="Add a value" style="flex:1;"'
     + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();lwAddCustomValue(' + rowIdx + ');}">'
-    + '<button type="button" class="sub-form-save" onclick="lwAddCustomValue(' + rowIdx + ')">추가</button>'
+    + '<button type="button" class="sub-form-save" onclick="lwAddCustomValue(' + rowIdx + ')">Add</button>'
     + '</div>';
   if (!lwCoreValues || lwCoreValues.length === 0) {
-    html += '<div style="font-size:12px;color:var(--text-3);padding:8px 0;">아직 선택한 핵심가치가 없습니다. 입력창에 가치를 직접 입력해 시작하세요.</div>';
+    html += '';
     return html;
   }
   html += '<div class="lw-cv-chips" style="margin-top:6px;">'
@@ -407,7 +407,7 @@ function lwBuildModalCvBlock(rowIdx) {
         return '<button class="lw-cv-chip' + (sel ? ' selected' : '') + '" data-cvid="' + idEnc + '"'
           + ' onclick="lwToggleSectionValue(' + rowIdx + ', decodeURIComponent(this.dataset.cvid))">'
           + (sel ? '✓ ' : '') + hwEsc(label)
-          + '<span class="lw-cv-chip-del" title="가치 삭제" data-cvid="' + idEnc + '"'
+          + '<span class="lw-cv-chip-del" title="Remove" data-cvid="' + idEnc + '"'
           + ' onclick="event.stopPropagation();lwDeleteValue(' + rowIdx + ', decodeURIComponent(this.dataset.cvid))">×</span>'
           + '</button>';
       }).join('')
@@ -473,12 +473,12 @@ function lwOpenCvPicker(rowIdx) {
   };
   ol.innerHTML = '<div class="lw-modal lw-cv-picker-modal">'
     + '<div class="lw-modal-header">'
-    + '<span>핵심가치 선택</span>'
+    + '<span>Core values</span>'
     + '<button class="lw-modal-close" onclick="lwCloseCvPicker()">✕</button>'
     + '</div>'
     + '<div class="lw-modal-body" id="lw-cv-picker-body">' + lwBuildCvPickerBody() + '</div>'
     + '<div class="lw-modal-footer">'
-    + '<button class="lw-modal-save" onclick="lwCloseCvPicker()">완료</button>'
+    + '<button class="lw-modal-save" onclick="lwCloseCvPicker()">Done</button>'
     + '</div>'
     + '</div>';
   document.body.appendChild(ol);
@@ -525,7 +525,7 @@ function lwUnlinkValueFromAllSections(id) {
 // 팝업 본문 (카테고리별 가치 칩 + 선택 목록)
 function lwBuildCvPickerBody() {
   loadCoreValues();
-  var html = '<div class="lw-cv-picker-count">선택된 핵심가치 <strong>' + lwCoreValues.length + '</strong>개</div>';
+  var html = '<div class="lw-cv-picker-count">Selected <strong>' + lwCoreValues.length + '</strong></div>';
   LW_CV_CATS.forEach(function(cat) {
     var color = LW_CV_CAT_COLORS[cat] || '#999';
     var presets = LW_CV_PRESETS.filter(function(v){ return v.cat === cat; });
@@ -547,7 +547,7 @@ function lwBuildCvPickerBody() {
 // ── 수레바퀴 탭 ───────────────────────────
 function buildLwWheelTab() {
   var sections = getLwSections();
-  if (!sections) return '<div style="padding:40px;text-align:center;color:var(--text-3);">데이터가 없습니다.</div>';
+  if (!sections) return '';
 
   var _order = (typeof tlGetSectionOrder === 'function') ? tlGetSectionOrder(lwCurrentYear) : sections.map(function(_, k){ return k; });
   var rows = _order.map(function(i) {
@@ -558,7 +558,7 @@ function buildLwWheelTab() {
     for (var s = 1; s <= 10; s++) {
       var active = s <= (sec.score || 5);
       var pipStyle = (active && secColor) ? ' style="background:' + secColor + ';border-color:' + secColor + ';"' : '';
-      scoreBar += '<div class="lw-score-pip' + (active ? ' active' : '') + '"' + pipStyle + ' onclick="event.stopPropagation();lwSetScore(' + i + ',' + s + ')" title="' + s + '점"></div>';
+      scoreBar += '<div class="lw-score-pip' + (active ? ' active' : '') + '"' + pipStyle + ' onclick="event.stopPropagation();lwSetScore(' + i + ',' + s + ')" title="' + s + '"></div>';
     }
     var finalGoal = sec.smart && sec.smart.finalGoal ? sec.smart.finalGoal : '';
     var infoText  = sec.info  || '—';
@@ -577,7 +577,7 @@ function buildLwWheelTab() {
       + ' ondragover="lwSecDragOver(event,' + i + ')" ondragleave="tlDragLeave(event)" ondrop="lwSecDrop(event,' + i + ')"'
       + ' onclick="lwOpenSectionModal(' + i + ')">'
       + '<td class="lw-section"' + (secColor ? ' style="border-left:3px solid ' + secColor + ';"' : '') + '>'
-      + '<span class="tl-drag-handle" draggable="true" title="드래그해 순서 변경" onclick="event.stopPropagation();" onmousedown="event.stopPropagation();" ondragstart="lwSecDragStart(event,' + i + ')" ondragend="tlDragEnd(event)">⠿</span>'
+      + '<span class="tl-drag-handle" draggable="true" title="Drag to reorder" onclick="event.stopPropagation();" onmousedown="event.stopPropagation();" ondragstart="lwSecDragStart(event,' + i + ')" ondragend="tlDragEnd(event)">⠿</span>'
       + '<span style="font-size:16px;margin-right:6px;">' + (sec.emoji || '⭐') + '</span><span' + (secColor ? ' style="color:' + secColor + ';font-weight:600;"' : '') + '>' + hwEsc(sec.name || '') + '</span></td>'
       + '<td class="lw-score-cell"><div class="lw-score-wrap" onclick="event.stopPropagation();"><div class="lw-score-bar">' + scoreBar + '</div><span class="lw-score-num" style="font-size:var(--fs-base);min-width:24px;">' + (sec.score || 5) + '/10</span></div></td>'
       + '<td class="lw-info" style="font-size:var(--fs-base);color:var(--text-2);">' + hwEsc(infoText) + '</td>'
@@ -659,7 +659,7 @@ function buildLwSectionCard(sec, idx) {
   var scoreBar = '';
   for (var s = 1; s <= 10; s++) {
     var active = s <= (sec.score || 5);
-    scoreBar += '<div class="lw-score-pip' + (active ? ' active' : '') + '" onclick="event.stopPropagation();lwSetScore(' + idx + ',' + s + ')" title="' + s + '점"></div>';
+    scoreBar += '<div class="lw-score-pip' + (active ? ' active' : '') + '" onclick="event.stopPropagation();lwSetScore(' + idx + ',' + s + ')" title="' + s + '"></div>';
   }
   var idealSnippet = sec.ideal ? '<div class="lw-card-ideal">' + hwEsc(sec.ideal.length > 60 ? sec.ideal.slice(0,60) + '…' : sec.ideal) + '</div>' : '';
   var secColor = sec.color || '';
@@ -701,7 +701,7 @@ function buildLwValuesTab() {
 
   if (selVals) {
     html += '<div class="lw-cv-selected-panel">'
-      + '<div class="lw-cv-selected-title">선택된 핵심가치 (' + lwCoreValues.length + '개)</div>'
+      + '<div class="lw-cv-selected-title">Selected (' + lwCoreValues.length + ')</div>'
       + '<div class="lw-cv-selected-list">' + selVals + '</div>'
       + '</div>';
   }
@@ -767,11 +767,11 @@ function lwOpenSectionModal(idx) {
   }).join('');
 
   var smartFields = [
-    { key:'specific',   icon:'🎯', label:'Specific',   desc:'무엇을 어떻게 달성할 것인가?' },
-    { key:'measurable', icon:'📏', label:'Measurable', desc:'어떻게 진행을 측정할 것인가?' },
-    { key:'achievable', icon:'💪', label:'Achievable', desc:'현실적으로 가능한 목표인가?' },
-    { key:'relevant',   icon:'🔗', label:'Relevant',   desc:'삶의 방향과 연결되어 있는가?' },
-    { key:'timeBound',  icon:'⏰', label:'Time-bound', desc:'언제까지 달성할 것인가?' },
+    { key:'specific',   icon:'🎯', label:'Specific',   desc:'What exactly will you achieve?' },
+    { key:'measurable', icon:'📏', label:'Measurable', desc:'How will you measure it?' },
+    { key:'achievable', icon:'💪', label:'Achievable', desc:'Is it achievable?' },
+    { key:'relevant',   icon:'🔗', label:'Relevant',   desc:'Why does it matter to you?' },
+    { key:'timeBound',  icon:'⏰', label:'Time-bound', desc:'By when?' },
   ];
   // 개별 이모지 제거 — 체크박스 + 텍스트 한 줄 표현
   var smartHtml = '<div class="smart-checks-row smart-checks-oneline">' + smartFields.map(function(f) {
@@ -785,7 +785,7 @@ function lwOpenSectionModal(idx) {
   var html = '<div class="lw-modal-overlay" id="lw-modal-overlay" onclick="lwModalOverlayClick(event)">'
     + '<div class="lw-modal smart-modal">'
     + '<div class="lw-modal-header">'
-    + '<span>' + hwEsc(sec.name || '') + ' 편집</span>'
+    + '<span>' + hwEsc(sec.name || '') + '</span>'
     + '<button class="lw-modal-close" onclick="lwCloseSectionModal()">✕</button>'
     + '</div>'
     + '<div class="smart-fields-wrap">'
@@ -829,8 +829,8 @@ function lwOpenSectionModal(idx) {
     + '<div class="smart-final-field" id="lw-modal-cv-block">' + lwBuildModalCvBlock(idx) + '</div>'
     + '</div>'
     + '<div class="lw-modal-footer">'
-    + '<button class="lw-modal-cancel" onclick="lwCloseSectionModal()">취소</button>'
-    + '<button class="lw-modal-save" onclick="lwSaveSectionModal(' + idx + ')">저장</button>'
+    + '<button class="lw-modal-cancel" onclick="lwCloseSectionModal()">Cancel</button>'
+    + '<button class="lw-modal-save" onclick="lwSaveSectionModal(' + idx + ')">Save</button>'
     + '</div>'
     + '</div>'
     + '</div>';

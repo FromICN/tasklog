@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>TaskLog</title>
-  <meta name="description" content="Task · WBS · 간트 · 만다라트 · 업무일지를 한 곳에서 관리하는 개인 업무 기록 앱">
+  <meta name="description" content="Tasks, WBS, Gantt, Mandalart and weekly reviews in one personal work log">
 
   <!-- ===== 📱 PWA ===== -->
   <link rel="manifest" href="manifest.json?v=20261111d">
@@ -60,7 +60,7 @@
   <!-- 🎨 제도(製圖) 테마 — 토큰·타이포·컴포넌트 스킨. 반드시 마지막에 로드할 것.
        글꼴은 자체 호스팅이라 CDN을 타지 않는다(오프라인·APK에서도 그대로 나온다). -->
   <link rel="stylesheet" href="fonts/pretendard.css?v=20260809a">
-  <link rel="stylesheet" href="theme.css?v=20261214b">
+  <link rel="stylesheet" href="theme.css?v=20261214h">
   <link rel="stylesheet" href="calpage.css?v=20261214a">
   <script>
     // 자동 로그인/세션 토큰이 있으면 → 새로고침 직후 로그인 게이트가 깜빡이지 않도록
@@ -84,8 +84,8 @@
 <!-- ===== 🔐 전체화면 로그인 게이트 (로그인 전까지 앱을 덮음) ===== -->
 <div id="login-gate" class="login-gate">
   <div class="login-card">
-    <h1 class="login-title">로그인</h1>
-    <p class="login-subtitle">계정으로 계속하세요</p>
+    <h1 class="login-title">Sign in</h1>
+    <p class="login-subtitle"></p>
     <button id="gate-google-btn" class="login-google-btn" onclick="handleSignIn()">
       <span class="g-icon" aria-hidden="true">
         <svg width="20" height="20" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
@@ -94,10 +94,10 @@
           <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
           <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
         </svg>
-      </span> 구글로 로그인
+      </span> Sign in with Google
     </button>
     <label class="login-keep">
-      <input type="checkbox" id="keep-login" checked> 로그인 상태 유지
+      <input type="checkbox" id="keep-login" checked> Stay signed in
     </label>
   </div>
 </div>
@@ -109,7 +109,7 @@
 
     <!-- 상단: 로그인 정보(아바타) -->
     <div class="sidebar-top">
-      <div class="avatar-circle" id="sidebar-avatar" title="프로필 / 로그인" onclick="openProfilePanel()">M</div>
+      <div class="avatar-circle" id="sidebar-avatar" title="Account" onclick="openProfilePanel()">M</div>
     </div>
 
     <!-- 메뉴 -->
@@ -120,7 +120,7 @@
     <!-- 하단: 설정 + 테마 전환 (2026-11-11 설정을 최상단에서 이리로 옮겼다. script.js initSidebar 가 채운다) -->
     <div class="sidebar-bottom">
       <div class="sidebar-settings-slot" id="sidebar-settings-slot"></div>
-      <button class="tswitch" id="theme-switch" title="테마 변경" onclick="if(typeof toggleDarkMode==='function')toggleDarkMode()" style="display:block;margin:0 auto 10px;"><span></span></button>
+      <button class="tswitch" id="theme-switch" title="Theme" aria-label="Theme" onclick="if(typeof toggleDarkMode==='function')toggleDarkMode()" style="display:block;margin:0 auto 10px;"><span></span></button>
     </div>
   </aside>
 
@@ -128,32 +128,32 @@
   <div class="sidebar-scrim" id="sidebar-scrim" onclick="closeSidebar()"></div>
 
   <!-- ===== 폰 하단 탭 (script.js renderTabbar 가 채운다. PC 에서는 theme.css 가 감춘다) ===== -->
-  <nav class="tl-tabbar" id="tl-tabbar" aria-label="주 메뉴"></nav>
+  <nav class="tl-tabbar" id="tl-tabbar" aria-label="Main menu"></nav>
 
   <!-- ===== 위쪽 막대 + 본문 3분할 래퍼 ===== -->
   <div class="content-wrapper">
 
     <!-- ===== PC 위쪽 막대 (2026-11-27): ☰ 메뉴 · 열린 메뉴 탭 · 검색 · 내 계정(설정) — 폰에서는 숨는다 (layout.js) ===== -->
     <header class="tl-appbar" id="tl-appbar">
-      <button type="button" class="tl-hamb" id="tl-hamb" aria-label="메뉴" title="메뉴" aria-haspopup="menu" aria-expanded="false" aria-controls="tl-mdrop" onclick="tlMdropToggle(event)">
+      <button type="button" class="tl-hamb" id="tl-hamb" aria-label="Menu" title="Menu" aria-haspopup="menu" aria-expanded="false" aria-controls="tl-mdrop" onclick="tlMdropToggle(event)">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
-      <div class="tl-mdrop" id="tl-mdrop" role="menu" aria-label="메뉴" hidden></div>
-      <nav class="tl-otabs" id="tl-otabs" role="tablist" aria-label="열린 메뉴"></nav>
+      <div class="tl-mdrop" id="tl-mdrop" role="menu" aria-label="Menu" hidden></div>
+      <nav class="tl-otabs" id="tl-otabs" role="tablist" aria-label="Open pages"></nav>
       <!-- 우클릭 메뉴로 옮긴 도구 중 '지금 기다리는 일'만 여기 작게 남긴다 (theme.css 가 상태를 보고 켠다) -->
-      <button type="button" class="tl-pill tl-pill-hw" onclick="if(typeof hwSetEditMode==='function')hwSetEditMode(false)" title="위젯 배치 끝내기 (Esc)">위젯 배치 중 · 완료</button>
+      <button type="button" class="tl-pill tl-pill-hw" onclick="if(typeof hwSetEditMode==='function')hwSetEditMode(false)" title="Finish editing (Esc)">Editing layout · Done</button>
       <div class="tl-appbar-gap"></div>
       <div class="tl-search" id="tl-search" role="search" onmousedown="tlsBoxDown(event)">
         <svg class="tl-search-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <!-- 안내 문구(placeholder)는 2026-11-27 사용자 요청으로 뺐다. 화면 읽기용 이름만 남긴다 -->
         <input type="text" id="tl-search-input" class="tl-search-input" autocomplete="off" spellcheck="false"
-               role="combobox" aria-expanded="false" aria-controls="tl-search-pop" aria-label="Task · To Do · 메모 검색 (Enter = 검색 결과 페이지)"
+               role="combobox" aria-expanded="false" aria-controls="tl-search-pop" aria-label="Search tasks, to-dos and memos"
                oninput="tlsInput(this)" onkeydown="tlsKey(event)" onfocus="if(this.value)tlsRender()">
-        <button type="button" class="tl-search-clear" id="tl-search-clear" hidden onclick="tlsClear()" aria-label="검색어 지우기">✕</button>
+        <button type="button" class="tl-search-clear" id="tl-search-clear" hidden onclick="tlsClear()" aria-label="Clear search">✕</button>
         <div class="tl-search-pop" id="tl-search-pop" role="listbox" hidden></div>
       </div>
       <!-- 내 계정 · 설정 (2026-11-27 사용자 요청 — ⚙ 단추를 없애고 아바타 하나로 합쳤다: settings.js openSettings) -->
-      <button type="button" class="tl-appbar-avatar" id="tl-appbar-avatar" title="내 계정 · 설정" aria-label="내 계정 · 설정" aria-haspopup="dialog" onclick="openSettings()">?</button>
+      <button type="button" class="tl-appbar-avatar" id="tl-appbar-avatar" title="Account and settings" aria-label="Account and settings" aria-haspopup="dialog" onclick="openSettings()">?</button>
     </header>
 
     <!-- ===== 본문 3분할: 기본 화면 | Task 창 | To Do 창 (새 창은 오른쪽에 붙는다) ===== -->
@@ -165,14 +165,14 @@
       <!-- 탑바 -->
       <div class="topbar" id="topbar">
         <div class="topbar-left">
-          <button class="mobile-menu-btn" id="mobile-menu-btn" onclick="toggleSidebar()" aria-label="메뉴 열기">
+          <button class="mobile-menu-btn" id="mobile-menu-btn" onclick="toggleSidebar()" aria-label="Open menu">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="3" y1="6" x2="21" y2="6"/>
               <line x1="3" y1="12" x2="21" y2="12"/>
               <line x1="3" y1="18" x2="21" y2="18"/>
             </svg>
           </button>
-          <div class="topbar-title" id="topbar-title">홈</div>
+          <div class="topbar-title" id="topbar-title">Today</div>
         </div>
         <div class="topbar-right" id="topbar-right">
           <div class="topbar-date" id="topbar-date"></div>
@@ -203,15 +203,15 @@
     <!-- ===== 오른쪽 패널 ===== -->
     <div class="right-panel" id="right-panel">
       <div class="rp-header">
-        <span class="rp-title" id="rp-title">새 Task 생성</span>
+        <span class="rp-title" id="rp-title">New task</span>
         <button class="rp-close" onclick="closeRightPanel()">✕</button>
       </div>
       <div class="rp-body" id="rp-body">
         <!-- JS로 채워짐 -->
       </div>
       <div class="rp-footer">
-        <button class="btn-primary" onclick="saveRightPanel()">저장</button>
-        <button class="btn-secondary" onclick="closeRightPanel()">취소</button>
+        <button class="btn-primary" onclick="saveRightPanel()">Save</button>
+        <button class="btn-secondary" onclick="closeRightPanel()">Cancel</button>
       </div>
     </div>
 
@@ -234,41 +234,41 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="firebase-init.js?v=20260808a"></script>
 <script src="colresize.js?v=20260722"></script>
-<script src="backup-core.js?v=20261126d"></script>
+<script src="backup-core.js?v=20261214h"></script>
 <script src="backup-xlsx.js?v=20261209b"></script>
-<script src="auth.js?v=20261127b"></script>
-<script src="mandalart.js?v=20261214a"></script>
-<script src="lifewheel.js?v=20261127b"></script>
-<script src="home.js?v=20261214b"></script>
+<script src="auth.js?v=20261214h"></script>
+<script src="mandalart.js?v=20261214h"></script>
+<script src="lifewheel.js?v=20261214h"></script>
+<script src="home.js?v=20261214h"></script>
 <!-- 🌱 Habit Tracker 페이지 — 만다라트의 습관형 실행항목을 연 단위로 관리 -->
-<script src="habit.js?v=20261211f"></script>
+<script src="habit.js?v=20261214h"></script>
 <!-- 📅 FullCalendar 표준판 v6.1.22 (MIT) — 라이선스: fullcalendar.LICENSE.txt -->
 <script src="fullcalendar.min.js?v=6.1.22"></script>
-<script src="calpage.js?v=20261214a"></script>
-<script src="gantt.js?v=20261211f"></script>
-<script src="notes.js?v=20261211f"></script>
-<script src="journal.js?v=20261211c"></script>
+<script src="calpage.js?v=20261214h"></script>
+<script src="gantt.js?v=20261214h"></script>
+<script src="notes.js?v=20261214h"></script>
+<script src="journal.js?v=20261214h"></script>
 <!-- Recap (2026-11-27): home.js 격자 엔진 · calpage.js 달력 칸 · journal.js 주간 기록을 쓴다 — 셋 다음에 로드 -->
-<script src="recap.js?v=20261214b"></script>
-<script src="wbs.js?v=20261211f"></script>
-<script src="mvv.js?v=20261104a"></script>
-<script src="settings.js?v=20261211d"></script>
-<script src="drive.js?v=20260722"></script>
+<script src="recap.js?v=20261214h"></script>
+<script src="wbs.js?v=20261214h"></script>
+<script src="mvv.js?v=20261214h"></script>
+<script src="settings.js?v=20261214h"></script>
+<script src="drive.js?v=20261214h"></script>
 <!-- firestore-sync.js가 scheduleAutoBackup/updateBackupStatus/initAutoBackup을 같은 이름으로
      재정의해 drive.js의 자동 백업을 대체한다 — 반드시 drive.js보다 뒤에 로드할 것.
      (파일로 복원 등 drive.js의 나머지 기능은 그대로 유지) -->
-<script src="firestore-sync.js?v=20261211d"></script>
-<script src="todo.js?v=20261110o"></script>
+<script src="firestore-sync.js?v=20261214h"></script>
+<script src="todo.js?v=20261214h"></script>
 <script src="yearsync.js?v=20260722"></script>
-<script src="script.js?v=20261211f"></script>
+<script src="script.js?v=20261214h"></script>
 <!-- 🧭 PC 레이아웃 (Gmail 형): 위쪽 메뉴 · 검색 · 검색 결과 페이지 · To Do 창 — script.js 다음 -->
-<script src="layout.js?v=20261211b"></script>
+<script src="layout.js?v=20261214h"></script>
 
 <!-- 📱 PWA: 서비스워커 등록 · 설치 버튼 · 모바일 보정 (항상 마지막) -->
-<script src="pwa.js?v=20261214b"></script>
+<script src="pwa.js?v=20261214h"></script>
 
 <!-- 📱 모바일 전용 UI 보강 (Web 탭 · WD 달력 접기 · 만다라트 3×3) -->
-<script src="mobile-ui.js?v=20261127c"></script>
+<script src="mobile-ui.js?v=20261214h"></script>
 
 </body>
 </html>

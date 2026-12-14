@@ -14,11 +14,11 @@ var mdtCalWeekStart = {}; // 습관형 주간 보기 기준(일요일) 타임스
 
 // SMART 목표 필드 정의
 var MDT_SMART_FIELDS = [
-  { key:'specific',   label:'Specific',   icon:'🎯', desc:'구체적으로 무엇을 달성할 건가요?' },
-  { key:'measurable', label:'Measurable', icon:'📏', desc:'어떻게 측정/확인할 수 있나요?' },
-  { key:'achievable', label:'Achievable', icon:'💪', desc:'실현 가능한 목표인가요?' },
-  { key:'relevant',   label:'Relevant',   icon:'🔗', desc:'삶의 방향과 연관되어 있나요?' },
-  { key:'timeBound',  label:'Time-bound', icon:'⏰', desc:'언제까지 달성할 건가요?' }
+  { key:'specific',   label:'Specific',   icon:'🎯', desc:'What exactly will you achieve?' },
+  { key:'measurable', label:'Measurable', icon:'📏', desc:'How will you measure it?' },
+  { key:'achievable', label:'Achievable', icon:'💪', desc:'Is it achievable?' },
+  { key:'relevant',   label:'Relevant',   icon:'🔗', desc:'Why does it matter to you?' },
+  { key:'timeBound',  label:'Time-bound', icon:'⏰', desc:'By when?' }
 ];
 
 function escMdt(str) {
@@ -221,7 +221,7 @@ function ensureMdtData(year) {
   }
   var m = {
     id: Date.now(), year: year,
-    coreGoal: { text: year + '년 핵심 목표', emoji: '🎯', connections: ['','','',''] },
+    coreGoal: { text: year + ' core goal', emoji: '🎯', connections: ['','','',''] },
     subGoals: Array.from({length:8}, function(_, i) {
       var secName  = lwSecs && lwSecs[i] ? lwSecs[i].name  : ('Section'+(i+1));
       var secEmoji = lwSecs && lwSecs[i] ? lwSecs[i].emoji : EMOJIS[i+1];
@@ -243,12 +243,12 @@ function ensureMdtData(year) {
 
 function createMdt(year) {
   var m = ensureMdtData(year);
-  if (!m) { alert('올바른 연도를 입력하세요.'); return; }
+  if (!m) { alert('Enter a valid year.'); return; }
   currentMdtYear = m.year; renderMdtView();
 }
 
 function promptNewMdt() {
-  var y = prompt('Mandalart를 생성할 연도:', new Date().getFullYear());
+  var y = prompt('Year for the new Mandalart:', new Date().getFullYear());
   if (!y) return;
   if (typeof appCreateYear === 'function') appCreateYear(parseInt(y, 10));
   else createMdt(y);
@@ -300,10 +300,10 @@ function renderMdtView() {
     var opts = mandalarts.map(function(m){ return m.year; })
       .sort(function(a,b){ return b-a; })
       .map(function(y){
-        return '<option value="'+y+'"'+(y===currentMdtYear?' selected':'')+'>'+y+'년</option>';
+        return '<option value="'+y+'"'+(y===currentMdtYear?' selected':'')+'>'+y+'</option>';
       }).join('');
-    opts += '<option value="__new__">+ 새 연도 추가</option>';
-    opts += '<option value="__delete__">현재 연도 삭제</option>';
+    opts += '<option value="__new__">+ Add year</option>';
+    opts += '<option value="__delete__">Delete this year</option>';
     yearSelHtml = '<select class="year-select" onchange="handleMdtYearSelect(this.value)">'+opts+'</select>';
   }
   var yearSlot = document.getElementById('topbar-mdt-year-slot');
@@ -324,19 +324,19 @@ function renderMdtView() {
 function renderMdtEmpty() {
   return '<div class="mdt-empty">'
     + '<div class="mdt-empty-icon">🎯</div>'
-    + '<div class="mdt-empty-title">Mandalart 시작하기</div>'
-    + '<div class="mdt-empty-desc">연도별 목표를 Mandalart로 체계적으로 관리하세요.<br>Section 1개 + Project 8개 × 실행항목 8개</div>'
-    + '<button class="mdt-create-btn" onclick="promptNewMdt()">+ 새 Mandalart 만들기</button>'
+    + ''
+    + ''
+    + '<button class="mdt-create-btn" onclick="promptNewMdt()">New Mandalart</button>'
     + '</div>';
 }
 
 function renderMdtLeftPanel(m) {
   if (!m.quarterlyNotes) m.quarterlyNotes = ['','','',''];
-  var labels = ['1분기','2분기','3분기','4분기'];
+  var labels = ['Q1','Q2','Q3','Q4'];
   var qHtml = labels.map(function(q, i) {
     return '<div class="mdt-quarter-box">'
       + '<div class="mdt-quarter-label">'+q+'</div>'
-      + '<textarea class="mdt-quarter-input" placeholder="목표를 입력하세요..."'
+      + '<textarea class="mdt-quarter-input" aria-label="Goal"'
       + ' onblur="saveQuarterNote('+m.year+','+i+',this.value)">'
       + escMdt(m.quarterlyNotes[i] || '') + '</textarea>'
       + '</div>';
@@ -344,7 +344,7 @@ function renderMdtLeftPanel(m) {
   return '<div class="mdt-left-panel">'
     + '<div class="mdt-year-display">'
     +   '<div class="mdt-year-number">'+m.year+'</div>'
-    +   '<div class="mdt-year-subtitle">만다라트 신년계획표</div>'
+    +   ''
     + '</div>'
     + '<div class="mdt-deco-icons">✿ ✿ ✿ ✿</div>'
     + '<div class="mdt-quarter-list">'+qHtml+'</div>'
@@ -418,7 +418,7 @@ function renderSubGoalCard(m, sg) {
     if (actIdx === null) {
       // 중앙 셀: Section 이름 + section별 최종목표 표시 (#2)
       var fg = (sg.smart && sg.smart.finalGoal) ? sg.smart.finalGoal : '';
-      return '<div class="mdt-inner-center" style="cursor:pointer;" data-prog="'+m.year+'-'+sg.id+'" onclick="event.stopPropagation();openSgDetail('+m.year+','+sg.id+')" title="'+escMdt(sg.text)+' 관리 페이지 열기">'
+      return '<div class="mdt-inner-center" style="cursor:pointer;" data-prog="'+m.year+'-'+sg.id+'" onclick="event.stopPropagation();openSgDetail('+m.year+','+sg.id+')" title="'+escMdt(sg.text)+'">'
         + '<div class="mdt-ic-name mdt-fit-text" data-fit-base="12" style="color:'+color+';font-weight:700;">'+escMdt(sg.text)+'</div>'
         + (fg ? '<div class="mdt-ic-final mdt-fit-text" data-fit-base="10">'+escMdt(fg)+'</div>' : '')
         + '</div>';
@@ -456,7 +456,7 @@ function renderCoreCard(m) {
     var sg = m.subGoals[order[slot]];
     if (!sg) return '<div class="mdt-inner-cell"></div>';
     return '<div class="mdt-inner-cell mdt-core-sg-ref"'
-      + ' onclick="event.stopPropagation();openSgDetail('+m.year+','+sg.id+')" title="'+escMdt(sg.text)+' 관리 페이지 열기">'
+      + ' onclick="event.stopPropagation();openSgDetail('+m.year+','+sg.id+')" title="'+escMdt(sg.text)+'">'
       + '<div class="mdt-ic-emoji" style="font-size:20px;">'+sg.emoji+'</div>'
       + '<div class="mdt-ic-name mdt-fit-text" data-fit-base="11" style="color:'+sg.color+';">'+escMdt(sg.text)+'</div>'
       + '</div>';
@@ -592,7 +592,7 @@ function mdtTaskDone(t) { return !!(t && t.completed); }
 //  ⚠️ 우선순위: 제목 앞의 [YYMMDD] → completedAt. 순서를 바꾸지 말 것.
 //     상세 패널 저장(script.js `rpSaveTask`)은 `completed` 와 제목 접두어만
 //     쓰고 `completedAt` 은 건드리지 않는다. `completedAt` 만 보면 그렇게
-//     완료한 Task 가 전부 '미완료'로 보인다 — 실제로 그렇게 보였다.
+//     완료한 Task 가 전부 'Open'로 보인다 — 실제로 그렇게 보였다.
 //     게다가 접두어는 사용자가 직접 고칠 수 있는 '공식 완료일'이라
 //     (`applyCompletePrefix` 가 손으로 적은 값을 그대로 지킨다) 이쪽이 먼저다.
 function mdtTaskDate(t) {
@@ -714,9 +714,9 @@ function mdtPlanStats(a) {
 }
 function mdtPlanStatsText(s) {
   if (!s || !s.total) return '';
-  return '계획 실천 ' + s.done + '/' + s.total
-    + (s.overdue ? ' · 지남 ' + s.overdue : '')
-    + (s.next ? ' · 다음 ' + s.next.slice(5).replace('-', '/') : '');
+  return 'Plans done ' + s.done + '/' + s.total
+    + (s.overdue ? ' · overdue ' + s.overdue : '')
+    + (s.next ? ' · next ' + s.next.slice(5).replace('-', '/') : '');
 }
 
 // 실적 실적치
@@ -749,7 +749,7 @@ function mdtNumTrim(v) { return (Math.round((+v || 0) * 100) / 100) + ''; }
 // 목표 유형: 목표에 가장 근접한 실적 값
 //  · 이상(gte) → 기록 중 가장 큰 값  · 미만(lt) → 가장 작은 값
 //  ⚠️ 값을 적지 않은 행은 세지 않는다 — 일자만 적어 둔 행을 0 으로 읽으면
-//     '미만' 목표가 입력만으로 달성 처리된다.
+//     'under' 목표가 입력만으로 달성 처리된다.
 function mdtGoalBest(a) {
   var e = Array.isArray(a.resultEntries) ? a.resultEntries : [];
   var vals = [], met = 0;
@@ -790,7 +790,7 @@ function mdtActPerf(a, year) {
     var done = mdtHabitYearWeeks(a, year).done;
     var req  = mdtHabitReqWeeks(a);
     var pctH = Math.min(100, Math.round(done / req * 100));
-    return { pct: pctH, label: done + ' / ' + req + ' 주', achieved: done >= req };
+    return { pct: pctH, label: done + ' / ' + req + ' weeks', achieved: done >= req };
   }
   if (mdtResultIsGoal(a)) {
     // 목표: 이 유형이 보고 싶은 것은 '몇 번 달성했나'가 아니라
@@ -802,7 +802,7 @@ function mdtActPerf(a, year) {
     var unitG = a.annualUnit ? (' ' + a.annualUnit) : '';
     var labelG = (g.has ? mdtNumTrim(g.best) : '–') + ' / ' + mdtNumTrim(tg) + unitG + ' ' + mdtCompareLabel(a)
       + (g.has && tg > 0 ? ' (' + pctG + '%)' : '')
-      + ' · ' + g.met + '건';
+      + ' · ' + g.met + '×';
     return { pct: pctG, label: labelG, achieved: g.met >= 1 };
   }
   // 누적(n) · 누적(sum): 실적(개수 · 값의 합) ≥ 목표값 → 달성
@@ -816,7 +816,7 @@ function mdtActPerf(a, year) {
 
 // Project 가 '끝났나' — 손으로 체크한 완료(completed) 이거나, 실적으로 달성(achieved)했거나.
 //  ⚠️ completed 만 보면 안 된다. Section 관리화면(표)에는 완료 체크가 없고
-//     실적이 목표에 닿아 '달성' 배지가 떠도 completed 는 그대로라,
+//     실적이 목표에 닿아 'Met' 배지가 떠도 completed 는 그대로라,
 //     만다라트 칸 배경·'달성 n/m' 이 따라오지 않았다(2026-11-03).
 function mdtActDone(a, year) {
   if (!a) return false;
@@ -855,7 +855,7 @@ function buildMdtAnnualProgHtml(prog) {
   return '<div class="mdt-annual-prog">'
     + '<div class="mdt-annual-prog-bar"><div class="mdt-annual-prog-fill" style="width:' + prog.pct + '%;"></div></div>'
     + '<div class="mdt-annual-prog-meta">'
-    +   '<span class="mdt-annual-prog-txt">Project ' + prog.done + ' / ' + prog.total + ' 완료</span>'
+    +   '<span class="mdt-annual-prog-txt">Projects ' + prog.done + ' / ' + prog.total + ' done</span>'
     +   '<span class="mdt-annual-prog-pct">' + prog.pct + '%</span>'
     + '</div>'
     + '</div>';
@@ -877,23 +877,23 @@ function buildMdtPerfDashboard(m) {
       + '</div>'
       + '<div class="mdt-perf-dash-bar"><div class="mdt-perf-dash-fill" style="width:' + perf.pct + '%;background:' + sg.color + ';"></div></div>'
       + '<div class="mdt-perf-dash-foot">'
-      +   '<span class="mdt-perf-dash-pct">연간 ' + perf.pct + '%</span>'
+      +   '<span class="mdt-perf-dash-pct">' + perf.pct + '%</span>'
       + '</div>'
       + '</div>';
   }).join('');
 
   // #3: 전체실적 창 최상단 연간 목표 입력 (만다라트 중앙에 표시)
   var annualHtml = '<div class="mdt-perf-annual">'
-    + '<label class="mdt-perf-annual-label">' + m.year + ' 연간 목표</label>'
+    + '<label class="mdt-perf-annual-label">' + m.year + ' goal</label>'
     + '<input class="mdt-perf-annual-inp" type="text" value="' + escMdt(m.coreGoal.text || '') + '"'
-    + ' placeholder="올해의 핵심 목표를 입력하세요..." onchange="saveMdtAnnualGoal(' + m.year + ',this.value)">'
+    + ' aria-label="Goal for the year" onchange="saveMdtAnnualGoal(' + m.year + ',this.value)">'
     + buildMdtAnnualProgHtml(calcMdtProjectProgress(m))
     + '</div>';
 
   return '<div class="mdt-perf-dash">'
     + annualHtml
     + '<div class="mdt-perf-summary-box">'
-    +   '<div class="mdt-perf-dash-title">달성 현황</div>'
+    +   '<div class="mdt-perf-dash-title">Progress</div>'
     +   '<div class="mdt-perf-dash-list">' + cardsHtml + '</div>'
     + '</div>'
     + '</div>';
@@ -923,11 +923,11 @@ function buildMdtPerfSectionHtml(m, sg) {
 
   var html = '<div class="mdt-perf-section">'
     + '<div class="mdt-perf-section-head">'
-    +   '<button class="mdt-perf-back" onclick="clearMdtSection(' + m.year + ')">&#8592; 전체</button>'
+    +   '<button class="mdt-perf-back" onclick="clearMdtSection(' + m.year + ')">&#8592; All</button>'
     +   '<span class="mdt-perf-section-title" style="color:' + sg.color + ';">' + sg.emoji + ' ' + escMdt(sg.text) + '</span>'
     +   '<span class="mdt-perf-section-prog">' + done + '/' + total + '</span>'
     +   '<button class="mdt-smart-open-btn" id="mdt-smart-btn-' + sg.id + '"'
-    +     ' onclick="openMdtIdeal(' + m.year + ',' + sg.id + ')" style="color:var(--brand-primary);">목표</button>'
+    +     ' onclick="openMdtIdeal(' + m.year + ',' + sg.id + ')" style="color:var(--brand-primary);">Goal</button>'
     + '</div>';
 
   html += '<div class="mdt-act-cards" id="mdt-act-cards-' + sg.id + '">';
@@ -1019,11 +1019,11 @@ function buildCellModal(headerHtml, currentText, placeholder) {
     + '<div class="mdt-cedit-body">'
     +   '<input id="mdt-cedit-input" class="mdt-cedit-input" type="text"'
     +     ' placeholder="'+placeholder+'" autocomplete="off">'
-    +   '<div class="mdt-cedit-hint">Enter로 저장 &nbsp;·&nbsp; Esc로 닫기</div>'
+    +   ''
     + '</div>'
     + '<div class="mdt-cedit-footer">'
-    +   '<button class="mdt-cedit-cancel-btn" id="mdt-cedit-cancel">취소</button>'
-    +   '<button class="mdt-cedit-save-btn" id="mdt-cedit-save">저장</button>'
+    +   '<button class="mdt-cedit-cancel-btn" id="mdt-cedit-cancel">Cancel</button>'
+    +   '<button class="mdt-cedit-save-btn" id="mdt-cedit-save">Save</button>'
     + '</div>'
     + '</div>';
   var existing = document.getElementById('mdt-cell-modal-overlay');
@@ -1042,7 +1042,7 @@ function openMdtCellEdit(year, sgId, actId) {
 
   var badge = '<span class="mdt-cedit-sg-badge" style="background:'+sg.color+'22;color:'+sg.color+';">'
     + sg.emoji+' '+escMdt(sg.text)+'</span>';
-  var modal = buildCellModal(badge, act.text, '실행항목을 입력하세요...');
+  var modal = buildCellModal(badge, act.text, '');
   var ol = modal.overlay, input = modal.input;
 
   function doSave() {
@@ -1071,8 +1071,8 @@ function openMdtCellEdit(year, sgId, actId) {
 function openMdtCoreEdit(year) {
   var m = getMdt(year); if (!m) return;
 
-  var badge = '<span class="mdt-cedit-sg-badge" style="background:rgba(139,92,246,0.15);color:#a78bfa;">🎯 핵심목표</span>';
-  var modal = buildCellModal(badge, m.coreGoal.text, year+'년 핵심목표를 입력하세요...');
+  var badge = '<span class="mdt-cedit-sg-badge" style="background:rgba(139,92,246,0.15);color:#a78bfa;">Core goal</span>';
+  var modal = buildCellModal(badge, m.coreGoal.text, year+'');
   var ol = modal.overlay, input = modal.input;
 
   function doSave() {
@@ -1153,8 +1153,8 @@ function saveSgDetail(year, sgId) {
   if (typeof renderHomeHabitWidget === 'function') renderHomeHabitWidget();
   // 버튼 피드백 + 토스트
   var btn = document.getElementById('mdt-detail-save-btn');
-  if (btn) { var t = btn.innerHTML; btn.innerHTML = '\u2713 저장됨'; setTimeout(function(){ btn.innerHTML = t; }, 1200); }
-  mdtToast('저장되었습니다 \u2705');
+  if (btn) { var t = btn.innerHTML; btn.innerHTML = '\u2713 Saved'; setTimeout(function(){ btn.innerHTML = t; }, 1200); }
+  mdtToast('Saved');
 }
 
 // 간단 토스트 (기존 .nb-toast 스타일 재사용)
@@ -1187,7 +1187,7 @@ function openMdtSmart(year, sgId) {
   overlay.className = 'lw-modal-overlay';
   overlay.innerHTML = '<div class="lw-modal smart-modal">'
     + '<div class="lw-modal-header">'
-    + '<span>'+sg.emoji+' '+escMdt(sg.text)+' — SMART 목표</span>'
+    + '<span>'+sg.emoji+' '+escMdt(sg.text)+' — SMART goal</span>'
     + '<button class="lw-modal-close" onclick="document.getElementById(\'mdt-smart-overlay\').remove()">&#10005;</button>'
     + '</div>'
     + '<div class="smart-fields-wrap">'
@@ -1196,15 +1196,15 @@ function openMdtSmart(year, sgId) {
     + '<div class="smart-field smart-final-field">'
     + '<div class="smart-field-header">'
     + '<span class="smart-icon">&#127942;</span>'
-    + '<span class="smart-label" style="color:var(--warning);">최종 목표</span>'
-    + '<span class="smart-desc">위 5가지를 종합해 구체적인 최종 목표 한 문장을 작성하세요</span>'
+    + '<span class="smart-label" style="color:var(--warning);">Final goal</span>'
+    + ''
     + '</div>'
-    + '<textarea class="smart-textarea smart-final-ta" id="mdt-smart-finalGoal" placeholder="예) 2026년 12월까지...">'+escMdt(sg.smart.finalGoal||'')+'</textarea>'
+    + '<textarea class="smart-textarea smart-final-ta" id="mdt-smart-finalGoal" aria-label="Final goal">'+escMdt(sg.smart.finalGoal||'')+'</textarea>'
     + '</div>'
     + '</div>'
     + '<div class="lw-modal-footer">'
-    + '<button class="lw-modal-save" onclick="saveMdtSmart('+year+','+sgId+')">저장</button>'
-    + '<button class="lw-modal-cancel" onclick="document.getElementById(\'mdt-smart-overlay\').remove()">취소</button>'
+    + '<button class="lw-modal-save" onclick="saveMdtSmart('+year+','+sgId+')">Save</button>'
+    + '<button class="lw-modal-cancel" onclick="document.getElementById(\'mdt-smart-overlay\').remove()">Cancel</button>'
     + '</div>'
     + '</div>';
   document.body.appendChild(overlay);
@@ -1295,8 +1295,8 @@ function buildSgDetailHtml(m, sg) {
     + '<button class="mdt-back-btn" onclick="closeSgDetail()">&#8592; Mandalart</button>'
     + '<div class="mdt-detail-actions">'
     + '<button class="mdt-smart-open-btn" id="mdt-smart-btn-'+sg.id+'"'
-    + ' onclick="openMdtIdeal('+m.year+','+sg.id+')" style="color:var(--brand-primary);">목표</button>'
-    + '<button class="mdt-detail-save-btn" id="mdt-detail-save-btn" onclick="saveSgDetail('+m.year+','+sg.id+')">저장</button>'
+    + ' onclick="openMdtIdeal('+m.year+','+sg.id+')" style="color:var(--brand-primary);">Goal</button>'
+    + '<button class="mdt-detail-save-btn" id="mdt-detail-save-btn" onclick="saveSgDetail('+m.year+','+sg.id+')">Save</button>'
     + '</div>'
     + '</div>'
     // 섹션 헤더 + 연간목표 실적 요약
@@ -1308,8 +1308,8 @@ function buildSgDetailHtml(m, sg) {
     +   '</div>'
     +   '<div class="mdt-hero-perf">'
     +     '<div class="mdt-perf-dash-bar mdt-hero-bar"><div class="mdt-perf-dash-fill" style="width:'+perf.pct+'%;background:'+sg.color+';"></div></div>'
-    +     '<span class="mdt-hero-pct">'+m.year+' 연간 실적 <b>'+perf.pct+'%</b></span>'
-    +     '<span class="mdt-hero-count">달성 '+perf.done+'/'+perf.total+'</span>'
+    +     '<span class="mdt-hero-pct">'+m.year+' results <b>'+perf.pct+'%</b></span>'
+    +     '<span class="mdt-hero-count">Done '+perf.done+'/'+perf.total+'</span>'
     +   '</div>'
     + '</div>'
     + '<div class="mdt-grid-table-wrap">'
@@ -1317,10 +1317,10 @@ function buildSgDetailHtml(m, sg) {
     + '<thead><tr>'
     + '<th class="mgt-th-drag"></th>'
     + '<th class="mgt-th-proj" data-cr-key="proj">Project</th>'
-    + '<th class="mgt-th-type" data-cr-key="type">유형</th>'
-    + '<th class="mgt-th-goal" data-cr-key="goal">세부계획</th>'
-    + '<th class="mgt-th-perf" data-cr-key="perf">달성현황</th>'
-    + '<th class="mgt-th-memo" data-cr-key="memo">메모</th>'
+    + '<th class="mgt-th-type" data-cr-key="type">Type</th>'
+    + '<th class="mgt-th-goal" data-cr-key="goal">Plan</th>'
+    + '<th class="mgt-th-perf" data-cr-key="perf">Progress</th>'
+    + '<th class="mgt-th-memo" data-cr-key="memo">Memo</th>'
     + '</tr></thead><tbody>';
 
   // [개선2] 드래그 순서(actionOrder)대로 Project 행 렌더 — SECTION 내 순서 변경 지원
@@ -1363,10 +1363,10 @@ function buildSgDetailHtml(m, sg) {
 //                        달성 주 수 ≥ 52 × successThreshold% → 최종 달성
 // ============================================================
 var MDT_TYPES = [
-  { val:'result-cum',  group:'실적형', label:'누적(n)',   tracking:'task',  mode:'cum'  },
-  { val:'result-sum',  group:'실적형', label:'누적(sum)', tracking:'task',  mode:'sum'  },
-  { val:'result-goal', group:'실적형', label:'목표',      tracking:'task',  mode:'goal' },
-  { val:'habit',       group:'',       label:'습관형', tracking:'habit', mode:''   }
+  { val:'result-cum',  group:'Result', label:'Count',   tracking:'task',  mode:'cum'  },
+  { val:'result-sum',  group:'Result', label:'Sum', tracking:'task',  mode:'sum'  },
+  { val:'result-goal', group:'Result', label:'Target',    tracking:'task',  mode:'goal' },
+  { val:'habit',       group:'',       label:'Habit', tracking:'habit', mode:''   }
 ];
 function mdtTypeDef(val) {
   for (var i = 0; i < MDT_TYPES.length; i++) if (MDT_TYPES[i].val === val) return MDT_TYPES[i];
@@ -1385,16 +1385,16 @@ function mdtResultIsSum(a)   { return a.trackingType !== 'habit' && mdtActTypeVa
 function mdtResultMode(a)    { return mdtResultIsGoal(a) ? 'goal' : (mdtResultIsSum(a) ? 'sum' : 'cum'); }
 // 목표 유형의 비교 방향 — 'gte'(이상) 기본, 'lt'(미만)
 function mdtCompareOf(a) { return (a.resultCompare === 'lt') ? 'lt' : 'gte'; }
-function mdtCompareLabel(a) { return mdtCompareOf(a) === 'lt' ? '미만' : '이상'; }
+function mdtCompareLabel(a) { return mdtCompareOf(a) === 'lt' ? 'under' : 'or more'; }
 // 값 하나가 목표를 만족하는가
 function mdtValueMeets(a, v) {
   var t = +a.annualTarget || 0;
   return (mdtCompareOf(a) === 'lt') ? (+v || 0) < t : (+v || 0) >= t;
 }
-// 유형 이름표 ('실적 · 누적(n)' / '실적 · 누적(sum)' / '실적 · 목표' / '습관형')
+// 유형 이름표 ('실적 · 누적(n)' / '실적 · 누적(sum)' / '실적 · 목표' / 'Habit')
 function mdtTypeLabel(a) {
   var t = mdtTypeDef(mdtActTypeVal(a));
-  return t.group ? (t.group.replace('형', '') + ' · ' + t.label) : t.label;
+  return t.group ? (t.group + ' · ' + t.label) : t.label;
 }
 
 // 유형 선택 드롭다운 (그리드 · 실적 패널 공용 — 한 곳에서만 고치면 되도록)
@@ -1488,8 +1488,8 @@ function mdtResultMonthsHtml(yr, sgId, a) {
     var cls = (st === 1 ? ' on' : (st === 2 ? ' fail' : ''));
     var isDec = (mo === 12);
     cells += '<button type="button" class="mgt-month-badge' + (isDec ? ' is-dec' : '') + cls + '"'
-      + ' title="' + mo + '월' + (isDec ? ' · 연 성공 판단' : '') + ' (클릭: 달성→실패→해제)"'
-      + ' onclick="mdtToggleResultMonth(' + yr + ',' + sgId + ',' + a.id + ',' + mo + ')">' + mo + '월</button>';
+      + ' title="' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][mo - 1] + (isDec ? ' · year result' : '') + '"'
+      + ' onclick="mdtToggleResultMonth(' + yr + ',' + sgId + ',' + a.id + ',' + mo + ')">' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][mo - 1] + '</button>';
   }
   return '<div class="mgt-month-grid">' + cells + '</div>';
 }
@@ -1499,7 +1499,7 @@ function mdtResultMonthsHtml(yr, sgId, a) {
 //  숫자(목표값 · 성공기준)는 전부 오른쪽 '달성현황' 칸에서 직접 입력한다.
 function mdtGoalCellHtml(m, sg, a) {
   var yr = m.year, sgId = sg.id;
-  return '<input type="text" class="mgt-text-inp" value="' + escMdt(a.goalText || '') + '" placeholder="세부계획"'
+  return '<input type="text" class="mgt-text-inp" value="' + escMdt(a.goalText || '') + '" aria-label="Plan"'
     + ' onchange="saveActF(' + yr + ',' + sgId + ',' + a.id + ',\'goalText\',this.value);saveMandalarts();">';
 }
 
@@ -1508,8 +1508,8 @@ function mdtPerfCellHtml(m, sg, a) {
   var yr = m.year, sgId = sg.id;
   var perf = mdtActPerf(a, yr);
   var ps = mdtIsHabit(a) ? null : mdtPlanStats(a);   // 계획은 실적형에만 있다
-  return '<div class="mgt-perf-wrap" onclick="mdtOpenPerfModal(' + yr + ',' + sgId + ',' + a.id + ')" title="클릭해 실적 · 계획 입력">'
-    + '<div class="mgt-perf-summary">' + escMdt(perf.label) + (perf.achieved ? ' <span class="mgt-perf-badge-sq on">달성</span>' : '') + '</div>'
+  return '<div class="mgt-perf-wrap" onclick="mdtOpenPerfModal(' + yr + ',' + sgId + ',' + a.id + ')" title="Results and plans">'
+    + '<div class="mgt-perf-summary">' + escMdt(perf.label) + (perf.achieved ? ' <span class="mgt-perf-badge-sq on">Done</span>' : '') + '</div>'
     + '<div class="mdt-perf-dash-bar mgt-perf-clickbar"><div class="mdt-perf-dash-fill" style="width:' + perf.pct + '%;background:' + sg.color + ';"></div></div>'
     + (ps && ps.total ? '<div class="mgt-plan-sum' + (ps.overdue ? ' is-late' : '') + '">' + escMdt(mdtPlanStatsText(ps)) + '</div>' : '')
     + '</div>';
@@ -1539,7 +1539,7 @@ function mdtOpenPerfModal(year, sgId, actId) {
     +   '</div>'
     +   '<div class="mdt-proj-modal-body" id="mdt-perf-modal-body"></div>'
     +   '<div class="mdt-proj-modal-footer">'
-    +     '<button class="mdt-proj-save" onclick="mdtClosePerfModal()" style="background:' + sg.color + ';">닫기</button>'
+    +     '<button class="mdt-proj-save" onclick="mdtClosePerfModal()" style="background:' + sg.color + ';">Close</button>'
     +   '</div>'
     + '</div></div>';
   document.body.insertAdjacentHTML('beforeend', html);
@@ -1552,7 +1552,7 @@ function mdtClosePerfModal() {
   var el = document.getElementById('mdt-perf-modal-overlay'); if (el) el.remove();
   if (_mdtPick) mdtPickDropEmpty();   // ✎ 를 눌러 막 연 빈 연동 줄은 남기지 않는다
   _mdtPick = null;
-  _mdtTaskPickAll = false;   // '전체 보기'는 창을 닫으면 원래대로
+  _mdtTaskPickAll = false;   // 'Show all'는 창을 닫으면 원래대로
   // 그리드가 열려 있으면 달성현황 갱신
   if (_mdtPerfModalCtx && document.querySelector('.mdt-grid-table')) {
     openSgDetail(_mdtPerfModalCtx.year, _mdtPerfModalCtx.sgId);
@@ -1583,7 +1583,7 @@ function mdtRenderPerfModalBody(year, sgId, actId) {
 function mdtPerfModalHead(m, sg, a) {
   var perf = mdtActPerf(a, m.year);
   return '<div class="mdt-perf-modal-head">'
-    + '<div class="mdt-perf-modal-sum">' + escMdt(perf.label) + (perf.achieved ? ' <span class="mgt-perf-badge-sq on">달성</span>' : '') + '</div>'
+    + '<div class="mdt-perf-modal-sum">' + escMdt(perf.label) + (perf.achieved ? ' <span class="mgt-perf-badge-sq on">Done</span>' : '') + '</div>'
     + '<div class="mdt-perf-dash-bar"><div class="mdt-perf-dash-fill" style="width:' + perf.pct + '%;background:' + sg.color + ';"></div></div>'
     + '</div>';
 }
@@ -1605,23 +1605,23 @@ function mdtBuildResultModalBody(m, sg, a) {
     //       진행률은 목표에 가장 근접한 실적 값으로 재고, 필요 횟수 칸은 없다.
     var cmp = mdtCompareOf(a);
     head = '<div class="mdt-perf-goalrow">'
-      + '<label>목표</label>'
-      + '<input type="text" inputmode="numeric" class="mdt-num-inp" value="' + (+a.annualTarget || 0) + '" title="목표값"' + setF('annualTarget', 'num') + '>'
-      + '<input type="text" class="mdt-unit-inp" value="' + escMdt(a.annualUnit || '') + '" placeholder="단위"' + setF('annualUnit') + '>'
-      + '<select class="mdt-cmp-sel" title="달성 기준"' + setF('resultCompare') + '>'
-      +   '<option value="gte"' + (cmp === 'gte' ? ' selected' : '') + '>이상</option>'
-      +   '<option value="lt"'  + (cmp === 'lt'  ? ' selected' : '') + '>미만</option>'
+      + '<label>Goal</label>'
+      + '<input type="text" inputmode="numeric" class="mdt-num-inp" value="' + (+a.annualTarget || 0) + '" title="Target"' + setF('annualTarget', 'num') + '>'
+      + '<input type="text" class="mdt-unit-inp" value="' + escMdt(a.annualUnit || '') + '" aria-label="Unit"' + setF('annualUnit') + '>'
+      + '<select class="mdt-cmp-sel" title="Rule"' + setF('resultCompare') + '>'
+      +   '<option value="gte"' + (cmp === 'gte' ? ' selected' : '') + '>or more</option>'
+      +   '<option value="lt"'  + (cmp === 'lt'  ? ' selected' : '') + '>under</option>'
       + '</select>'
-      + '<span class="mdt-perf-hint">· 1회 이상 달성하면 성공 · 진행률은 최근접 값 기준</span>'
+      + ''
       + '</div>';
   } else {
     // 누적(n): [목표값][단위] — 기록 개수가 목표값에 닿으면 성공
     // 누적(sum): 같은 칸 — 회차별 값의 합이 목표값에 닿으면 성공 (2026-12-09)
     head = '<div class="mdt-perf-goalrow">'
-      + '<label>목표값</label>'
+      + '<label>Target</label>'
       + '<input type="text" inputmode="numeric" class="mdt-num-inp" value="' + (+a.annualTarget || 0) + '"' + setF('annualTarget', 'num') + '>'
-      + '<input type="text" class="mdt-unit-inp" value="' + escMdt(a.annualUnit || '') + '" placeholder="단위"' + setF('annualUnit') + '>'
-      + '<span class="mdt-perf-hint">' + (mode === 'sum' ? '· 회차별 값의 합이 목표값에 닿으면 달성' : '· 기록 수가 목표값에 닿으면 달성') + '</span>'
+      + '<input type="text" class="mdt-unit-inp" value="' + escMdt(a.annualUnit || '') + '" aria-label="Unit"' + setF('annualUnit') + '>'
+      + '<span class="mdt-perf-hint">' + (mode === 'sum' ? '' : '') + '</span>'
       + '</div>';
   }
   // 표: 기존 기록(일자 오름차순) + 항상 빈 행 1개(입력 시 자동 추가)
@@ -1630,7 +1630,7 @@ function mdtBuildResultModalBody(m, sg, a) {
   //  검색 창(_mdtPick)이 열린 줄이면 그 줄 바로 아래에 창을 끼운다.
   if (_mdtPick && _mdtPick.idx >= a.resultEntries.length) _mdtPick = null;
   //  맨 앞 칸은 '실천' 이다(예전 '#' 번호 자리) — 기록 줄은 ✓, 계획 줄은 눌러 체크하는 네모.
-  //  맨 아래에 빈 줄 두 개: '+실적'(예전 빈 줄) · '+계획'(idx = MDT_NEW_PLAN).
+  //  맨 아래에 빈 줄 두 개: '+ Result'(예전 빈 줄) · '+ Plan'(idx = MDT_NEW_PLAN).
   var rows = '';
   mdtSortedEntries(a).forEach(function(r) {
     rows += mdtResultRowHtml(yr, sgId, a, r.idx, r.e, '', mode);
@@ -1640,27 +1640,21 @@ function mdtBuildResultModalBody(m, sg, a) {
   rows += mdtResultRowHtml(yr, sgId, a, MDT_NEW_PLAN, null, 'plan', mode);            // 새 계획
   var ps = mdtPlanStats(a);
   var planBar = ps.total
-    ? '<div class="mdt-plan-bar' + (ps.overdue ? ' is-late' : '') + '"><span class="mdt-plan-bar-k">계획</span>'
-      + '<span>' + ps.total + '건 · 실천 <b>' + ps.done + '</b></span>'
-      + (ps.overdue ? '<span class="mdt-plan-bar-late">지난 미실천 ' + ps.overdue + '</span>' : '')
-      + (ps.next ? '<span class="mdt-plan-bar-next">다음 ' + escMdt(ps.next) + '</span>' : '')
+    ? '<div class="mdt-plan-bar' + (ps.overdue ? ' is-late' : '') + '"><span class="mdt-plan-bar-k">Plans</span>'
+      + '<span>' + ps.total + ' · done <b>' + ps.done + '</b></span>'
+      + (ps.overdue ? '<span class="mdt-plan-bar-late">Overdue ' + ps.overdue + '</span>' : '')
+      + (ps.next ? '<span class="mdt-plan-bar-next">Next ' + escMdt(ps.next) + '</span>' : '')
       + '</div>'
     : '';
   var table = planBar + '<div class="mdt-perf-tbl' + (isGoal ? ' has-goal' : (mode === 'sum' ? ' has-val' : '')) + '">'
-    + '<div class="mdt-perf-tbl-hd"><span class="c-idx" title="✓ 실적 · 네모 = 계획(눌러 실천 체크)">실천</span><span class="c-src">연동</span>'
-    +   '<span class="c-date">일자</span><span class="c-text">내용</span>'
-    +   (isGoal ? '<span class="c-val">값</span><span class="c-ok">판정</span>' : (mode === 'sum' ? '<span class="c-val">값</span>' : ''))
+    + '<div class="mdt-perf-tbl-hd"><span class="c-idx">Done</span><span class="c-src">Link</span>'
+    +   '<span class="c-date">Date</span><span class="c-text">Note</span>'
+    +   (isGoal ? '<span class="c-val">Value</span><span class="c-ok">Met</span>' : (mode === 'sum' ? '<span class="c-val">Value</span>' : ''))
     +   '<span class="c-del"></span></div>'
     + rows
     + '</div>'
     + '<div class="mdt-perf-tbl-hint">'
-    +   (isGoal
-        ? '※ 값이 <b>' + mdtNumTrim(a.annualTarget) + escMdt(a.annualUnit ? ' ' + a.annualUnit : '') + ' ' + mdtCompareLabel(a) + '</b>인 기록이 1건이라도 있으면 달성입니다. 진행률(%)은 목표에 가장 근접한 값으로 표시됩니다.<br>'
-        : mode === 'sum'
-        ? '※ 일자가 있는 줄의 <b>값</b>이 모두 더해져 실적이 됩니다. 일자가 없는 줄(아직 끝나지 않은 연동 줄 포함)은 더하지 않습니다.<br>'
-        : '※ 일자를 입력하면 자동으로 실적 1건으로 집계됩니다.<br>')
-    +   '※ <b>+계획</b> 줄에 일자 · 내용을 미리 적어 두면 계획이 됩니다. 실천하면 네모를 눌러 체크하세요 — <b>체크한 날</b>이 실천일이 되고 실적에 더해집니다. 실천 전 계획은 WEEK · CALENDAR 에도 보입니다.<br>'
-    +   '※ 연동 칸의 <b>✎</b> 를 누르면 <b>🔗</b> 로 바뀌고 검색 창이 열립니다. 고른 Task · To Do 의 <b>완료일·제목</b>을 그대로 따라갑니다. 계획 줄에는 <b>아직 안 끝난</b> Task · To Do 도 걸 수 있고, 그것을 완료하면 저절로 실천으로 바뀝니다.'
+    // 안내 문구는 2026-12-14 사용자 요청으로 없앴다
     + '</div>';
   return mdtPerfModalHead(m, sg, a) + head + table;
 }
@@ -1751,7 +1745,7 @@ function mdtPickMark(text, terms) {
 // 열린 검색 창 (모달 본문을 그릴 때 그 줄 아래에 끼운다)
 function mdtPickPanelHtml() {
   var p = _mdtPick; if (!p) return '';
-  var kinds = [['all', '전체'], ['task', 'Task'], ['step', 'To Do']];
+  var kinds = [['all', 'All'], ['task', 'Task'], ['step', 'To-do']];
   var kb = kinds.map(function(k) {
     return '<button type="button" data-kind="' + k[0] + '" class="' + (p.kind === k[0] ? 'on' : '') + '"'
       + ' onclick="mdtPickKind(\'' + k[0] + '\')">' + k[1] + '</button>';
@@ -1759,16 +1753,16 @@ function mdtPickPanelHtml() {
   return '<div class="mdt-pk-panel" onkeydown="mdtPickKey(event)">'
     + '<div class="mdt-pk-bar">'
     +   '<input type="search" id="mdt-pick-q" class="mdt-pk-q" autocomplete="off" spellcheck="false"'
-    +     ' placeholder="🔍 제목 · 상위 Task · 날짜로 검색" value="' + escMdt(p.q) + '"'
+    +     ' placeholder="Search" aria-label="Search" value="' + escMdt(p.q) + '"'
     +     ' oninput="mdtPickInput(this.value)">'
     +   '<div class="mdt-pk-kinds" id="mdt-pick-kinds">' + kb + '</div>'
-    +   '<button type="button" class="mdt-pk-close" title="닫기 (Esc)" onclick="mdtPickClose()">✕</button>'
+    +   '<button type="button" class="mdt-pk-close" title="Close" aria-label="Close" onclick="mdtPickClose()">✕</button>'
     + '</div>'
     + '<div class="mdt-pk-opts">'
-    +   '<label class="mdt-perf-allchk mdt-pk-all" title="이 Project 에 연결되지 않은 ' + (p.plan ? '' : '완료 ') + 'Task · To Do 까지 고를 수 있게 한다">'
+    +   '<label class="mdt-perf-allchk mdt-pk-all">'
     +     '<input type="checkbox" id="mdt-pick-all"' + (_mdtTaskPickAll ? ' checked' : '') + ' onchange="mdtToggleTaskPickAll(this.checked)">'
-    +     '연결되지 않은 ' + (p.plan ? '' : '완료 ') + '항목도 표시</label>'
-    +   '<button type="button" class="mdt-pk-selall" onmousedown="event.preventDefault()" onclick="mdtPickSelAll()" title="목록에 보이는 항목을 모두 고른다">보이는 항목 모두 선택</button>'
+    +     'Include other projects</label>'
+    +   '<button type="button" class="mdt-pk-selall" onmousedown="event.preventDefault()" onclick="mdtPickSelAll()">Select all</button>'
     + '</div>'
     + '<div class="mdt-pk-list" id="mdt-pick-list">' + mdtPickListHtml() + '</div>'
     + '<div class="mdt-pk-foot" id="mdt-pick-foot">' + mdtPickFootHtml() + '</div>'
@@ -1782,10 +1776,10 @@ function mdtPickPanelHtml() {
 function mdtPickSelCount() { return _mdtPick && _mdtPick.sel ? Object.keys(_mdtPick.sel).length : 0; }
 function mdtPickFootHtml() {
   var n = mdtPickSelCount();
-  if (!n) return '<span class="mdt-pk-foot-hint">네모를 눌러 여러 개 고른 뒤 한꺼번에 추가할 수 있습니다</span>';
-  return '<span class="mdt-pk-foot-n"><b>' + n + '</b>건 선택</span>'
-    + '<button type="button" class="mdt-pk-foot-clear" onmousedown="event.preventDefault()" onclick="mdtPickSelClear()">선택 해제</button>'
-    + '<button type="button" class="mdt-pk-foot-add" onmousedown="event.preventDefault()" onclick="mdtPickAddSel()">' + n + '건 추가</button>';
+  if (!n) return '';
+  return '<span class="mdt-pk-foot-n"><b>' + n + '</b> selected</span>'
+    + '<button type="button" class="mdt-pk-foot-clear" onmousedown="event.preventDefault()" onclick="mdtPickSelClear()">Clear</button>'
+    + '<button type="button" class="mdt-pk-foot-add" onmousedown="event.preventDefault()" onclick="mdtPickAddSel()">Add ' + n + '</button>';
 }
 function mdtPickRefreshFoot() {
   var el = document.getElementById('mdt-pick-foot');
@@ -1860,7 +1854,7 @@ function mdtPickListHtml() {
   if (p.hi >= shown.length) p.hi = Math.max(0, shown.length - 1);
   while (p.hi < shown.length && used[shown[p.hi].key]) p.hi++;   // 고를 수 없는 줄은 건너뛴다
 
-  var names = ['이 Project', yr + '년', '다른 해'];
+  var names = ['This project', String(yr), 'Other years'];
   var html = '', last = -1;
   shown.forEach(function(it, i) {
     var g = grp(it);
@@ -1871,30 +1865,29 @@ function mdtPickListHtml() {
     if (it.kind === 'step') sub.push('↳ ' + mdtPickMark(it.parent, terms));
     if (!it.mine && it.t.mdtAction && it.t.mdtAction.text) sub.push(escMdt(it.t.mdtAction.text));
     html += '<button type="button" class="mdt-pk-item' + (i === p.hi ? ' is-hi' : '') + (isCur ? ' is-cur' : '') + (isUsed ? ' is-used' : '') + (isSel ? ' is-sel' : '') + '"'
-      + ' data-i="' + i + '"' + (isUsed ? ' disabled title="이 Project 의 다른 줄에 이미 연동했습니다"' : '')
+      + ' data-i="' + i + '"' + (isUsed ? ' disabled title="Already linked in this project"' : '')
       + ' role="option" aria-selected="' + isSel + '"'
       + ' onmousedown="event.preventDefault()" onclick="mdtPickChoose(' + i + ')">'
       + '<span class="mdt-pk-box" aria-hidden="true" onclick="event.stopPropagation();mdtPickToggleSel(' + i + ')">' + (isSel ? '✓' : '') + '</span>'
       + '<span class="mdt-pk-ico ' + it.kind + '" title="' + (it.kind === 'step' ? 'To Do' : 'Task') + '"></span>'
       + '<span class="mdt-pk-main"><span class="mdt-pk-title">' + mdtPickMark(it.text, terms) + '</span>'
       +   (sub.length ? '<span class="mdt-pk-sub">' + sub.join(' · ') + '</span>' : '') + '</span>'
-      + '<span class="mdt-pk-date' + (it.done ? '' : ' is-open') + '">' + (isUsed ? '연동됨' : (isCur ? '✓ ' : '')
-          + (it.done ? (it.date ? mdtPickMark(it.date, terms) : '일자 없음')
-                     : (it.due ? '마감 ' + mdtPickMark(it.due, terms) : '미완료'))) + '</span>'
+      + '<span class="mdt-pk-date' + (it.done ? '' : ' is-open') + '">' + (isUsed ? 'Linked' : (isCur ? '✓ ' : '')
+          + (it.done ? (it.date ? mdtPickMark(it.date, terms) : 'No date')
+                     : (it.due ? 'Due ' + mdtPickMark(it.due, terms) : 'Open'))) + '</span>'
       + '</button>';
   });
   if (inScope.length > shown.length) {
-    html += '<div class="mdt-pk-more">' + (inScope.length - shown.length) + '건 더 있습니다 — 검색어로 좁혀 주세요</div>';
+    html += '<div class="mdt-pk-more">' + (inScope.length - shown.length) + ' more — narrow the search</div>';
   }
   var doneWord = p.plan ? '' : '완료 ';   // 계획 줄은 안 끝난 것도 고른다
   if (!shown.length) {
     html += '<div class="mdt-pk-empty">' + (terms.length
-      ? '\'' + escMdt(p.q) + '\' 와 맞는 ' + doneWord + '항목이 없습니다'
-      : (_mdtTaskPickAll ? (p.plan ? 'Task · To Do 가 없습니다' : '완료된 Task · To Do 가 없습니다') : '이 Project 에 연결된 ' + doneWord + 'Task · To Do 가 없습니다')) + '</div>';
+      ? '' : '') + '</div>';
   }
   if (outside > 0) {
     html += '<button type="button" class="mdt-pk-outside" onmousedown="event.preventDefault()" onclick="mdtToggleTaskPickAll(true)">'
-      + '다른 Project · 연결 안 된 ' + doneWord + '항목에서 <b>' + outside + '건</b> 더 — 모두 보기</button>';
+      + '<b>' + outside + '</b> more in other projects — show all</button>';
   }
   return html;
 }
@@ -1949,7 +1942,7 @@ function mdtEntryKeep(e) {
   return !!((e.date && String(e.date).trim()) || (e.text && String(e.text).trim()) || hasVal
     || (mdtEntryIsPlan(e) && e.planDate && String(e.planDate).trim()));
 }
-// 줄 하나 집기 — 빈 줄(idx 가 끝 = '+실적', MDT_NEW_PLAN = '+계획')이면 새 줄을 만들어 붙이고 그 자리를 돌려준다
+// 줄 하나 집기 — 빈 줄(idx 가 끝 = '+ Result', MDT_NEW_PLAN = '+ Plan')이면 새 줄을 만들어 붙이고 그 자리를 돌려준다
 var MDT_NEW_PLAN = -1;
 function mdtEntryAt(a, idx) {
   if (!Array.isArray(a.resultEntries)) a.resultEntries = [];
@@ -2027,7 +2020,7 @@ function mdtToggleRowSrc(year, sgId, actId, idx) {
   var a = mdtFindAction(year, sgId, actId); if (!a) return;
   if (!Array.isArray(a.resultEntries)) a.resultEntries = [];
   if (_mdtPick && _mdtPick.idx !== idx) { mdtPickDropEmpty(); _mdtPick = null; }
-  idx = mdtEntryAt(a, idx);   // '+실적' · '+계획' 빈 줄이면 여기서 줄이 생긴다
+  idx = mdtEntryAt(a, idx);   // '+ Result' · '+ Plan' 빈 줄이면 여기서 줄이 생긴다
   var e = a.resultEntries[idx];
   if (mdtEntryIsLinked(e)) {
     // 계획 줄은 계획으로 남는다 — 연동한 것이 끝나 있었으면 그 완료일이 실천일로 남는다
@@ -2093,7 +2086,7 @@ function mdtSetRowsLink(year, sgId, actId, idx, items) {
   mdtRenderPerfModalBody(year, sgId, actId);
 }
 
-//  idx = resultEntries 의 원래 자리(수정·삭제용). 빈 줄은 끝 자리('+실적') · MDT_NEW_PLAN('+계획')
+//  idx = resultEntries 의 원래 자리(수정·삭제용). 빈 줄은 끝 자리('+ Result') · MDT_NEW_PLAN('+ Plan')
 //  newKind = '' (있는 줄) · 'rec' (+실적 빈 줄) · 'plan' (+계획 빈 줄)
 //  mode = 'cum'(일자·내용) · 'sum'(+ 값) · 'goal'(+ 값 · 판정) — mdtResultMode
 //  맨 앞 칸(예전 '#')은 '실천' — 기록 줄 ✓ / 계획 줄은 눌러 체크하는 네모(mdtPlanToggle)
@@ -2108,26 +2101,26 @@ function mdtResultRowHtml(yr, sgId, a, idx, e, newKind, mode) {
   var value = e ? e.value : '';
   var has = (value !== '' && value !== null && value !== undefined);
   var meets = isGoal && has && (!v.plan || v.done) && mdtValueMeets(a, value);   // 실천 전 계획의 값은 판정하지 않는다
-  var planTip = v.plan ? ('계획 ' + (v.planDate || '일자 없음') + (v.done ? ' · 실천 ' + v.date : (v.overdue ? ' · 지남' : ''))) : '';
+  var planTip = v.plan ? ('Plan ' + (v.planDate || 'No date') + (v.done ? ' · done ' + v.date : (v.overdue ? ' · overdue' : ''))) : '';
   // 실천 칸
   var chk;
-  if (newKind === 'rec')       chk = '<span class="c-idx mdt-new-lbl" title="실적 한 줄 더하기 — 일자를 적으면 실적 1건">+실적</span>';
-  else if (newKind === 'plan') chk = '<span class="c-idx mdt-new-lbl is-plan" title="계획 한 줄 더하기 — 계획 일자 · 내용을 미리 적어 둔다">+계획</span>';
+  if (newKind === 'rec')       chk = '<span class="c-idx mdt-new-lbl">+ Result</span>';
+  else if (newKind === 'plan') chk = '<span class="c-idx mdt-new-lbl is-plan">+ Plan</span>';
   else if (v.plan) {
     var linkedLive = v.linked && !v.missing && mdtEntryKey(e);
     chk = '<button type="button" class="c-idx mdt-plan-chk' + (v.done ? ' on' : '') + (v.overdue ? ' late' : '') + '"'
       + ' title="' + escMdt(planTip + ' — ' + (linkedLive
-          ? (v.done ? '눌러 연동한 ' + (v.kind === 'step' ? 'To Do' : 'Task') + ' 의 완료를 취소' : '눌러 연동한 ' + (v.kind === 'step' ? 'To Do' : 'Task') + ' 를 완료(실천)')
-          : (v.done ? '눌러 실천 체크 풀기' : '눌러 실천 체크 — 오늘이 실천일'))) + '"'
+          ? (v.done ? 'Mark the linked ' + (v.kind === 'step' ? 'to-do' : 'task') + ' not done' : 'Mark the linked ' + (v.kind === 'step' ? 'to-do' : 'task') + ' done')
+          : (v.done ? 'Mark not done' : 'Mark done today'))) + '"'
       + ' aria-pressed="' + v.done + '" onclick="mdtPlanToggle(' + arg + ')">' + (v.done ? '✓' : '') + '</button>';
   } else {
-    chk = '<span class="c-idx mdt-rec-chk" title="' + (v.date ? '실적' : '일자가 없어 실적에 세지 않는 줄') + '">' + (v.date ? '✓' : '') + '</span>';
+    chk = '<span class="c-idx mdt-rec-chk" title="' + (v.date ? 'Result' : 'No date — not counted') + '">' + (v.date ? '✓' : '') + '</span>';
   }
   var tag = !v.plan ? '' : '<span class="mdt-plan-tag' + (v.done ? ' is-done' : (v.overdue ? ' is-late' : '')) + '" title="' + escMdt(planTip) + '">'
-    + (v.overdue ? '지남' : '계획') + '</span>';
+    + (v.overdue ? 'Overdue' : 'Plan') + '</span>';
   // 구분 — ✎ 직접 입력 / 🔗 Task · To Do 연동
   var srcBtn = '<button type="button" class="c-src mdt-perf-src' + (v.linked ? ' on' : '') + '"'
-    + ' title="' + (v.linked ? 'Task · To Do 연동 중 — 눌러 직접 입력으로' : '직접 입력 — 눌러 Task · To Do 연동으로') + '"'
+    + ' title="' + (v.linked ? 'Linked — click to type instead' : 'Typed — click to link a task or to-do') + '"'
     + ' onclick="mdtToggleRowSrc(' + arg + ')">' + (v.linked ? '🔗' : '✎') + '</button>';
   var dateCell, textCell;
   // 일자는 마스크를 씌운 글자 칸이다 — 아래 mdtDateMask 주석 참조. field = 고칠 칸(date · planDate)
@@ -2141,15 +2134,15 @@ function mdtResultRowHtml(yr, sgId, a, idx, e, newKind, mode) {
     //  계획 줄이 아직 실천 전이면 일자 칸은 계획 일자 — 이건 사용자가 정한 값이라 고칠 수 있다.
     var picked = !!mdtEntryKey(e);
     var open = !!(_mdtPick && _mdtPick.idx === idx);
-    if (v.plan && !v.done) dateCell = dateInput(v.planDate, 'planDate', '계획 일자');
+    if (v.plan && !v.done) dateCell = dateInput(v.planDate, 'planDate', 'Plan date');
     else dateCell = '<span class="c-date mdt-perf-datero' + (v.date ? '' : ' is-open') + '"' + (planTip ? ' title="' + escMdt(planTip) + '"' : '') + '>'
-      + (v.date ? escMdt(v.date) : (v.missing ? '—' : (picked ? '미완료' : ''))) + '</span>';
+      + (v.date ? escMdt(v.date) : (v.missing ? '—' : (picked ? 'Open' : ''))) + '</span>';
     var inner;
     if (!picked) {
-      inner = '<span class="mdt-pk-ph">🔍 Task · To Do 검색…</span>';
+      inner = '<span class="mdt-pk-ph">Search tasks and to-dos</span>';
     } else if (v.missing) {
       inner = '<span class="mdt-pk-ico ' + v.kind + '"></span><span class="mdt-pk-main"><span class="mdt-pk-title">'
-        + '삭제된 ' + (v.kind === 'step' ? 'To Do' : 'Task') + (v.text ? ' · ' + escMdt(v.text) : '') + '</span></span>';
+        + 'Deleted ' + (v.kind === 'step' ? 'To Do' : 'Task') + (v.text ? ' · ' + escMdt(v.text) : '') + '</span></span>';
     } else {
       inner = '<span class="mdt-pk-ico ' + v.kind + '" title="' + (v.kind === 'step' ? 'To Do' : 'Task') + '"></span>'
         + '<span class="mdt-pk-main"><span class="mdt-pk-title">' + escMdt(v.text) + '</span>'
@@ -2157,11 +2150,11 @@ function mdtResultRowHtml(yr, sgId, a, idx, e, newKind, mode) {
         + '</span>';
     }
     textCell = '<button type="button" class="c-text mdt-perf-pick' + (open ? ' is-open' : '') + '"'
-      + ' title="눌러 Task · To Do 검색" onclick="mdtPickToggle(' + idx + ')">' + inner + tag + '</button>';
+      + ' title="Search tasks and to-dos" onclick="mdtPickToggle(' + idx + ')">' + inner + tag + '</button>';
   } else {
-    if (isPlan) dateCell = (v.done ? dateInput(v.date, 'date', '실천일') : dateInput(v.planDate, 'planDate', '계획 일자'));
+    if (isPlan) dateCell = (v.done ? dateInput(v.date, 'date', 'Done date') : dateInput(v.planDate, 'planDate', 'Plan date'));
     else        dateCell = dateInput(v.date, 'date', 'YYYY-MM-DD');
-    var txt = '<input type="text" class="mdt-perf-txt" value="' + escMdt(v.text) + '" placeholder="' + (newKind === 'plan' ? '계획 내용' : '내용') + '" onchange="' + chg + '\'text\',this.value)">';
+    var txt = '<input type="text" class="mdt-perf-txt" value="' + escMdt(v.text) + '" placeholder="' + (newKind === 'plan' ? 'Plan' : 'Note') + '" onchange="' + chg + '\'text\',this.value)">';
     textCell = tag ? '<span class="c-text mdt-perf-txtwrap">' + txt + tag + '</span>' : txt.replace('class="mdt-perf-txt"', 'class="c-text mdt-perf-txt"');
   }
   return '<div class="mdt-perf-tr' + (isNew ? ' is-new' : '') + (isPlan ? ' is-plan' : '') + (v.plan && v.done ? ' is-done' : '') + (v.overdue ? ' is-late' : '')
@@ -2175,10 +2168,10 @@ function mdtResultRowHtml(yr, sgId, a, idx, e, newKind, mode) {
           + '" placeholder="0" onchange="' + chg + '\'value\',this.value)">'
         : '')
     + (isGoal
-        ? '<span class="c-ok mdt-perf-ok">' + (has && (!v.plan || v.done) ? (meets ? '달성' : '미달') : '') + '</span>'
+        ? '<span class="c-ok mdt-perf-ok">' + (has && (!v.plan || v.done) ? (meets ? 'Met' : 'Not met') : '') + '</span>'
         : '')
     + (isNew ? '<span class="c-del"></span>'
-             : '<button class="c-del mdt-perf-del" title="삭제" onclick="mdtDelResultRow(' + arg + ')">✕</button>')
+             : '<button class="c-del mdt-perf-del" title="Delete" aria-label="Delete" onclick="mdtDelResultRow(' + arg + ')">✕</button>')
     + '</div>';
 }
 
@@ -2216,7 +2209,7 @@ function mdtResultRowChange(year, sgId, actId, idx, field, value) {
   var m = getMdt(year); if (!m) return;
   var sg = m.subGoals.find(function(s){ return s.id === sgId; }); if (!sg) return;
   var a = sg.actions.find(function(x){ return x.id === actId; }); if (!a) return;
-  idx = mdtEntryAt(a, idx);   // 빈 행('+실적' · '+계획') → 실제 행
+  idx = mdtEntryAt(a, idx);   // 빈 행('+ Result' · '+ Plan') → 실제 행
   var e = a.resultEntries[idx];
   if (field === 'value') {
     // 계획 줄의 값을 지우면 0 이 아니라 빈 값 — 목표 유형이 0 을 실적 값으로 읽지 않게
@@ -2258,8 +2251,8 @@ function mdtPlanToggle(year, sgId, actId, idx) {
   if (v.linked && !v.missing && mdtEntryKey(e)) {
     var isStep = (v.kind === 'step'), name = mdtTaskText(isStep ? v.step : v.task);
     var what = (isStep ? 'To Do' : 'Task') + ' "' + name + '"';
-    if (!confirm(v.done ? '연동한 ' + what + ' 의 완료를 취소할까요?\n(이 계획은 실천 전으로 돌아갑니다)'
-                        : '연동한 ' + what + ' 를 완료할까요?\n(오늘이 완료일 = 실천일이 됩니다)')) return;
+    if (!confirm(v.done ? 'Linked ' + what + ': mark not done?'
+                        : 'Linked ' + what + ': mark done today?')) return;
     var pid = e.id;
     _mdtQuietRender = true;
     try {
@@ -2290,13 +2283,13 @@ function mdtBuildHabitModalBody(m, sg, a) {
   var yr = m.year, sgId = sg.id;
   var save = 'saveMandalarts();mdtRenderPerfModalBody(' + yr + ',' + sgId + ',' + a.id + ');';
   var head = '<div class="mdt-perf-goalrow">'
-    + '<label>목표</label><span class="mdt-perf-hint">주</span>'
-    + '<input type="text" inputmode="numeric" class="mdt-num-inp mdt-num-sm" value="' + (a.habitWeeklyTarget || 1) + '" title="주 N회"'
+    + '<label>Goal</label>'
+    + '<input type="text" inputmode="numeric" class="mdt-num-inp mdt-num-sm" value="' + (a.habitWeeklyTarget || 1) + '" title="Times a week"'
     +   ' onchange="saveActF(' + yr + ',' + sgId + ',' + a.id + ',\'habitWeeklyTarget\',+this.value);' + save + '">'
-    + '<span class="mdt-perf-hint">회 이상 · 52주 중</span>'
-    + '<input type="text" inputmode="numeric" class="mdt-num-inp mdt-num-sm" value="' + (a.successThreshold || 80) + '" title="성공 기준(%)"'
+    + '<span class="mdt-perf-hint">× a week, in</span>'
+    + '<input type="text" inputmode="numeric" class="mdt-num-inp mdt-num-sm" value="' + (a.successThreshold || 80) + '" title="Success (%)"'
     +   ' onchange="saveActF(' + yr + ',' + sgId + ',' + a.id + ',\'successThreshold\',+this.value);' + save + '">'
-    + '<span class="mdt-perf-hint">% 이상 달성 시 성공</span>'
+    + '<span class="mdt-perf-hint">% of weeks</span>'
     + '</div>';
   return mdtPerfModalHead(m, sg, a) + head + mdt12MonthCalHtml(yr, sgId, a);
 }
@@ -2306,8 +2299,8 @@ function mdtBuildHabitModalBody(m, sg, a) {
 function mdt12MonthCalHtml(year, sgId, a) {
   var log = a.habitLog || {};
   var today = new Date();
-  var DOW = ['일','월','화','수','목','금','토'];
-  var MONTHS = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+  var DOW = ['S','M','T','W','T','F','S'];
+  var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var months = '';
   for (var mo = 0; mo < 12; mo++) {
     var daysIn = new Date(year, mo + 1, 0).getDate();
@@ -2341,7 +2334,7 @@ function buildMdtGridRow(m, sg, a) {
   var html = '<tr class="mgt-row tl-dnd-row" id="mdt-grid-row-' + yr + '-' + sgId + '-' + a.id + '"'
     + ' ondragover="mdtActDragOver(event,' + a.id + ')" ondragleave="tlDragLeave(event)" ondrop="mdtActDrop(event,' + yr + ',' + sgId + ',' + a.id + ')">'
     + '<td class="mgt-td-drag">'
-    + '<span class="tl-drag-handle" draggable="true" title="드래그해 Project 순서 변경"'
+    + '<span class="tl-drag-handle" draggable="true" title="Drag to reorder"'
     + ' onmousedown="event.stopPropagation();" onclick="event.stopPropagation();"'
     + ' ondragstart="mdtActDragStart(event,' + a.id + ')" ondragend="tlDragEnd(event)">\u283F</span>'
     + '</td>'
@@ -2370,7 +2363,7 @@ function buildInlineAgencyHtml(year, sgId, a) {
       + '</span>';
   }).join('');
   return tags
-    + '<input class="mdt-tag-inp" placeholder="+ 기관"'
+    + '<input class="mdt-tag-inp" placeholder="+ Tag"'
     + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();addActAgency(event,'+year+','+sgId+','+a.id+',this);}">';
 }
 
@@ -2434,7 +2427,7 @@ function calcHabitStats(a, year) {
     if (log[fmtHabitKey(dd)]) cnt++;
   }
   // 최근 7일
-  var DOW = ['일','월','화','수','목','금','토'];
+  var DOW = ['S','M','T','W','T','F','S'];
   var last7 = [];
   for (var k = 6; k >= 0; k--) {
     var day = new Date(today.getTime()); day.setDate(day.getDate() - k);
@@ -2500,7 +2493,7 @@ function buildHabitCalendar(year, sgId, a) {
   var S_EMPTY  = 'background:transparent;pointer-events:none;';
   var S_NAV    = 'cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:5px;color:var(--text-2);font-size:13px;line-height:1;padding:1px 8px;user-select:none;';
   var S_NAV_OFF = S_NAV + 'opacity:0.25;pointer-events:none;';
-  var DOW_KO = ['일','월','화','수','목','금','토'];
+  var DOW_KO = ['S','M','T','W','T','F','S'];
 
   // 월간 캘린더만 표시 (주간 전환 버튼 제거)
   var inner = _buildHabitMonthGrid(year, sgId, a, key, { S_GRID:S_GRID, S_DOW:S_DOW, S_CELL_BASE:S_CELL_BASE, S_DONE:S_DONE, S_TODAY:S_TODAY, S_FUTURE:S_FUTURE, S_EMPTY:S_EMPTY, S_NAV:S_NAV, S_NAV_OFF:S_NAV_OFF, DOW_KO:DOW_KO });
@@ -2516,13 +2509,13 @@ function _buildHabitMonthGrid(year, sgId, a, key, S) {
   var yr = view.y, mo = view.m;
   var daysInMonth = new Date(yr, mo + 1, 0).getDate();
   var firstDow = new Date(yr, mo, 1).getDay();
-  var MONTHS = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+  var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var isCurMonth = (yr === today.getFullYear() && mo === today.getMonth());
 
   var html = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">'
-    +   '<span style="' + S.S_NAV + '" onclick="mdtCalNav(' + year + ',' + sgId + ',' + a.id + ',-1)" title="이전 달">&#8249;</span>'
-    +   '<span style="font-size:11px;color:var(--text-2);">' + yr + '년 ' + MONTHS[mo] + '</span>'
-    +   '<span style="' + (isCurMonth ? S.S_NAV_OFF : S.S_NAV) + '" onclick="mdtCalNav(' + year + ',' + sgId + ',' + a.id + ',1)" title="다음 달">&#8250;</span>'
+    +   '<span style="' + S.S_NAV + '" onclick="mdtCalNav(' + year + ',' + sgId + ',' + a.id + ',-1)" title="Previous month">&#8249;</span>'
+    +   '<span style="font-size:11px;color:var(--text-2);">' + MONTHS[mo] + ' ' + yr + '</span>'
+    +   '<span style="' + (isCurMonth ? S.S_NAV_OFF : S.S_NAV) + '" onclick="mdtCalNav(' + year + ',' + sgId + ',' + a.id + ',1)" title="Next month">&#8250;</span>'
     + '</div>'
     + '<div style="' + S.S_GRID + '">';
 
@@ -2581,8 +2574,8 @@ function buildAnnualTargetHtml(m, sg, a) {
   // 실적형: 실적/목표(단위) 요약 + 진행바(클릭 시 실적 입력 모달)
   var perf = mdtActPerf(a, yr);
   return '<div class="mdt-annual-block">'
-    + '<div class="mgt-perf-wrap" onclick="mdtOpenPerfModal(' + yr + ',' + sgId + ',' + a.id + ')" title="클릭해 실적 입력">'
-    +   '<div class="mgt-perf-summary">' + escMdt(perf.label) + (perf.achieved ? ' <span class="mgt-perf-badge-sq on">달성</span>' : '') + '</div>'
+    + '<div class="mgt-perf-wrap" onclick="mdtOpenPerfModal(' + yr + ',' + sgId + ',' + a.id + ')" title="Results">'
+    +   '<div class="mgt-perf-summary">' + escMdt(perf.label) + (perf.achieved ? ' <span class="mgt-perf-badge-sq on">Done</span>' : '') + '</div>'
     +   '<div class="mdt-perf-dash-bar mgt-perf-clickbar"><div class="mdt-perf-dash-fill" style="width:' + perf.pct + '%;background:' + sg.color + ';"></div></div>'
     + '</div>'
     + '</div>';
@@ -2595,7 +2588,7 @@ function buildTaskCardBody(m, sg, a) {
   return '<div style="padding:4px 0;">'
     + buildAnnualTargetHtml(m, sg, a)
     + '<div style="' + S_ROW + 'flex-direction:column;gap:5px;">'
-    +   '<span style="' + S_LABEL + '">메모</span>'
+    +   '<span style="' + S_LABEL + '">Memo</span>'
     +   '<div class="mdt-memo-box" contenteditable="true" spellcheck="false" data-ph=""'
     +     ' data-year="' + yr + '" data-sg="' + sgId + '" data-act="' + a.id + '" data-field="memo"'
     +     ' onblur="saveActCE(this)">' + escMdt(a.memo || '').replace(/\n/g, '<br>') + '</div>'
@@ -2610,19 +2603,19 @@ function buildHabitCardBody(m, sg, a) {
 
   return '<div style="padding:4px 0;">'
     + '<div class="mdt-hb-settings">'
-    +   '<span class="mdt-hb-lbl">주</span>'
+    +   ''
     +   '<input type="text" inputmode="numeric" class="mdt-hb-thr" value="' + (a.habitWeeklyTarget || 1) + '"'
-    +     ' onchange="saveActF(' + yr + ',' + sgId + ',' + a.id + ',\'habitWeeklyTarget\',+this.value)" title="주 N회 목표">회 (연간'
+    +     ' onchange="saveActF(' + yr + ',' + sgId + ',' + a.id + ',\'habitWeeklyTarget\',+this.value)" title="Times a week">× a week ('
     +   '<input type="text" inputmode="numeric" class="mdt-hb-thr" value="' + threshold + '"'
-    +     ' onchange="saveActF(' + yr + ',' + sgId + ',' + a.id + ',\'successThreshold\',+this.value)" title="연간 성공 기준(달성 주 비율)">%) 이상'
-    +   '<span class="mdt-hb-chip" title="연간 달성 현황">📊 ' + yearStat.done + '주/' + yearStat.total + '주 (<b>' + yearStat.rate + '</b>%)</span>'
+    +     ' onchange="saveActF(' + yr + ',' + sgId + ',' + a.id + ',\'successThreshold\',+this.value)" title="Success: share of weeks">% of weeks)'
+    +   '<span class="mdt-hb-chip">' + yearStat.done + ' / ' + yearStat.total + ' weeks (<b>' + yearStat.rate + '</b>%)</span>'
     + '</div>'
     // 월간 캘린더(왼쪽) + 메모(오른쪽) — 주간 실적/주간 버튼 제거
     + '<div class="mdt-hb-main">'
     +   '<div class="mdt-hb-cal-col">' + buildHabitCalendar(yr, sgId, a) + '</div>'
     +   '<div class="mdt-hb-week-col">'
     +     '<div class="mdt-hb-memo-wrap">'
-    +       '<span class="mdt-hb-lbl">메모</span>'
+    +       '<span class="mdt-hb-lbl">Memo</span>'
     +       '<div class="mdt-memo-box mdt-memo-sm" contenteditable="true" spellcheck="false" data-ph=""'
     +         ' data-year="' + yr + '" data-sg="' + sgId + '" data-act="' + a.id + '" data-field="memo"'
     +         ' onblur="saveActCE(this)">' + escMdt(a.memo || '').replace(/\n/g, '<br>') + '</div>'
@@ -2652,7 +2645,7 @@ function buildActionCard(m, sg, a) {
   var body = isHabit ? buildHabitCardBody(m, sg, a) : buildTaskCardBody(m, sg, a);
 
   var dirtyClass = mdtDirtyCards[mdtCardKey(yr, sgId, a.id)] ? ' mdt-card-dirty' : '';
-  var saveBtn = '<button class="mdt-act-save-btn" onclick="commitMdtCard(' + yr + ',' + sgId + ',' + a.id + ')">저장</button>';
+  var saveBtn = '<button class="mdt-act-save-btn" onclick="commitMdtCard(' + yr + ',' + sgId + ',' + a.id + ')">Save</button>';
 
   return '<div class="mdt-act-card' + dirtyClass + '" id="mdt-act-card-' + yr + '-' + sgId + '-' + a.id + '">'
     + '<div class="mdt-act-card-header">'
@@ -2683,8 +2676,8 @@ function commitMdtCard(year, sgId, actId) {
   if (typeof renderHomeHabitWidget === 'function') renderHomeHabitWidget();
   var btn = card ? card.querySelector('.mdt-act-save-btn') : null;
   if (btn) {
-    btn.textContent = '✓ 저장됨';
-    setTimeout(function(){ btn.textContent = '저장'; }, 1200);
+    btn.textContent = '✓ Saved';
+    setTimeout(function(){ btn.textContent = 'Save'; }, 1200);
   }
 }
 
@@ -2815,11 +2808,11 @@ function openMdtProjectModal(year, sgId) {
   if (sg.notes === undefined) sg.notes = '';
 
   var smartFields = [
-    { key:'specific',   icon:'🎯', label:'Specific',   desc:'구체적으로 무엇을 달성할 건가요?' },
-    { key:'measurable', icon:'📏', label:'Measurable', desc:'어떻게 측정/확인할 수 있나요?' },
-    { key:'achievable', icon:'💪', label:'Achievable', desc:'실현 가능한 목표인가요?' },
-    { key:'relevant',   icon:'🔗', label:'Relevant',   desc:'삶의 방향과 연관되어 있나요?' },
-    { key:'timeBound',  icon:'⏰', label:'Time-bound', desc:'언제까지 달성할 건가요?' }
+    { key:'specific',   icon:'🎯', label:'Specific',   desc:'What exactly will you achieve?' },
+    { key:'measurable', icon:'📏', label:'Measurable', desc:'How will you measure it?' },
+    { key:'achievable', icon:'💪', label:'Achievable', desc:'Is it achievable?' },
+    { key:'relevant',   icon:'🔗', label:'Relevant',   desc:'Why does it matter to you?' },
+    { key:'timeBound',  icon:'⏰', label:'Time-bound', desc:'By when?' }
   ];
 
   var done  = sg.actions.filter(function(a){ return mdtActDone(a, year); }).length;
@@ -2847,14 +2840,14 @@ function openMdtProjectModal(year, sgId) {
     +   '<button class="mdt-proj-close" onclick="closeMdtProjectModal()">✕</button>'
     + '</div>'
     + '<div class="mdt-proj-modal-body">'
-    +   '<div class="mdt-proj-section-title">🎯 SMART 목표 설정</div>'
+    +   '<div class="mdt-proj-section-title">SMART goal</div>'
     +   smartHtml
-    +   '<div class="mdt-proj-section-title" style="margin-top:16px;">📝 메모 / 참고사항</div>'
-    +   '<textarea class="mdt-proj-ta mdt-proj-notes" id="mdt-proj-notes" placeholder="프로젝트 관련 메모, 리소스, 참고사항...">' + escMdt(sg.notes || '') + '</textarea>'
+    +   '<div class="mdt-proj-section-title" style="margin-top:16px;">Notes</div>'
+    +   '<textarea class="mdt-proj-ta mdt-proj-notes" id="mdt-proj-notes" aria-label="Notes">' + escMdt(sg.notes || '') + '</textarea>'
     + '</div>'
     + '<div class="mdt-proj-modal-footer">'
-    +   '<button class="mdt-proj-cancel" onclick="closeMdtProjectModal()">취소</button>'
-    +   '<button class="mdt-proj-save" onclick="saveMdtProjectModal(' + year + ',' + sgId + ')" style="background:' + sg.color + ';">저장</button>'
+    +   '<button class="mdt-proj-cancel" onclick="closeMdtProjectModal()">Cancel</button>'
+    +   '<button class="mdt-proj-save" onclick="saveMdtProjectModal(' + year + ',' + sgId + ')" style="background:' + sg.color + ';">Save</button>'
     + '</div>'
     + '</div></div>';
 
@@ -2881,7 +2874,7 @@ function saveMdtProjectModal(year, sgId) {
   // 센터 셀 힌트 업데이트 (SMART가 채워지면 색상 변경)
   var hasContent = Object.values(sg.smart).some(function(v){ return v && v.trim(); });
   var center = document.querySelector('[data-prog="' + year + '-' + sgId + '"] .mdt-ic-edit-hint');
-  if (center) center.textContent = hasContent ? '✅ 상세' : '✏️ 상세';
+  if (center) center.textContent = hasContent ? 'Details' : 'Details';
 }
 
 // ============================================================

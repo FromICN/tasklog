@@ -1121,7 +1121,7 @@ function scheduleAutoBackup() {
 
 // 수동 '지금 동기화' 버튼
 function forceSyncNow() {
-  if (!_fsStarted) { alert('먼저 구글 로그인을 해주세요! 🔑'); return; }
+  if (!_fsStarted) { alert('Sign in with Google first.'); return; }
   if (_fsPushTimer) { clearTimeout(_fsPushTimer); _fsPushTimer = null; }
   _syncNow();
   if (typeof refreshSettingsBackupStatus === 'function') refreshSettingsBackupStatus();
@@ -1456,9 +1456,9 @@ function updateBackupStatus() {
     var date = new Date(last);
     var timeStr = (date.getMonth() + 1) + '/' + date.getDate() + ' '
       + String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
-    statusEl.textContent = '마지막 동기화: ' + timeStr;
+    statusEl.textContent = 'Last sync: ' + timeStr;
   } else {
-    statusEl.textContent = '동기화 기록 없음';
+    statusEl.textContent = 'Not synced yet';
   }
 }
 

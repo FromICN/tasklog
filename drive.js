@@ -146,21 +146,21 @@ async function findBackupFile() {
 // ============================================
 async function backupToDrive() {
   if (!isSignedIn()) {
-    alert('먼저 구글 로그인을 해주세요! 🔑');
+    alert('Sign in with Google first.');
     return;
   }
   const btn = document.getElementById('backup-btn');
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ 백업 중...'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Backing up…'; }
 
   try {
     await _writeHourlyBackup();
     console.log('✅ 백업 성공!');
-    alert(`☁️ 백업 완료!\n${(typeof tasks !== 'undefined' ? tasks.length : 0)}개의 할 일을 포함한 모든 데이터를 이 시간대(${hourlyFilename()}) 파일에 저장했어요.`);
+    alert(`Backed up ${(typeof tasks !== 'undefined' ? tasks.length : 0)} tasks and all other data to ${hourlyFilename()}.`);
   } catch (error) {
     console.error('❌ 백업 실패:', error);
-    alert('백업에 실패했어요. 콘솔(F12)을 확인해주세요.');
+    alert('Backup failed.');
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '☁️ 백업'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Back up'; }
   }
 }
 
@@ -173,9 +173,9 @@ function updateBackupStatus() {
   const text = lastBackup
     ? (function () {
         const d = new Date(lastBackup);
-        return `마지막 백업: ${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        return `Last backup: ${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       })()
-    : '백업 기록 없음';
+    : 'No backups yet';
   if (statusEl) statusEl.textContent = text;
 }
 
@@ -184,16 +184,16 @@ function updateBackupStatus() {
 // ============================================
 async function restoreFromDrive() {
   if (!isSignedIn()) {
-    alert('먼저 구글 로그인을 해주세요! 🔑');
+    alert('Sign in with Google first.');
     return;
   }
   const btn = document.getElementById('restore-btn');
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ 복원 중...'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Restoring…'; }
 
   try {
     const backupFile = await findBackupFile();
     if (!backupFile) {
-      alert('드라이브에 백업 파일이 없어요. 먼저 백업을 해주세요! ☁️');
+      alert('No backup on Drive yet.');
       return;
     }
 
@@ -202,32 +202,32 @@ async function restoreFromDrive() {
     const backupData = JSON.parse(response.body);
 
     if (!isValidBackup(backupData)) {
-      alert('백업 파일 형식이 올바르지 않아요. 😢');
+      alert('The backup file is not valid.');
       return;
     }
 
     const backupDate = backupData.backupDate
       ? new Date(backupData.backupDate).toLocaleString('ko-KR')
-      : '알 수 없음';
+      : 'Unknown';
     const taskN = backupTaskCount(backupData);
 
     const confirmed = confirm(
-      `드라이브의 백업으로 복원할까요?\n\n` +
-      `📅 백업 시점: ${backupDate}\n` +
-      `📝 할 일 개수: ${taskN}개 (+ 모든 페이지 데이터·환경설정)\n\n` +
-      `⚠️ 현재 앱의 데이터가 백업 내용으로 교체되고 페이지가 새로고침됩니다.`
+      `Restore from the Drive backup?\n\n` +
+      `Backup time: ${backupDate}\n` +
+      `Tasks: ${taskN} (plus all other data and settings)\n\n` +
+      `Your current data will be replaced and the page will reload.`
     );
-    if (!confirmed) { console.log('복원 취소됨'); return; }
+    if (!confirmed) { console.log('Restore cancelled'); return; }
 
     const restoredCount = applyBackupData(backupData);
     console.log('✅ 복원 완료!');
-    alert(`📥 복원 완료!\n${restoredCount}개 항목을 되살렸어요. 페이지를 새로고침합니다.`);
+    alert(`Restored ${restoredCount} items. Reloading.`);
     location.reload();
   } catch (error) {
     console.error('❌ 복원 실패:', error);
-    alert('복원에 실패했어요. 콘솔(F12)을 확인해주세요.');
+    alert('Restore failed.');
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '📥 복원'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Restore'; }
   }
 }
 
@@ -294,12 +294,12 @@ async function silentBackupToDrive() {
 function updateAutoBackupUI() {
   const btn = document.getElementById('auto-backup-btn');
   if (btn) {
-    btn.textContent = autoBackupEnabled ? '🔄 자동 백업: 켜짐' : '⏸️ 자동 백업: 꺼짐';
+    btn.textContent = autoBackupEnabled ? 'Auto backup: on' : 'Auto backup: off';
     autoBackupEnabled ? btn.classList.add('active') : btn.classList.remove('active');
   }
   const settingsBtn = document.getElementById('settings-auto-btn');
   if (settingsBtn) {
-    settingsBtn.textContent = autoBackupEnabled ? '켜짐' : '꺼짐';
+    settingsBtn.textContent = autoBackupEnabled ? 'On' : 'Off';
     autoBackupEnabled ? settingsBtn.classList.add('on') : settingsBtn.classList.remove('on');
   }
   const toggleBtn = document.getElementById('settings-auto-backup');
@@ -403,5 +403,5 @@ function initAutoBackup() {
   if (autoBackupEnabled && typeof isSignedIn === 'function' && isSignedIn()) {
     scheduleHourlyBackup();
   }
-  console.log('자동 백업 설정 불러옴:', autoBackupEnabled ? '켜짐' : '꺼짐');
+  console.log('자동 백업 설정 불러옴:', autoBackupEnabled ? 'On' : 'Off');
 }

@@ -3,7 +3,7 @@
 // ============================================
 
 const AUTH_STORAGE_KEY  = 'my-tasklog-user';
-const AUTO_LOGIN_KEY    = 'tasklog-auto-login';   // '자동 로그인' ON 여부(로그아웃 전까지 유지)
+const AUTO_LOGIN_KEY    = 'tasklog-auto-login';   // 'Stay signed in' ON 여부(로그아웃 전까지 유지)
 const TOKEN_SESSION_KEY = 'tasklog-token';        // 이번 탭 세션 동안 토큰 보관(새로고침 후 재사용)
 
 let tokenClient;
@@ -19,7 +19,7 @@ const GOOGLE_G_SVG = '<svg width="18" height="18" viewBox="0 0 48 48" xmlns="htt
   + '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>'
   + '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>'
   + '</svg>';
-const GOOGLE_BTN_INNER = '<span class="g-icon" aria-hidden="true">' + GOOGLE_G_SVG + '</span> 구글로 로그인';
+const GOOGLE_BTN_INNER = '<span class="g-icon" aria-hidden="true">' + GOOGLE_G_SVG + '</span> Sign in with Google';
 
 // auth.js 내부 전용 escapeHtml (script.js보다 먼저 로드되므로 독립 선언)
 function _escHtml(str) {
@@ -112,7 +112,7 @@ function _showLoginGate() {
 }
 function _setGateLoading() {
   var b = document.getElementById('gate-google-btn');
-  if (b) { b.disabled = true; b.textContent = '로그인 확인 중...'; }
+  if (b) { b.disabled = true; b.textContent = 'Checking sign-in…'; }
 }
 function _resetGateButton() {
   var b = document.getElementById('gate-google-btn');
@@ -252,7 +252,7 @@ function maybeAutoSignIn() {
     if (saved) {
       try { currentUser = JSON.parse(saved); updateAuthUI(); } catch (e) {}
     }
-    _setGateLoading();             // 게이트는 '확인 중'으로 표시(팝업 없음)
+    _setGateLoading();             // 게이트는 'Checking'으로 표시(팝업 없음)
     _silentSignIn();               // 백그라운드에서 토큰 조용히 갱신
     console.log('🔄 자동 로그인 시도 중...');
   } else {
@@ -313,14 +313,14 @@ function handleSignIn() {
 
   // 로그인 모듈(GIS)이 아직 준비 안 됐으면 잠시 후 재시도 안내
   if (!tokenClient) {
-    alert('로그인 모듈을 불러오는 중이에요. 잠시 후 다시 시도해주세요.');
+    alert('Sign-in is still loading. Try again in a moment.');
     return;
   }
 
   tokenClient.callback = async (response) => {
     if (response.error !== undefined) {
       console.error('로그인 실패:', response);
-      alert('로그인에 실패했어요. 다시 시도해주세요.');
+      alert('Sign-in failed. Try again.');
       _resetGateButton();
       return;
     }
@@ -329,7 +329,7 @@ function handleSignIn() {
     await fetchUserInfo(response.access_token);
     _syncFirebaseAuth(response.access_token);
     updateAuthUI();
-    _applyKeepLoginPref();         // '로그인 상태 유지' 설정 반영
+    _applyKeepLoginPref();         // 'Stay signed in' 설정 반영
     _hideLoginGate();              // 로그인 완료 → 앱(home)으로 진입
     // 로그인 직후 드라이브에서 먼저 불러오기 → 그 다음 자동 백업 ON
     if (typeof onSignInSync === 'function') onSignInSync();
@@ -379,13 +379,13 @@ async function fetchUserInfo(accessToken) {
 
     if (!response.ok) {
       console.warn('프로필 정보를 가져올 수 없어요.');
-      currentUser = { name: '사용자', signedIn: true };
+      currentUser = { name: 'User', signedIn: true };
       return;
     }
 
     const data = await response.json();
     currentUser = {
-      name:    data.name    || '사용자',
+      name:    data.name    || 'User',
       email:   data.email   || '',
       picture: data.picture || ''
     };
@@ -396,7 +396,7 @@ async function fetchUserInfo(accessToken) {
 
   } catch (error) {
     console.error('사용자 정보 가져오기 실패:', error);
-    currentUser = { name: '사용자', signedIn: true };
+    currentUser = { name: 'User', signedIn: true };
   }
 }
 
@@ -417,7 +417,7 @@ function updateAuthUI() {
       '<div class="user-info">'
       + avatar
       + '<span class="user-name">' + _escHtml(currentUser.name) + '</span>'
-      + '<button class="signout-btn" onclick="handleSignOut()">로그아웃</button>'
+      + '<button class="signout-btn" onclick="handleSignOut()">Sign out</button>'
       + '</div>';
   } else {
     authArea.innerHTML =
@@ -439,7 +439,7 @@ const NICKNAME_KEY = 'my-tasklog-nickname';
 function getDisplayName() {
   var nick = localStorage.getItem(NICKNAME_KEY);
   if (nick) return nick;
-  return currentUser ? (currentUser.name || '사용자') : '게스트';
+  return currentUser ? (currentUser.name || 'User') : 'Guest';
 }
 
 function openProfilePanel() {
@@ -469,7 +469,7 @@ function openProfilePanel() {
 
     modal.innerHTML =
       '<div class="pm-header">'
-      + '<span class="pm-title">내 계정</span>'
+      + '<span class="pm-title">Account</span>'
       + '<button class="pm-close" onclick="closeProfilePanel()">✕</button>'
       + '</div>'
 
@@ -485,44 +485,44 @@ function openProfilePanel() {
 
       // 닉네임 변경 섹션
       + '<div class="pm-section">'
-      + '<div class="pm-section-label">표시 이름 (닉네임)</div>'
+      + '<div class="pm-section-label">Display name</div>'
       + '<div class="pm-input-row">'
-      + '<input type="text" id="pm-nickname-input" class="pm-input" value="' + _escHtml(getDisplayName()) + '" maxlength="30" placeholder="표시할 이름을 입력하세요">'
-      + '<button class="pm-btn-save" onclick="saveNickname()">저장</button>'
+      + '<input type="text" id="pm-nickname-input" class="pm-input" value="' + _escHtml(getDisplayName()) + '" maxlength="30" aria-label="Display name">'
+      + '<button class="pm-btn-save" onclick="saveNickname()">Save</button>'
       + '</div>'
-      + '<div class="pm-input-hint">Google 계정 이름 대신 앱에서 사용할 이름이에요.</div>'
+      + ''
       + '</div>'
 
       // 계정 정보 섹션
       + '<div class="pm-section">'
-      + '<div class="pm-section-label">연결된 계정</div>'
+      + '<div class="pm-section-label">Connected account</div>'
       + '<div class="pm-account-row">'
       + '<span class="g-icon" aria-hidden="true" style="margin-right:8px;display:inline-flex;width:16px;height:16px;">' + GOOGLE_G_SVG + '</span>'
-      + '<span style="font-size:13px;color:var(--text-1);">Google 계정</span>'
+      + '<span style="font-size:13px;color:var(--text-1);">Google</span>'
       // 구글 토큰은 1시간이면 만료된다. 데이터 동기화는 Firebase 세션으로 계속되지만
       // 드라이브·캘린더는 토큰이 있어야 하므로, 상태를 솔직히 보여주고 재연결 길을 준다.
       + (_getValidSessionToken()
-          ? '<span class="pm-badge-connected">연결됨</span>'
-          : '<button class="pm-badge-connected" style="background:var(--warning-bg);color:var(--warning);border:1px solid var(--warning-border);cursor:pointer;font-family:inherit;" onclick="handleSignIn();closeProfilePanel()">재연결</button>')
+          ? '<span class="pm-badge-connected">Connected</span>'
+          : '<button class="pm-badge-connected" style="background:var(--warning-bg);color:var(--warning);border:1px solid var(--warning-border);cursor:pointer;font-family:inherit;" onclick="handleSignIn();closeProfilePanel()">Reconnect</button>')
       + '</div>'
       + (_getValidSessionToken() ? ''
-          : '<div class="pm-input-hint" style="margin-top:6px;">데이터 동기화는 정상입니다. 드라이브 백업만 재연결이 필요해요.</div>')
+          : '')
       + '</div>'
 
       // 로그아웃 버튼
       + '<div class="pm-footer">'
-      + '<button class="pm-btn-signout" onclick="handleSignOut();closeProfilePanel()">🚪 로그아웃</button>'
+      + '<button class="pm-btn-signout" onclick="handleSignOut();closeProfilePanel()">Sign out</button>'
       + '</div>';
 
   } else {
     modal.innerHTML =
       '<div class="pm-header">'
-      + '<span class="pm-title">로그인</span>'
+      + '<span class="pm-title">Sign in</span>'
       + '<button class="pm-close" onclick="closeProfilePanel()">✕</button>'
       + '</div>'
       + '<div class="pm-guest-section">'
       + '<div class="pm-guest-icon">👤</div>'
-      + '<div class="pm-guest-msg">로그인하면 기기 간 동기화와<br>Drive 백업을 쓸 수 있어요.</div>'
+      + ''
       + '<button class="pm-btn-signin" onclick="handleSignIn();closeProfilePanel()">'
       + GOOGLE_BTN_INNER
       + '</button>'
@@ -553,7 +553,7 @@ function saveNickname() {
   var inp = document.getElementById('pm-nickname-input');
   if (!inp) return;
   var val = inp.value.trim();
-  if (!val) { alert('이름을 입력해주세요.'); inp.focus(); return; }
+  if (!val) { alert('Enter a name.'); inp.focus(); return; }
 
   localStorage.setItem(NICKNAME_KEY, val);
 
@@ -570,10 +570,10 @@ function saveNickname() {
   // 저장 완료 피드백
   var btn = document.querySelector('.pm-btn-save');
   if (btn) {
-    btn.textContent = '✓ 저장됨';
+    btn.textContent = '✓ Saved';
     btn.style.background = 'var(--brand-primary)';
     setTimeout(function() {
-      btn.textContent = '저장';
+      btn.textContent = 'Save';
       btn.style.background = '';
     }, 1500);
   }

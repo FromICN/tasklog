@@ -96,7 +96,7 @@ function htRenderYearFilter(year) {
 
   slot.innerHTML = '<select class="year-select" onchange="htSwitchYear(this.value)">'
     + years.map(function(y) {
-        return '<option value="' + y + '"' + (y === year ? ' selected' : '') + '>' + y + '년</option>';
+        return '<option value="' + y + '"' + (y === year ? ' selected' : '') + '>' + y + '</option>';
       }).join('')
     + '</select>';
 }
@@ -112,9 +112,9 @@ function htSwitchYear(val) {
 function htEmptyHtml(year) {
   return '<div class="ht-empty">'
     + '<div class="ht-empty-icon">🌱</div>'
-    + '<div class="ht-empty-title">' + year + '년에 등록된 습관이 없습니다</div>'
-    + '<div class="ht-empty-desc">Mandalart 의 실행항목을 <b>습관형</b>으로 지정하면<br>여기에서 한 해 실적을 관리할 수 있습니다.</div>'
-    + '<button class="ht-empty-btn" onclick="navToMenu(\'mandalart\')">Mandalart 열기</button>'
+    + '<div class="ht-empty-title">' + year + '</div>'
+    + ''
+    + '<button class="ht-empty-btn" onclick="navToMenu(\'mandalart\')">Open Mandalart</button>'
     + '</div>';
 }
 
@@ -129,7 +129,7 @@ function htListHtml(year, habits, cur) {
     var stat = htStat(a, year);
     var color = sg.color || 'var(--brand-primary)';
     var doneToday = !!(a.habitLog && a.habitLog[todayKey]);
-    var freq = '주 ' + Math.max(1, +a.habitWeeklyTarget || 1) + '회';
+    var freq = Math.max(1, +a.habitWeeklyTarget || 1) + '× a week';
 
     return '<button class="ht-item' + (key === curKey ? ' active' : '') + '"'
       + ' onclick="htSelect(' + year + ',\'' + key + '\')">'
@@ -140,7 +140,7 @@ function htListHtml(year, habits, cur) {
       + '</span>'
       + '<span class="ht-item-right">'
       +   '<span class="ht-item-rate">' + stat.rate + '%</span>'
-      +   '<span class="ht-item-today' + (doneToday ? ' on' : '') + '" title="오늘 달성">' + (doneToday ? '✓' : '') + '</span>'
+      +   '<span class="ht-item-today' + (doneToday ? ' on' : '') + '" title="Done today">' + (doneToday ? '✓' : '') + '</span>'
       + '</span>'
       + '</button>';
   }).join('');
@@ -155,7 +155,7 @@ function htListHtml(year, habits, cur) {
 function htStat(a, year) {
   var st = (typeof mdtHabitYearWeeks === 'function') ? mdtHabitYearWeeks(a, year) : null;
   if (!st) st = { done: 0, total: 0, rate: 0 };
-  st.unit = '주';
+  st.unit = ' wk';
   return st;
 }
 
@@ -187,9 +187,9 @@ function htCalAreaHtml(year, h) {
     +   '<span class="ht-cal-sec">' + htEsc(sg.text || '') + '</span>'
     + '</div>'
     + '<div class="ht-cal-stats">'
-    +   htStatChip('달성', stat.done + stat.unit + ' / ' + stat.total + stat.unit)
-    +   htStatChip('달성률', stat.rate + '%', stat.rate >= thr ? 'ok' : '')
-    +   htStatChip('연속', htStreak(a) + '일')
+    +   htStatChip('Done', stat.done + ' / ' + stat.total + stat.unit)
+    +   htStatChip('Rate', stat.rate + '%', stat.rate >= thr ? 'ok' : '')
+    +   htStatChip('Streak', htStreak(a) + 'd')
     + '</div>'
     + '</div>';
 
@@ -206,7 +206,7 @@ function htStatChip(label, value, cls) {
     + '</span>';
 }
 
-var HT_MONTHS = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+var HT_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
 function htMonthHtml(year, h, mo) {
   var a = h.a, log = a.habitLog || {};
@@ -215,7 +215,7 @@ function htMonthHtml(year, h, mo) {
   var firstDowSun = new Date(year, mo, 1).getDay();
 
   // 주 시작 요일 설정(월/일)을 따른다 — 앱의 다른 캘린더와 첫 열을 맞춘다
-  var dows = (typeof weekDayOrder === 'function') ? weekDayOrder() : ['일','월','화','수','목','금','토'];
+  var dows = (typeof weekDayOrder === 'function') ? weekDayOrder() : ['S','M','T','W','T','F','S'];
   var lead = (typeof weekLeadOffset === 'function') ? weekLeadOffset(firstDowSun) : firstDowSun;
 
   var doneInMonth = 0;

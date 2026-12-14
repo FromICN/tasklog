@@ -22,12 +22,13 @@ var CAL_VIEWS = [   // menu = 그 보기를 그리는 메뉴 id (2026-12-11 — 
 ];
 var CAL_OLD_VIEWS = { day: 'week', list: 'month', year: 'month' };
 function _calViewId(id) { return CAL_OLD_VIEWS[id] || id; }
-var CAL_DOW = ['일', '월', '화', '수', '목', '금', '토'];
+var CAL_DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 var CAL_NO_PROJECT_COLOR = 'var(--text-3)';
 var CAL_LOCALE_KO = {
-  code: 'ko',
-  buttonText: { today: '오늘', month: '월', week: '주', day: '일', list: '목록' },
-  weekText: '주', allDayText: '종일', moreLinkText: '개', noEventsText: '표시할 항목이 없습니다',
+  // 2026-12-14 영어로 통일 — 이름은 그대로 두고 값만 영어 (FullCalendar 기본 en)
+  code: 'en',
+  buttonText: { today: 'Today', month: 'Month', week: 'Week', day: 'Day', list: 'List' },
+  weekText: 'W', allDayText: 'All day', moreLinkText: 'more', noEventsText: '',
 };
 var CAL_RESULT_MAX = 200;
 
@@ -170,9 +171,9 @@ function calFilterYears() {
 }
 function calFilterHtml() {
   var f = calFilter(), years = calFilterYears(), open = _cal.filterOpen || {}, html = '';
-  if (!years.length) html += '<div class="tlc-menu-note">이 기간의 만다라트가 없습니다</div>';
+  if (!years.length) html += '';
   years.forEach(function (y) {
-    if (years.length > 1) html += '<div class="tlc-f-year">' + y + '년</div>';
+    if (years.length > 1) html += '<div class="tlc-f-year">' + y + '</div>';
     mdtSectionsOrdered(getMdt(y)).forEach(function (sg) {
       var acts = (sg.actions || []).filter(function (a) { return a.text && String(a.text).trim(); });
       var key = y + ':' + sg.id;
@@ -182,7 +183,7 @@ function calFilterHtml() {
         + '<label class="tlc-check"><input type="checkbox"' + (f.s[key] ? '' : ' checked') + (!f.s[key] && hiddenP ? ' data-mixed="1"' : '')
         +   ' onchange="calFilterSection(\'' + key + '\',this.checked)">'
         +   _calMarkHtml('section', color, true) + '<span class="tlc-f-name">' + _calEsc(sg.text || ('Section ' + sg.id)) + '</span></label>'
-        + (acts.length ? '<button type="button" class="tlc-f-arrow" aria-label="Project 펼치기" onclick="calFilterToggleOpen(\'' + key + '\')">' + (open[key] ? '▾' : '▸') + '</button>' : '')
+        + (acts.length ? '<button type="button" class="tlc-f-arrow" aria-label="Show projects" onclick="calFilterToggleOpen(\'' + key + '\')">' + (open[key] ? '▾' : '▸') + '</button>' : '')
         + '</div>';
       if (open[key]) {
         acts.forEach(function (a) {
@@ -194,7 +195,7 @@ function calFilterHtml() {
     });
   });
   html += '<label class="tlc-check"><input type="checkbox"' + (f.none ? '' : ' checked') + ' onchange="calFilterNone(this.checked)">'
-    + _calMarkHtml('section', CAL_NO_PROJECT_COLOR, true) + '<span class="tlc-f-name">Project 없음</span></label>';
+    + _calMarkHtml('section', CAL_NO_PROJECT_COLOR, true) + '<span class="tlc-f-name">No project</span></label>';
   return html;
 }
 
@@ -271,10 +272,10 @@ function calRenderSecMenu() {
   if (!el || el.hidden && _cal.menu !== 'sect') return;
   var f = calFilter(), list = calSecList();
   var keep = el.scrollTop;
-  var html = '<div class="tlc-menu-h tlc-f-head"><span>표시할 Section</span>'
-    + (calFilterActive() ? '<button type="button" class="tlc-f-reset" onclick="calSecShowAll()">전체 보기</button>' : '')
+  var html = '<div class="tlc-menu-h tlc-f-head"><span>Sections</span>'
+    + (calFilterActive() ? '<button type="button" class="tlc-f-reset" onclick="calSecShowAll()">Show all</button>' : '')
     + '</div>';
-  if (!list.length) html += '<div class="tlc-menu-note">이 기간의 만다라트가 없습니다</div>';
+  if (!list.length) html += '';
   list.forEach(function (s) {
     var st = calSecState(s.name, f);
     var arg = _calEsc(JSON.stringify(s.name)).replace(/"/g, '&quot;');
@@ -282,12 +283,12 @@ function calRenderSecMenu() {
       + '<label class="tlc-check"><input type="checkbox"' + (st !== 'off' ? ' checked' : '') + (st === 'mixed' ? ' data-mixed="1"' : '')
       +   ' onchange="calSecToggle(' + arg + ',this.checked)">'
       +   _calMarkHtml('section', s.color, true) + '<span class="tlc-f-name">' + _calEsc(s.label) + '</span></label>'
-      + '<button type="button" class="tlc-sec-only" onclick="calSecOnly(' + arg + ')" title="이 Section 만 보기">만 보기</button>'
+      + '<button type="button" class="tlc-sec-only" onclick="calSecOnly(' + arg + ')" title="Show only this section">Only</button>'
       + '</div>';
   });
   html += '<label class="tlc-check"><input type="checkbox"' + (f.none ? '' : ' checked') + ' onchange="calFilterNone(this.checked);calRenderSecMenu()">'
-    + _calMarkHtml('section', CAL_NO_PROJECT_COLOR, true) + '<span class="tlc-f-name">Project 없음</span></label>'
-    + '<div class="tlc-menu-note">이름이 같은 Section 은 모든 해에서 함께 켜고 끕니다. Project 별로 고르려면 \'표시\' 메뉴를 쓰세요.</div>';
+    + _calMarkHtml('section', CAL_NO_PROJECT_COLOR, true) + '<span class="tlc-f-name">No project</span></label>'
+    + '';
   el.innerHTML = html;
   el.querySelectorAll('input[data-mixed]').forEach(function (i) { i.indeterminate = true; });
   el.scrollTop = keep;
@@ -460,13 +461,13 @@ function calPlanPop(p, anchor) {
   var ids = f.m.year + ',' + f.sg.id + ',' + a.id + ',' + e.id;
   var html = '<div class="tlc-pop-title">' + _calMarkHtml('plan', p.color || f.sg.color, false)
     + '<span>' + _calEsc(String(e.text || '').trim() || a.text || '') + '</span></div>'
-    + '<div class="tlc-pop-kind">Mandalart 계획' + (late ? ' · <span class="tlc-pop-late">지남</span>' : '') + '</div>'
+    + '<div class="tlc-pop-kind">Mandalart plan' + (late ? ' · <span class="tlc-pop-late">Overdue</span>' : '') + '</div>'
     + '<div class="tlc-pop-row">' + _calEsc(when) + '</div>'
     + '<div class="tlc-pop-row tlc-pop-dim">' + _calEsc((f.sg.text ? f.sg.text + ' › ' : '') + (a.text || '')) + '</div>'
-    + (perf ? '<div class="tlc-pop-row tlc-pop-dim">실적 ' + _calEsc(perf.label) + '</div>' : '')
+    + (perf ? '<div class="tlc-pop-row tlc-pop-dim">Result ' + _calEsc(perf.label) + '</div>' : '')
     + '<div class="tlc-pop-actions">'
-    +   '<button type="button" class="tlc-btn" onclick="calPlanDone(' + ids + ')" title="오늘을 실천일로 체크한다">실천</button>'
-    +   '<button type="button" class="tlc-btn" onclick="calPlanOpen(' + ids + ')">실적 창</button>'
+    +   '<button type="button" class="tlc-btn" onclick="calPlanDone(' + ids + ')" title="Mark done today">Done</button>'
+    +   '<button type="button" class="tlc-btn" onclick="calPlanOpen(' + ids + ')">Results</button>'
     + '</div>';
   _calPopShow(html, anchor.getBoundingClientRect());
 }
@@ -476,7 +477,7 @@ function calPlanDone(year, sgId, actId, pid) {
   if (!f || f.e.date) return;
   f.e.date = _calKey(new Date());   // 체크한 날 = 실천일 (만다라트 실적 창과 같은 규칙)
   saveMandalarts();
-  _calToast('계획 실천 · ' + (String(f.e.text || '').trim() || f.a.text || ''));
+  _calToast('Plan done · ' + (String(f.e.text || '').trim() || f.a.text || ''));
   calRefresh();
 }
 function calPlanOpen(year, sgId, actId) {
@@ -596,7 +597,7 @@ function calYearStep(dir) {
 //    이 블록을 끌거나 늘리면 그 자리로 수행 시간 한 줄이 생기고 wd* 값은 지운다. 완료일([YYMMDD]) · completedAt 은 바꾸지 않는다.
 //  · 주 보기(시간 칸)에만 그린다. 월 보기에는 마감일(끝난 것은 완료일) 줄만 있다.
 //    끝낸 To Do 는 주 보기에서 이 블록만 그린다 — 완료일 줄은 빠진다(calFcEvents, it.work).
-//  · Section 필터와 '표시 › To Do' 를 따른다. 완료 블록은 '완료 항목' 을 끄면 숨는다.
+//  · Section 필터와 '표시 › To Do' 를 따른다. 완료 블록은 'Done items' 을 끄면 숨는다.
 var CAL_WORK_MIN = 10;   // 블록 최소 길이(분) — 예전 그리드와 같다
 function _calLegacyAt(s) {
   var m = /^\[(\d{2})(\d{2})(\d{2})\]/.exec(String(s.text || ''));
@@ -672,7 +673,7 @@ function calMoveWork(info) {
       s.slots.push({ id: id0, start: slotLocal(oa), end: slotLocal(ob) });
     }
     s.slots.push({ id: id0 + 1, start: slotLocal(a), end: slotLocal(b) });
-    msg = '수행 시간 복사 · ' + _calSpanText(a, b);
+    msg = 'Work time copied · ' + _calSpanText(a, b);
     // 끝낸 To Do 는 완료일 = 마지막 수행 시간의 끝 (2026-11-30 사용자 요청)
     if (s.completed) msg += _calDoneToLastSlot(s);
   } else if (p.slotId != null) {
@@ -686,7 +687,7 @@ function calMoveWork(info) {
   // 옮기거나 늘려도 끝낸 To Do 의 완료일은 마지막 수행 시간의 끝이다 (2026-12-11 사용자 요청). 날짜가 바뀌었을 때만 알린다
   if (!copy && s.completed) {
     var day0 = String(s.text || '').slice(0, 8), tail = _calDoneToLastSlot(s);
-    if (String(s.text || '').slice(0, 8) !== day0) msg = '수행 시간을 옮겼습니다' + tail;
+    if (String(s.text || '').slice(0, 8) !== day0) msg = 'Work time moved' + tail;
   }
   if (copy) info.revert();
   _calAfterMove();
@@ -709,7 +710,7 @@ function _calDoneToLastSlot(s) {
   stepSyncEnd(s);
   var last = stepLastEnd(s);
   if (!last) return '';
-  return ' · 완료일 ' + (last.getMonth() + 1) + '/' + last.getDate() + ' ' + _calHm(last);
+  return ' · done ' + (last.getMonth() + 1) + '/' + last.getDate() + ' ' + _calHm(last);
 }
 // To Do 줄을 Ctrl 을 누른 채 놓았을 때 — 마감일은 그대로 두고 놓은 자리에 수행 시간 한 줄
 function calAddWorkFromDrop(info) {
@@ -717,13 +718,13 @@ function calAddWorkFromDrop(info) {
   info.revert();
   if (!f) return;
   if (ev.allDay || !ev.start || !info.view || info.view.type !== 'timeGridWeek') {
-    _calToast('수행 시간은 주 보기의 시간 칸에 놓아 주세요');
+    _calToast('Drop it on a time slot in the week view');
     return;
   }
   var s = f.obj, a = ev.start, b = (ev.end && ev.end - a >= CAL_WORK_MIN * 60000) ? ev.end : new Date(a.getTime() + 3600000);
   if (!Array.isArray(s.slots)) s.slots = [];
   s.slots.push({ id: (typeof newSlotId === 'function') ? newSlotId() : Date.now(), start: slotLocal(a), end: slotLocal(b) });
-  var msg = '수행 시간 추가 · ' + _calSpanText(a, b);
+  var msg = 'Work time added · ' + _calSpanText(a, b);
   if (s.completed) msg += _calDoneToLastSlot(s);
   _calAfterMove();
   _calToast(msg);
@@ -786,15 +787,15 @@ function calWorkPop(ev, anchor) {
   var ids = p.taskId + ',' + JSON.stringify(String(p.stepId)).replace(/"/g, "'");
   var html = '<div class="tlc-pop-title">' + _calMarkHtml('step', p.color, !!s.completed)
     + '<span class="' + (s.completed ? 'tlc-pop-done' : '') + '">' + _calEsc(_calCleanTitle(s.text)) + '</span></div>'
-    + '<div class="tlc-pop-kind">' + (p.legacy ? '완료 시각' : '수행 시간') + (s.completed ? ' · 완료' : '') + '</div>'
+    + '<div class="tlc-pop-kind">' + (p.legacy ? 'Done at' : 'Work time') + (s.completed ? ' · done' : '') + '</div>'
     + '<div class="tlc-pop-row">' + _calEsc(_calFmtWhen(a.toISOString(), true) + ' – ' + _calHm(b) + ' · ' + fmtWorkMin(min)) + '</div>'
-    + (p.legacy ? '<div class="tlc-pop-row tlc-pop-dim">끌거나 늘리면 그 자리가 수행 시간으로 남습니다</div>' : '')
+    + (p.legacy ? '' : '')
     + '<div class="tlc-pop-row tlc-pop-dim">' + _calEsc(p.parent || '') + '</div>'
     + (proj ? '<div class="tlc-pop-row tlc-pop-dim">' + _calEsc(proj) + '</div>' : '')
     + '<div class="tlc-pop-actions">'
-    +   '<button type="button" class="tlc-btn" onclick="calWorkDone(' + ids + ')">' + (s.completed ? '완료 취소' : '완료') + '</button>'
-    +   '<button type="button" class="tlc-btn" onclick="calWorkEdit(' + ids + ')">수정</button>'
-    +   (p.slotId != null ? '<button type="button" class="tlc-btn tlc-pop-del" onclick="calWorkDelete(' + ids + ',\'' + _calEsc(String(p.slotId)) + '\')">이 시간 지우기</button>' : '')
+    +   '<button type="button" class="tlc-btn" onclick="calWorkDone(' + ids + ')">' + (s.completed ? 'Mark not done' : 'Mark done') + '</button>'
+    +   '<button type="button" class="tlc-btn" onclick="calWorkEdit(' + ids + ')">Edit</button>'
+    +   (p.slotId != null ? '<button type="button" class="tlc-btn tlc-pop-del" onclick="calWorkDelete(' + ids + ',\'' + _calEsc(String(p.slotId)) + '\')">Delete this time</button>' : '')
     + '</div>';
   _calPopShow(html, anchor.getBoundingClientRect());
 }
@@ -911,7 +912,7 @@ function calEnsureFc() {
     dayCellContent: function (arg) {
       if (arg.view.type !== 'dayGridMonth') return '';    // 주·일은 머리글이 이미 날짜를 보여 준다
       var d = arg.date;
-      var text = (d.getDate() === 1) ? ((d.getMonth() + 1) + '월 1일') : String(d.getDate());
+      var text = (d.getDate() === 1) ? (['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()] + ' 1') : String(d.getDate());
       return { html: '<span class="tlc-dnum' + (arg.isToday ? ' is-now' : '') + (d.getDate() === 1 ? ' is-first' : '') + '">' + text + '</span>' };
     },
     events: function (info, ok) {
@@ -945,12 +946,12 @@ function calEnsureFc() {
       var p = info.event.extendedProps;
       if (p.color) info.el.style.setProperty('--tlc-c', p.color);
       if (p.kind === 'plan') {
-        info.el.title = '계획' + (p.late ? '(지남)' : '') + ' · ' + (p.section ? p.section + ' › ' : '') + (p.parent || '') + ' › ' + info.event.title + ' (끌어 옮기면 계획 일자가 바뀐다)';
+        info.el.title = 'Plan' + (p.late ? ' (overdue)' : '') + ' · ' + (p.section ? p.section + ' › ' : '') + (p.parent || '') + ' › ' + info.event.title + '';
         return;
       }
       info.el.title = (p.parent ? p.parent + ' › ' : '') + info.event.title
-        + (p.kind === 'work' ? ' (끌어 옮기기 · 아래 끝으로 길이 · Ctrl+끌기 복사)'
-          : (p.kind === 'step' && p.anchor !== 'done' && info.view.type === 'timeGridWeek') ? ' (Ctrl+끌기로 시간 칸에 놓으면 수행 시간 추가)' : '');
+        + (p.kind === 'work' ? ''
+          : (p.kind === 'step' && p.anchor !== 'done' && info.view.type === 'timeGridWeek') ? '' : '');
     },
     eventDragStart: function (info) { calCopyDragStart(info); },
     eventDragStop: function () { calCopyDragEnd(); },
@@ -1083,17 +1084,17 @@ function calQuickOpen(v, allDay, rect) {
   _cal.qAllDay = !!allDay;
   // 종일은 제목 칸 위에 둔다 — 오른쪽 패널과 같은 순서 (2026-11-10)
   var html = '<div class="tlc-q-head">'
-    +   '<label class="rp-allday"><input type="checkbox" id="tlc-q-allday" onchange="calQuickSetAllDay(this.checked)">종일</label>'
-    +   '<button type="button" class="tlc-q-x" onclick="calQuickClose()" aria-label="닫기">×</button>'
+    +   '<label class="rp-allday"><input type="checkbox" id="tlc-q-allday" onchange="calQuickSetAllDay(this.checked)">All day</label>'
+    +   '<button type="button" class="tlc-q-x" onclick="calQuickClose()" aria-label="Close">×</button>'
     + '</div>'
-    + '<input class="field-input tlc-q-name" id="tlc-q-name" placeholder="Task 제목" autocomplete="off" value="' + _calEsc(keepName) + '"'
+    + '<input class="field-input tlc-q-name" id="tlc-q-name" aria-label="Task name" autocomplete="off" value="' + _calEsc(keepName) + '"'
     +   ' oninput="this.style.outline=\'\'" onkeydown="if(event.key===\'Enter\'){event.preventDefault();calQuickSave();}">'
     + '<div class="tlc-q-row"><span class="tlc-q-lbl">Start</span>' + _calQDate('tlc-q-sd', v.sd) + _calQTime('tlc-q-st', v.st) + '</div>'
     + '<div class="tlc-q-row"><span class="tlc-q-lbl">Due</span>' + _calQDate('tlc-q-dd', v.dd) + _calQTime('tlc-q-dt', v.dt) + '</div>'
     + buildProjectDropdown('tlc-q-proj', _cal.qProject)
     + '<div class="tlc-q-foot">'
-    +   '<button type="button" class="tlc-btn" onclick="calQuickMore()">옵션 더보기</button>'
-    +   '<button type="button" class="tlc-btn tlc-create" onclick="calQuickSave()">저장</button>'
+    +   '<button type="button" class="tlc-btn" onclick="calQuickMore()">More options</button>'
+    +   '<button type="button" class="tlc-btn tlc-create" onclick="calQuickSave()">Save</button>'
     + '</div>';
   var el = _calPopShow(html, rect, 'tlc-quick');
   _projDDCallbacks['tlc-q-proj'] = function (sel) { _cal.qProject = sel; };
@@ -1107,7 +1108,7 @@ function _calQDate(id, val) {
     + ' oninput="nbDateMask(this);this.style.outline=\'\'" onfocus="try{this.select()}catch(e){}">';
 }
 function _calQTime(id, val) {
-  return '<input class="field-input rp-dtinput rp-tminput" id="' + id + '" inputmode="numeric" placeholder="시간" value="' + _calEsc(val) + '"'
+  return '<input class="field-input rp-dtinput rp-tminput" id="' + id + '" inputmode="numeric" aria-label="Time" value="' + _calEsc(val) + '"'
     + ' oninput="rpTmMask(this)" onblur="rpTmBlur(this)" onfocus="try{this.select()}catch(e){}">';
 }
 function calQuickSync() {
@@ -1193,7 +1194,7 @@ function calQuickYears() {
 function _calFmtWhen(iso, timed) {
   var d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + CAL_DOW[d.getDay()] + ')'
+  return CAL_DOW[d.getDay()] + ', ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()] + ' ' + d.getDate()
     + (timed ? ' ' + _calPad(d.getHours()) + ':' + _calPad(d.getMinutes()) : '');
 }
 function _calItemWhen(p, found) {
@@ -1230,9 +1231,9 @@ function calItemPop(p, anchor) {
   var kindLabel = isStep ? 'To Do' : 'Task';
   var rows = '<div class="tlc-pop-row">' + _calEsc(_calItemWhen(p, found)) + '</div>';
   var de = !done ? null : isStep ? _calStepEnd(o) : { date: _calDoneDay(o), hasTime: false };
-  if (de && de.date) rows = '<div class="tlc-pop-row">완료 ' + _calEsc(_calFmtWhen(de.date.toISOString(), de.hasTime)) + '</div>'
-    + (_calItemWhen(p, found) ? '<div class="tlc-pop-row tlc-pop-dim">마감 ' + _calEsc(_calItemWhen(p, found)) + '</div>' : '');
-  if (isStep && typeof stepSlotMin === 'function' && stepSlotMin(o)) rows += '<div class="tlc-pop-row tlc-pop-dim">수행 시간 ' + _calEsc(fmtWorkMin(stepSlotMin(o))) + '</div>';
+  if (de && de.date) rows = '<div class="tlc-pop-row">Done ' + _calEsc(_calFmtWhen(de.date.toISOString(), de.hasTime)) + '</div>'
+    + (_calItemWhen(p, found) ? '<div class="tlc-pop-row tlc-pop-dim">Due ' + _calEsc(_calItemWhen(p, found)) + '</div>' : '');
+  if (isStep && typeof stepSlotMin === 'function' && stepSlotMin(o)) rows += '<div class="tlc-pop-row tlc-pop-dim">Worked ' + _calEsc(fmtWorkMin(stepSlotMin(o))) + '</div>';
   var proj = _calProjectLine(t);
   if (proj) rows += '<div class="tlc-pop-row tlc-pop-dim">' + _calEsc(proj) + '</div>';
   if (isStep) rows += '<div class="tlc-pop-row tlc-pop-dim">' + _calEsc(_calCleanTitle(t.text)) + '</div>';
@@ -1244,12 +1245,12 @@ function calItemPop(p, anchor) {
   var ids = t.id + ',' + (isStep ? o.id : 'null');
   var html = '<div class="tlc-pop-title">' + _calMarkHtml(p.kind, p.color || calTaskColor(t), done)
     + '<span class="' + (done ? 'tlc-pop-done' : '') + '">' + _calEsc(_calCleanTitle(o.text)) + '</span></div>'
-    + '<div class="tlc-pop-kind">' + kindLabel + (done ? ' · 완료' : '') + '</div>'
+    + '<div class="tlc-pop-kind">' + kindLabel + (done ? ' · done' : '') + '</div>'
     + rows
     + '<div class="tlc-pop-actions">'
-    +   '<button type="button" class="tlc-btn" onclick="calPopDone(' + ids + ')">' + (done ? '완료 취소' : '완료') + '</button>'
-    +   '<button type="button" class="tlc-btn" onclick="calPopEdit(' + ids + ')">수정</button>'
-    +   '<button type="button" class="tlc-btn tlc-pop-del" onclick="calPopDelete(' + ids + ')">삭제</button>'
+    +   '<button type="button" class="tlc-btn" onclick="calPopDone(' + ids + ')">' + (done ? 'Mark not done' : 'Mark done') + '</button>'
+    +   '<button type="button" class="tlc-btn" onclick="calPopEdit(' + ids + ')">Edit</button>'
+    +   '<button type="button" class="tlc-btn tlc-pop-del" onclick="calPopDelete(' + ids + ')">Delete</button>'
     + '</div>';
   _calPopShow(html, anchor.getBoundingClientRect());
 }
@@ -1265,7 +1266,7 @@ function calPopEdit(taskId, stepId) {
   calOpenEvent(taskId);
 }
 function calPopDelete(taskId, stepId) {
-  if (!confirm(stepId === null ? '이 항목을 삭제하시겠습니까?' : '이 To Do 를 삭제하시겠습니까?')) return;
+  if (!confirm(stepId === null ? 'Delete this item?' : 'Delete this to-do?')) return;
   calPopClose(true);
   if (stepId === null) deleteTaskLinked(taskId);
   else deleteStep(taskId, stepId);
@@ -1296,12 +1297,12 @@ function calScrollList() {
 function calToolsHtml() {
   return '<div class="tlc-tools">'
     + '<div class="tlc-group tlc-group-nav">'
-    +   '<button type="button" class="tlc-btn tlc-create" onclick="calCreate()" aria-label="만들기"><span aria-hidden="true">+</span><span class="tlc-create-label"> 만들기</span></button>'
-    +   '<button type="button" class="tlc-btn" onclick="calToday()">오늘</button>'
-    +   '<button type="button" class="tlc-btn tlc-icon" id="tlc-prev" onclick="calStep(-1)" aria-label="이전">‹</button>'
-    +   '<button type="button" class="tlc-btn tlc-icon" id="tlc-next" onclick="calStep(1)" aria-label="다음">›</button>'
+    +   '<button type="button" class="tlc-btn tlc-create" onclick="calCreate()" aria-label="New"><span class="tlc-create-label">New</span></button>'
+    +   '<button type="button" class="tlc-btn" onclick="calToday()">Today</button>'
+    +   '<button type="button" class="tlc-btn tlc-icon" id="tlc-prev" onclick="calStep(-1)" aria-label="Previous">‹</button>'
+    +   '<button type="button" class="tlc-btn tlc-icon" id="tlc-next" onclick="calStep(1)" aria-label="Next">›</button>'
     +   '<span class="tlc-menu-wrap">'
-    +     '<button type="button" class="tlc-title" id="tlc-title" onclick="calToggleMenu(\'mini\')" aria-label="날짜 고르기"></button>'
+    +     '<button type="button" class="tlc-title" id="tlc-title" onclick="calToggleMenu(\'mini\')" aria-label="Pick a date"></button>'
     +     '<div class="tlc-menu" id="tlc-menu-mini" hidden></div>'
     +   '</span>'
     + '</div>'
@@ -1309,18 +1310,18 @@ function calToolsHtml() {
     +   '<span class="tlc-gantt-tools" id="tlc-gantt-tools" hidden></span>'   // Gantt 탭의 검색·Section 필터 (gantt.js renderGanttTools)
     +   '<label class="tlc-search">'
     +     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
-    +     '<input type="search" id="tlc-search" placeholder="검색" aria-label="일정 검색" oninput="calSearchInput(this.value)">'
+    +     '<input type="search" id="tlc-search" placeholder="Search" aria-label="Search" oninput="calSearchInput(this.value)">'
     +   '</label>'
     +   '<span class="tlc-menu-wrap" id="tlc-sect-wrap">'
     +     '<button type="button" class="tlc-btn" id="tlc-sect-btn" onclick="calToggleMenu(\'sect\')">Section ▾</button>'
     +     '<div class="tlc-menu tlc-menu-right" id="tlc-menu-sect" hidden></div>'
     +   '</span>'
     +   '<span class="tlc-menu-wrap" id="tlc-show-wrap">'
-    +     '<button type="button" class="tlc-btn" id="tlc-show-btn" onclick="calToggleMenu(\'show\')">표시 ▾</button>'
+    +     '<button type="button" class="tlc-btn" id="tlc-show-btn" onclick="calToggleMenu(\'show\')">Filter</button>'
     +     '<div class="tlc-menu tlc-menu-right" id="tlc-menu-show" hidden></div>'
     +   '</span>'
     // WEEK 에만 — 보고 있는 주의 주간업무(금주 실적 · 차주 계획 · 회고)를 쓰는 창 (recap.js rcWeekOpen)
-    +   (_cal.view === 'week' ? '<button type="button" class="tlc-btn tlc-report" id="tlc-report-btn" onclick="calWeekReport()">주간업무 작성</button>' : '')
+    +   (_cal.view === 'week' ? '<button type="button" class="tlc-btn tlc-report" id="tlc-report-btn" onclick="calWeekReport()">Weekly report</button>' : '')
     + '</div>'
     + '</div>';
 }
@@ -1329,18 +1330,19 @@ function _calWeekTitle(s) {
   var e = new Date(s.getFullYear(), s.getMonth(), s.getDate() + 6);
   var y = s.getFullYear() !== e.getFullYear(), m = y || s.getMonth() !== e.getMonth();
   // 폰은 자리가 좁아 올해면 연도를 뺀다
-  var yr = (_calProfile() === 'mobile' && !y && s.getFullYear() === new Date().getFullYear()) ? '' : s.getFullYear() + '년 ';
-  return yr + (s.getMonth() + 1) + '월 ' + s.getDate() + '일 – '
-    + (y ? e.getFullYear() + '년 ' : '') + (m ? (e.getMonth() + 1) + '월 ' : '') + e.getDate() + '일';
+  var yr = (_calProfile() === 'mobile' && !y && s.getFullYear() === new Date().getFullYear()) ? '' : ', ' + e.getFullYear();
+  var MO = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return MO[s.getMonth()] + ' ' + s.getDate() + ' – '
+    + (m ? MO[e.getMonth()] + ' ' : '') + e.getDate() + (y ? ', ' + e.getFullYear() : yr);
 }
 function calSyncTools() {
   var title = _calEl('tlc-title');
   if (title) {
     var text;
-    if (_cal.query) text = '검색 결과';
-    else if (_cal.view === 'year') text = calYearShown() + '년';
-    else if (_cal.view === 'list') text = appPeriodLabel() + ' 목록';
-    else if (_cal.view === 'gantt') text = _cal.date.getFullYear() + '년 ' + (_cal.date.getMonth() + 1) + '월';
+    if (_cal.query) text = 'Search results';
+    else if (_cal.view === 'year') text = String(calYearShown());
+    else if (_cal.view === 'list') text = appPeriodLabel();
+    else if (_cal.view === 'gantt') text = ['January','February','March','April','May','June','July','August','September','October','November','December'][_cal.date.getMonth()] + ' ' + _cal.date.getFullYear();
     else if (_cal.view === 'week' && _cal.fc) text = _calWeekTitle(_cal.fc.view.currentStart);
     else text = _cal.fc ? _cal.fc.view.title : '';
     title.textContent = text + ' ▾';
@@ -1378,7 +1380,7 @@ function calSyncTools() {
   if (rep) {
     var ahead = typeof getWeekKey === 'function' && calReportWeekKey() > getWeekKey();
     rep.disabled = ahead;
-    rep.title = ahead ? '아직 오지 않은 주입니다' : '금주 실적 · 차주 계획 · 회고 쓰기';
+    rep.title = ahead ? 'This week has not started yet' : 'Write the weekly report';
   }
 }
 // WEEK 가 보여 주는 주의 주차 키. 일요일에 시작하는 달력이면 그 주의 수요일이 든 주(월 ~ 일)로 본다
@@ -1461,7 +1463,7 @@ function calMonthGridHtml(y, m, opts) {
     var lvl = n >= 6 ? 3 : n >= 3 ? 2 : n >= 1 ? 1 : 0;
     cells += '<button type="button" class="tlc-mg-d' + (lvl ? ' lvl-' + lvl : '')
       + (key === todayKey ? ' is-now' : '') + (key === opts.selected ? ' is-sel' : '') + '"'
-      + (n ? ' title="' + (m + 1) + '월 ' + d + '일 · ' + n + '건"' : '')
+      + (n ? ' title="' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m] + ' ' + d + ' · ' + n + '"' : '')
       + ' onclick="' + opts.onclick + '(\'' + key + '\')">' + d + '</button>';
   }
   return '<div class="tlc-mg">' + heads + cells + '</div>';
@@ -1487,9 +1489,9 @@ function calRenderMini() {
   var el = _calEl('tlc-menu-mini');
   if (!el) return;
   el.innerHTML = '<div class="tlc-mini-head">'
-    + '<button type="button" class="tlc-btn tlc-icon" onclick="calMiniStep(-1)" aria-label="이전 달">‹</button>'
-    + '<span>' + _cal.miniY + '년 ' + (_cal.miniM + 1) + '월</span>'
-    + '<button type="button" class="tlc-btn tlc-icon" onclick="calMiniStep(1)" aria-label="다음 달">›</button>'
+    + '<button type="button" class="tlc-btn tlc-icon" onclick="calMiniStep(-1)" aria-label="Previous month">‹</button>'
+    + '<span>' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][_cal.miniM] + ' ' + _cal.miniY + '</span>'
+    + '<button type="button" class="tlc-btn tlc-icon" onclick="calMiniStep(1)" aria-label="Next month">›</button>'
     + '</div>' + calMonthGridHtml(_cal.miniY, _cal.miniM, { selected: _calKey(_cal.date), onclick: 'calMiniPick' });
 }
 function calMiniStep(dir) {
@@ -1510,10 +1512,10 @@ function calRenderShowMenu() {
   el.innerHTML = '<div class="tlc-menu-h">TaskLog</div>'
     + row(show.task, 'calSetShow(\'task\',this.checked)', _calMarkHtml('task', 'var(--text-2)', false), 'Task')
     + row(show.todo, 'calSetShow(\'todo\',this.checked)', _calMarkHtml('step', 'var(--text-2)', false), 'To Do')
-    + row(show.done, 'calSetShow(\'done\',this.checked)', _calMarkHtml('task', 'var(--text-2)', true), '완료 항목')
-    + row(show.plan, 'calSetShow(\'plan\',this.checked)', _calMarkHtml('plan', 'var(--text-2)', false), 'Mandalart 계획')
+    + row(show.done, 'calSetShow(\'done\',this.checked)', _calMarkHtml('task', 'var(--text-2)', true), 'Done items')
+    + row(show.plan, 'calSetShow(\'plan\',this.checked)', _calMarkHtml('plan', 'var(--text-2)', false), 'Mandalart plans')
     + '<div class="tlc-menu-h tlc-f-head"><span>Section · Project</span>'
-    +   (calFilterActive() ? '<button type="button" class="tlc-f-reset" onclick="calFilterReset()">전체 보기</button>' : '')
+    +   (calFilterActive() ? '<button type="button" class="tlc-f-reset" onclick="calFilterReset()">Show all</button>' : '')
     + '</div>' + calFilterHtml();
   el.querySelectorAll('input[data-mixed]').forEach(function (i) { i.indeterminate = true; });
   el.scrollTop = keepScroll;
@@ -1545,7 +1547,7 @@ function calRenderYear() {
   var counts = calYearCounts(y), html = '';
   for (var m = 0; m < 12; m++) {
     html += '<section class="tlc-ymonth">'
-      + '<button type="button" class="tlc-ymonth-t" onclick="calGoDate(\'' + y + '-' + _calPad(m + 1) + '-01\',\'month\')">' + (m + 1) + '월</button>'
+      + '<button type="button" class="tlc-ymonth-t" onclick="calGoDate(\'' + y + '-' + _calPad(m + 1) + '-01\',\'month\')">' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m] + '</button>'
       + calMonthGridHtml(y, m, { counts: counts, onclick: 'calYearPick' })
       + '</section>';
   }
@@ -1630,7 +1632,7 @@ function calRenderResults() {
   if (!_cal.queryAll) rows = inside;
   var outsideNote = outside
     ? ('<button type="button" class="tlc-res-more" onclick="calSearchToggleAll()">'
-        + (_cal.queryAll ? '표시 기간(' + _calEsc(appPeriodLabel()) + ') 안만 보기' : '표시 기간 밖 ' + outside + '건 더 보기') + '</button>')
+        + (_cal.queryAll ? 'Only ' + _calEsc(appPeriodLabel()) : outside + ' more outside ' + _calEsc(appPeriodLabel())) + '</button>')
     : '';
   rows.sort(function (a, b) { return a.date - b.date; });
   var total = rows.length;
@@ -1642,18 +1644,18 @@ function calRenderResults() {
   }
   _cal.results = rows;
   if (!rows.length) {
-    el.innerHTML = '<div class="tlc-empty">표시 기간(' + _calEsc(appPeriodLabel()) + ')에 검색 결과가 없습니다' + (outsideNote ? '<br>' + outsideNote : '') + '</div>';
+    el.innerHTML = '<div class="tlc-empty">' + (outsideNote || '') + '</div>';
     return;
   }
   var todayKey = _calKey(new Date()), lastKey = '', html = '';
-  html += '<div class="tlc-res-sum">' + total + '건' + (total > CAL_RESULT_MAX ? ' · 오늘에서 가까운 ' + CAL_RESULT_MAX + '건만 표시' : '') + outsideNote + '</div>';
+  html += '<div class="tlc-res-sum">' + total + (total > CAL_RESULT_MAX ? ' · showing the ' + CAL_RESULT_MAX + ' nearest to today' : '') + outsideNote + '</div>';
   rows.forEach(function (r, i) {
     var key = _calKey(r.date);
     if (key !== lastKey) {
-      html += '<div class="tlc-res-day" data-date="' + key + '">' + r.date.getFullYear() + '년 ' + (r.date.getMonth() + 1) + '월 ' + r.date.getDate() + '일 (' + CAL_DOW[r.date.getDay()] + ')</div>';
+      html += '<div class="tlc-res-day" data-date="' + key + '">' + CAL_DOW[r.date.getDay()] + ', ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][r.date.getMonth()] + ' ' + r.date.getDate() + ', ' + r.date.getFullYear() + '</div>';
       lastKey = key;
     }
-    var time = r.hasTime ? (_calPad(r.date.getHours()) + ':' + _calPad(r.date.getMinutes())) : '종일';
+    var time = r.hasTime ? (_calPad(r.date.getHours()) + ':' + _calPad(r.date.getMinutes())) : 'All day';
     html += '<button type="button" class="tlc-res' + (r.done ? ' tlc-is-done' : '') + '" onclick="calResultClick(' + i + ',this)">'
       + '<span class="tlc-res-time">' + time + '</span>'
       + _calMarkHtml(r.kind, r.color, r.done)
@@ -1844,9 +1846,9 @@ var CAL_KEYS = {
   KeyT: function () { calToday(); }, KeyJ: function () { calStep(1); }, KeyN: function () { calStep(1); },
   KeyK: function () { calStep(-1); }, KeyP: function () { calStep(-1); }, KeyC: function () { calCreate(); },
 };
-var CAL_KEY_HELP = [['T', '오늘'], ['W · M · G', 'WEEK · CALENDAR · Gantt'], ['J · N', '다음'], ['K · P', '이전'], ['C', '만들기'], ['/', '검색'], ['?', '이 도움말'], ['Esc', '닫기']];
+var CAL_KEY_HELP = [['T', 'Today'], ['W · M · G', 'Week · Calendar · Gantt'], ['J · N', 'Next'], ['K · P', 'Previous'], ['C', 'New'], ['/', 'Search'], ['?', 'Shortcuts'], ['Esc', 'Close']];
 function calKeyHelp() {
-  var html = '<div class="tlc-pop-title"><span>단축키</span></div>'
+  var html = '<div class="tlc-pop-title"><span>Shortcuts</span></div>'
     + CAL_KEY_HELP.map(function (k) { return '<div class="tlc-key-row"><span class="tlc-key">' + k[0] + '</span><span>' + k[1] + '</span></div>'; }).join('');
   var x = window.innerWidth / 2 - 130;
   _calPopShow(html, { left: x, right: x, top: 90, bottom: 90 });
