@@ -643,7 +643,7 @@ function renderHomeHabitWidget() {
     var a = h.a;
     // 오늘 포함 최근 7일(과거→오늘) 표시 — 그 해 만다라트에 없는 날만 빼고 모두 누를 수 있다
     var base = new Date(today.getTime()); base.setHours(0,0,0,0);
-    var dots = '', nDone = 0;
+    var dots = '';
     for (var j=6; j>=0; j--) {
       var day=new Date(base.getTime()); day.setDate(base.getDate()-j);
       var src=homeHabitOfYear(all, h, day.getFullYear());
@@ -652,19 +652,17 @@ function renderHomeHabitWidget() {
       var oc=src ? ' onclick="hpToggleHabitDay(\''+src.m.year+'\','+src.sg.id+','+src.a.id+',\''+dk+'\')"' : '';
       // 2026-12-14: 참고 페이지처럼 요일 글자는 맨 위 한 줄(.habit-head)로 빼고, 칸은 동그라미 — 한 날 = 채운 원 + 흰 체크
       dots += '<div class="'+cls+'"'+oc+' title="'+(day.getMonth()+1)+'/'+day.getDate()+' ('+DOW_KO[day.getDay()]+')">'+HABIT_CHECK_SVG+'</div>';
-      if (done) nDone++;
     }
     return '<div class="habit-row">'
       + '<div class="habit-info"><div class="habit-name">'+hwEsc(a.text)+'</div></div>'
       + '<div class="habit-week">'+dots+'</div>'
-      + '<div class="habit-rate">'+nDone+' / 7</div>'
       + '</div>';
   }).join('');
   // 요일 머리줄 — 열 수는 habitSyncColumns 가 정한 뒤 같은 수로 채운다
   var base0 = new Date(today.getTime()); base0.setHours(0,0,0,0);
   var heads = '';
   for (var k=6; k>=0; k--) { var d0=new Date(base0.getTime()); d0.setDate(base0.getDate()-k); heads += '<span class="habit-head-dow'+(k===0?' today':'')+'" title="'+(d0.getMonth()+1)+'/'+d0.getDate()+' ('+DOW_KO[d0.getDay()]+')">'+DOW[d0.getDay()]+'</span>'; }
-  _habitHeadCell = '<div class="habit-head-col"><span class="habit-head-name">Habit</span><div class="habit-week">'+heads+'</div><span class="habit-head-rate">Week</span></div>';
+  _habitHeadCell = '<div class="habit-head-col"><span class="habit-head-name"></span><div class="habit-week">'+heads+'</div></div>';
   el.innerHTML = '<div class="habit-head"></div><div class="habit-2col hw-flow">' + html + '</div>';
   habitSyncColumns();
 }
@@ -1439,7 +1437,7 @@ var FOCUS_DIAL_SCALE = 0.8;
 //  가로가 세로보다 길면(.is-wide) 오른쪽 칸(.fw-side)에 최소 폭 FOCUS_SIDE_MIN 을
 //  남기고, 시계는 '높이 − 버튼' 과 '폭 − 오른쪽 칸' 중 작은 쪽이 된다.
 //  카드 크기만 보고 배치를 고르므로 배치를 바꿔도 다시 뒤집히지 않는다.
-var FOCUS_SIDE_MIN = 210;   // 오른쪽 칸: To Do 이름이 읽히는 최소 폭
+var FOCUS_SIDE_MIN = 150;   // 오른쪽 칸: To Do 이름이 읽히는 최소 폭
 function focusSyncDial() {
   var wrap = document.querySelector('#focus-body .fw-wrap');
   var dial = wrap ? wrap.querySelector('.fw-dial-wrap') : null;
@@ -1491,27 +1489,6 @@ function focusSyncDial() {
   if (Math.abs(cur - size) < 0.5) return;    // 값이 그대로면 손대지 않는다
   dial.style.width = size.toFixed(1) + 'px';
   dial.style.height = size.toFixed(1) + 'px';
-}
-
-// Focus 속성 목록 (2026-12-14 목업)
-function focusPropTask(s, todos, curKey) {
-  var tid = s ? s.taskId : null;
-  if (tid == null) { var e = todos.filter(function (x) { return (x.taskId + ':' + x.stepId) === curKey; })[0]; if (e) tid = e.taskId; }
-  if (tid == null || typeof tasks === 'undefined' || !Array.isArray(tasks)) return '—';
-  var t = tasks.filter(function (x) { return String(x.id) === String(tid); })[0];
-  return t ? focusCleanText(t.text) : '—';
-}
-function focusPropToday(sessions) {
-  if (!sessions.length) return '—';
-  var sec = sessions.reduce(function (a, f) { return a + (f.durSec || 0); }, 0), m = Math.round(sec / 60);
-  var dur = (typeof fmtWorkMin === 'function') ? fmtWorkMin(m) : (m + 'm');
-  return hwEsc(dur) + ' · ' + sessions.length + (sessions.length === 1 ? ' session' : ' sessions');
-}
-function focusPropLast(sessions) {
-  var f = sessions[0];
-  if (!f) return '—';
-  var end = new Date(f.endedAt), start = new Date(end.getTime() - (f.durSec || 0) * 1000);
-  return focusFmtClock(start.toISOString()) + ' – ' + focusFmtClock(f.endedAt);
 }
 
 // ── 렌더 ──────────────────────────────────
@@ -1567,14 +1544,9 @@ function renderFocusWidget() {
     +   '</div>'
     + '</div>'
     + '<div class="fw-side">'
-    +   '<dl class="fw-props">'
-    +     '<dt>To-do</dt><dd><select class="fw-select" ' + (running ? 'disabled title="Pause to change"' : '')
-    +       ' onchange="focusPickSession(this.value)">' + opts + '</select></dd>'
-    +     '<dt>Task</dt><dd class="fw-prop-sub">' + hwEsc(focusPropTask(s, todos, curKey)) + '</dd>'
-    +     '<dt>Today</dt><dd class="fw-prop-num">' + focusPropToday(sessions) + '</dd>'
-    +     '<dt>Last</dt><dd class="fw-prop-num fw-prop-sub">' + focusPropLast(sessions) + '</dd>'
-    +   '</dl>'
-    +   (sessions.length ? '<div class="fw-sess-head">Sessions</div>' : '')
+    +   '<select class="fw-select" ' + (running ? 'disabled title="Pause to change"' : '')
+    +     ' onchange="focusPickSession(this.value)">' + opts + '</select>'
+    +   (sessions.length ? '<div class="fw-sess-head">Today</div>' : '')
     +   '<div class="fw-sess-list">' + sessionHtml + '</div>'
     + '</div>'
     + '</div>';
