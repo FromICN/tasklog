@@ -274,7 +274,7 @@ function renderRecapHabitWidget() {
     months += '<span style="grid-column:' + (i0 + 1) + ' / ' + (Math.max(i0 + 1, i1) + 1) + '">' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m] + '</span>';
   }
   var rows = habits.map(function (h) {
-    var a = h.a, log = a.habitLog || {}, target = Math.max(1, +a.habitWeeklyTarget || 1);
+    var a = h.a, log = mdtHabitLog(a), target = Math.max(1, +a.habitWeeklyTarget || 1);
     var stat = mdtHabitYearWeeks(a, y), thr = a.successThreshold || 80;
     sum += stat.rate;
     var count = {};

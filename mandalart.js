@@ -512,7 +512,7 @@ function buildMdtPerfPanelHtml(year) {
 // ── 유형별 달성 현황 계산 ─────────────────────
 // 해당 연도 습관 달성일 수 (habitLog 날짜 체크 수 — Habit Tracker 캘린더 표시용)
 function mdtHabitYearDays(a, year) {
-  var log = a.habitLog || {};
+  var log = mdtHabitLog(a);
   var cnt = 0;
   Object.keys(log).forEach(function(k) {
     if (log[k] && k.indexOf(String(year) + '-') === 0) cnt++;
@@ -540,7 +540,7 @@ function mdtYearWeeks(year) {
 function mdtHabitYearWeeks(a, year) {
   var target = Math.max(1, +a.habitWeeklyTarget || 1);   // 주 N회
   var weeks  = mdtYearWeeks(year);
-  var log = a.habitLog || {}, weekCount = {};
+  var log = mdtHabitLog(a), weekCount = {};
   Object.keys(log).forEach(function(k) {
     if (!log[k] || k.indexOf(String(year) + '-') !== 0) return;
     var p = k.split('-');
@@ -624,8 +624,12 @@ function mdtFindStep(t, id) {
 // ── 📋 계획 (2026-12-14, 사용자 요청) ─────────────────────────
 //  "내용과 일자를 미리 입력해두고, 실천 후에 체크하거나 Task · To Do 와 연결해서 실천 여부와 실적으로 체크"
 //  계획은 실적 기록 표의 한 줄이다(사용자 결정: 한 표에 섞기). 줄에 plan:true 가 붙는다.
+//  ★ 2026-12-15 사용자 요청: 계획과 실적을 '같은 줄' 로 넣는다. 추가 줄은 하나이고, 체크가 없으면 계획 · 체크하면 실적이다.
+//     새 줄은 늘 plan:true 로 만든다. plan 이 없는 예전 실적 줄은 체크된 줄로 보이고, 체크를 풀면 plan:true 로 바뀐다(mdtPlanToggle).
+//     '체크됐나(=집계하나)' 는 mdtEntryOn 한 곳이 정한다.
 //   · planDate = 미리 적은 계획 일자 · date = 실천일 (실천 전에는 비어 있다)
 //   · 직접 입력 계획: 실천 체크 = date 에 '체크한 날(오늘)' (사용자 결정). 체크를 풀면 date 를 비운다.
+//     단 적을 때 이미 지난 날짜였던 줄(지난 실적을 뒤늦게 적은 것)은 적은 날짜가 그대로 실천일이다(mdtDoneDateOf).
 //   · Task · To Do 연동 계획: 연동한 것이 끝나면 실천(date = 완료일). 아직 안 끝난 것도 미리 걸 수 있다.
 //   · id = 계획 한 줄의 번호(달력에서 그 줄을 찾는다 — 배열 자리는 지우면 밀린다)
 //  실적은 예전 그대로 '일자(date)가 있는 줄' 만 센다. 실천 전 계획은 date 가 비어 있어서
@@ -646,6 +650,34 @@ function mdtNewPlanId(a) {
 }
 // 계획 줄 모양 (값은 비워 둔다 — 0 이면 목표 유형이 그 값을 실적으로 읽는다)
 function mdtNewPlanEntry(a) { return { plan: true, id: mdtNewPlanId(a), planDate: '', date: '', text: '', value: '' }; }
+
+// 체크된 줄인가 = 실적으로 세는 줄인가
+//  · 일자(실천일 · 연동한 것의 완료일)가 있으면 체크
+//  · 목표 유형의 예전 실적 줄은 일자 없이 값만으로도 세어 왔다 — 세는 줄은 체크된 것으로 보인다(mdtGoalBest 와 같은 규칙)
+function mdtEntryOn(a, e, v) {
+  if (!e) return false;
+  v = v || mdtEntryView(e);
+  if (v.date) return true;
+  if (mdtEntryIsPlan(e) || mdtEntryIsLinked(e) || !mdtResultIsGoal(a)) return false;
+  return e.value !== '' && e.value !== null && e.value !== undefined;
+}
+// 예전 실적 줄을 계획 줄로 (체크를 풀거나 체크 없는 줄에 일자를 적을 때)
+function mdtEntryMakePlan(a, e) {
+  if (mdtEntryIsPlan(e)) return;
+  e.plan = true;
+  if (e.id === undefined || e.id === null) e.id = mdtNewPlanId(a);
+  if (e.planDate === undefined) e.planDate = '';
+  if (!mdtResultIsGoal(a) && !(+e.value)) e.value = '';
+}
+// 체크할 때의 실천일 — 보통은 오늘. 줄을 만든 날보다 이른 날짜를 적은 줄은 지난 실적이므로 그 날짜 그대로.
+//  줄을 만든 때는 id 에 들어 있다(mdtNewPlanId = Date.now() * 100 + …).
+function mdtDoneDateOf(e) {
+  var today = mdtTodayKey(), pd = String((e && e.planDate) || '');
+  var made = new Date(Math.floor((+(e && e.id) || 0) / 100));
+  if (!mdtDateValid(pd) || isNaN(made.getTime()) || made.getFullYear() < 2020) return today;
+  var mk = made.getFullYear() + '-' + String(made.getMonth() + 1).padStart(2, '0') + '-' + String(made.getDate()).padStart(2, '0');
+  return pd < mk ? pd : today;
+}
 
 // 기록 한 줄의 '보이는 값'. 연동 줄이면 Task·To Do 에서 읽고,
 // 지워졌으면 연동할 때 떠 둔 사본을 그대로 보여 준다.
@@ -698,23 +730,23 @@ function mdtSortedEntries(a) {
     });
 }
 
-// 계획 집계 — { total, done, overdue, next(가장 가까운 미실천 계획일) }
+// 줄 집계 — { open(체크 안 된 줄 = 계획), done(체크된 줄 = 실적), overdue, next(가장 가까운 계획일) }
 function mdtPlanStats(a) {
-  var s = { total: 0, done: 0, overdue: 0, next: '' };
+  var s = { open: 0, done: 0, overdue: 0, next: '' };
   var today = mdtTodayKey();
   (Array.isArray(a && a.resultEntries) ? a.resultEntries : []).forEach(function(e) {
-    if (!mdtEntryIsPlan(e)) return;
+    if (!e || (mdtEntryIsLinked(e) && !mdtEntryKey(e))) return;   // 아직 안 고른 연동 줄
     var v = mdtEntryView(e);
-    s.total++;
-    if (v.done) { s.done++; return; }
+    if (mdtEntryOn(a, e, v)) { s.done++; return; }
+    s.open++;
     if (v.overdue) s.overdue++;
     else if (v.planDate && v.planDate >= today && (!s.next || v.planDate < s.next)) s.next = v.planDate;
   });
   return s;
 }
 function mdtPlanStatsText(s) {
-  if (!s || !s.total) return '';
-  return 'Plans done ' + s.done + '/' + s.total
+  if (!s || !s.open) return '';
+  return 'Planned ' + s.open
     + (s.overdue ? ' · overdue ' + s.overdue : '')
     + (s.next ? ' · next ' + s.next.slice(5).replace('-', '/') : '');
 }
@@ -755,7 +787,7 @@ function mdtGoalBest(a) {
   var vals = [], met = 0;
   e.forEach(function(x) {
     if (!x || x.value === '' || x.value === null || x.value === undefined) return;
-    if (mdtEntryIsPlan(x) && !mdtEntryView(x).date) return;   // 실천 전 계획에 미리 적어 둔 값은 실적이 아니다
+    if (!mdtEntryOn(a, x)) return;   // 체크 안 된 줄(계획 · 안 끝난 연동 줄)에 미리 적어 둔 값은 실적이 아니다
     var v = +x.value;
     if (!isFinite(v)) return;
     vals.push(v);
@@ -1511,7 +1543,7 @@ function mdtPerfCellHtml(m, sg, a) {
   return '<div class="mgt-perf-wrap" onclick="mdtOpenPerfModal(' + yr + ',' + sgId + ',' + a.id + ')" title="Results and plans">'
     + '<div class="mgt-perf-summary">' + escMdt(perf.label) + (perf.achieved ? ' <span class="mgt-perf-badge-sq on">Done</span>' : '') + '</div>'
     + '<div class="mdt-perf-dash-bar mgt-perf-clickbar"><div class="mdt-perf-dash-fill" style="width:' + perf.pct + '%;background:' + sg.color + ';"></div></div>'
-    + (ps && ps.total ? '<div class="mgt-plan-sum' + (ps.overdue ? ' is-late' : '') + '">' + escMdt(mdtPlanStatsText(ps)) + '</div>' : '')
+    + (ps && ps.open ? '<div class="mgt-plan-sum' + (ps.overdue ? ' is-late' : '') + '">' + escMdt(mdtPlanStatsText(ps)) + '</div>' : '')
     + '</div>';
 }
 
@@ -1563,6 +1595,8 @@ function mdtClosePerfModal() {
   _mdtPerfModalCtx = null;
   // WEEK · CALENDAR 의 계획 표시에서 열었으면 바뀐 계획을 달력에 반영한다
   if (typeof currentMenu !== 'undefined' && (currentMenu === 'week' || currentMenu === 'calendar') && typeof calRefresh === 'function') calRefresh();
+  // Habits 페이지에서 열었으면 달력 · 달성률을 맞춘다
+  if (typeof currentMenu !== 'undefined' && currentMenu === 'habit' && typeof renderHabitView === 'function') renderHabitView();
 }
 
 function mdtRenderPerfModalBody(year, sgId, actId) {
@@ -1573,6 +1607,7 @@ function mdtRenderPerfModalBody(year, sgId, actId) {
   // 계획 줄에는 번호가 있어야 달력에서 찾는다 — 없으면(다른 기기에서 손으로 넣은 줄 등) 여기서 붙인다
   var needId = false;
   (a.resultEntries || []).forEach(function(e) { if (mdtEntryIsPlan(e) && e.id == null) { e.id = mdtNewPlanId(a); needId = true; } });
+  if (a.trackingType === 'habit' && mdtHabitLinkSync(a)) needId = true;
   if (needId) saveMandalarts();
   body.innerHTML = (a.trackingType === 'habit')
     ? mdtBuildHabitModalBody(m, sg, a)
@@ -1629,19 +1664,18 @@ function mdtBuildResultModalBody(m, sg, a) {
   //     '#'은 보이는 순서(no)로 매긴다. 둘을 섞으면 엉뚱한 줄이 지워진다.
   //  검색 창(_mdtPick)이 열린 줄이면 그 줄 바로 아래에 창을 끼운다.
   if (_mdtPick && _mdtPick.idx >= a.resultEntries.length) _mdtPick = null;
-  //  맨 앞 칸은 '실천' 이다(예전 '#' 번호 자리) — 기록 줄은 ✓, 계획 줄은 눌러 체크하는 네모.
-  //  맨 아래에 빈 줄 두 개: '+ Result'(예전 빈 줄) · '+ Plan'(idx = MDT_NEW_PLAN).
+  //  맨 앞 칸은 모든 줄이 눌러 체크하는 네모 — 체크 없음 = 계획, 체크 = 실적.
+  //  맨 아래 빈 줄은 하나다(계획 · 실적을 같은 줄로 넣는다).
   var rows = '';
   mdtSortedEntries(a).forEach(function(r) {
-    rows += mdtResultRowHtml(yr, sgId, a, r.idx, r.e, '', mode);
+    rows += mdtResultRowHtml(yr, sgId, a, r.idx, r.e, false, mode);
     if (_mdtPick && _mdtPick.idx === r.idx) rows += mdtPickPanelHtml();
   });
-  rows += mdtResultRowHtml(yr, sgId, a, a.resultEntries.length, null, 'rec', mode);   // 새 실적
-  rows += mdtResultRowHtml(yr, sgId, a, MDT_NEW_PLAN, null, 'plan', mode);            // 새 계획
+  rows += mdtResultRowHtml(yr, sgId, a, a.resultEntries.length, null, true, mode);   // 새 줄
   var ps = mdtPlanStats(a);
-  var planBar = ps.total
-    ? '<div class="mdt-plan-bar' + (ps.overdue ? ' is-late' : '') + '"><span class="mdt-plan-bar-k">Plans</span>'
-      + '<span>' + ps.total + ' · done <b>' + ps.done + '</b></span>'
+  var planBar = ps.open
+    ? '<div class="mdt-plan-bar' + (ps.overdue ? ' is-late' : '') + '"><span class="mdt-plan-bar-k">Planned ' + ps.open + '</span>'
+      + '<span>Done <b>' + ps.done + '</b></span>'
       + (ps.overdue ? '<span class="mdt-plan-bar-late">Overdue ' + ps.overdue + '</span>' : '')
       + (ps.next ? '<span class="mdt-plan-bar-next">Next ' + escMdt(ps.next) + '</span>' : '')
       + '</div>'
@@ -1661,7 +1695,7 @@ function mdtBuildResultModalBody(m, sg, a) {
 
 // ── Task · To Do 고르기 (검색 창) ─────────────────────────────
 //  연동 줄의 내용 칸을 누르면 그 줄 바로 아래에 검색 창이 열린다 (2026-11-25).
-//  · 목록에는 '완료된' Task · To Do 만 올린다 — 실적은 끝낸 일을 세는 것이다.
+//  · 안 끝난 Task · To Do 도 올린다(2026-12-15 — 계획과 실적이 같은 줄). 안 끝난 것을 걸면 계획, 끝나면 저절로 실적.
 //  · 기본은 이 Project(mdtAction)에 연결된 Task 와 그 Task 의 To Do 만.
 //    체크를 켜면 나머지 완료 항목도 나온다(모달을 닫으면 초기화된다).
 //    체크가 꺼져 있어도 검색어가 바깥 항목과 맞으면 '모두 보기' 를 알려 준다.
@@ -1816,7 +1850,8 @@ function mdtPickAddSel() {
   if (!p || !c || !mdtPickSelCount()) return;
   // 고른 순서가 아니라 날짜 순으로 넣는다 — 표도 날짜 순으로 보인다
   var items = Object.keys(p.sel).map(function(k) { return p.sel[k]; })
-    .sort(function(x, y) { return String(x.date || '').localeCompare(String(y.date || '')); });
+    .sort(function(x, y) { return String(x.date || x.due || '').localeCompare(String(y.date || y.due || '')); });
+  if (p.habit) { mdtHabitLinkAdd(c.year, c.sgId, c.actId, items); return; }
   mdtSetRowsLink(c.year, c.sgId, c.actId, p.idx, items);
 }
 
@@ -1826,11 +1861,12 @@ function mdtPickListHtml() {
   if (!p || !c || !a) return '';
   var terms = mdtPickTerms(p.q);
   var used = {}, curKey = '';
-  (a.resultEntries || []).forEach(function(e, i) {
+  if (p.habit) mdtHabitLinkList(a).forEach(function(x) { used[x.key] = true; });
+  else (a.resultEntries || []).forEach(function(e, i) {
     var k = mdtEntryKey(e); if (!k) return;
     if (i === p.idx) curKey = k; else used[k] = true;
   });
-  var all = mdtPickItems(c.year, c.sgId, c.actId, !!p.plan).filter(function(it) {
+  var all = mdtPickItems(c.year, c.sgId, c.actId, true).filter(function(it) {
     return (p.kind === 'all' || it.kind === p.kind) && mdtPickHit(it, terms);
   });
   var inScope = all.filter(function(it) { return _mdtTaskPickAll || it.mine; });
@@ -1841,7 +1877,8 @@ function mdtPickListHtml() {
     var gx = grp(x), gy = grp(y);
     if (gx !== gy) return gx - gy;
     // 계획 줄: 안 끝난 것(마감이 이른 순, 마감 없는 것은 뒤)을 먼저, 그다음 끝낸 것
-    if (x.done !== y.done) return x.done ? 1 : -1;
+    //  습관: 끝낸 것(실적)을 먼저
+    if (x.done !== y.done) return (x.done ? 1 : -1) * (p.habit ? -1 : 1);
     if (!x.done) {
       if (x.due !== y.due) return !x.due ? 1 : (!y.due ? -1 : (x.due < y.due ? -1 : 1));
       return 0;
@@ -1880,7 +1917,6 @@ function mdtPickListHtml() {
   if (inScope.length > shown.length) {
     html += '<div class="mdt-pk-more">' + (inScope.length - shown.length) + ' more — narrow the search</div>';
   }
-  var doneWord = p.plan ? '' : '완료 ';   // 계획 줄은 안 끝난 것도 고른다
   if (!shown.length) {
     html += '<div class="mdt-pk-empty">' + (terms.length
       ? '' : '') + '</div>';
@@ -1910,9 +1946,7 @@ function mdtPickFocus() {
 }
 
 function mdtPickOpen(idx, revert) {
-  var a = mdtPickCtxAction();
-  var isPlan = !!(a && Array.isArray(a.resultEntries) && mdtEntryIsPlan(a.resultEntries[idx]));
-  _mdtPick = { idx: idx, q: '', kind: 'all', hi: 0, list: [], revert: !!revert, sel: {}, plan: isPlan };
+  _mdtPick = { idx: idx, q: '', kind: 'all', hi: 0, list: [], revert: !!revert, sel: {} };
   mdtPickRerender();
   mdtPickFocus();
 }
@@ -1942,12 +1976,10 @@ function mdtEntryKeep(e) {
   return !!((e.date && String(e.date).trim()) || (e.text && String(e.text).trim()) || hasVal
     || (mdtEntryIsPlan(e) && e.planDate && String(e.planDate).trim()));
 }
-// 줄 하나 집기 — 빈 줄(idx 가 끝 = '+ Result', MDT_NEW_PLAN = '+ Plan')이면 새 줄을 만들어 붙이고 그 자리를 돌려준다
-var MDT_NEW_PLAN = -1;
+// 줄 하나 집기 — 빈 줄(idx 가 끝)이면 새 줄(체크 없는 계획 줄)을 만들어 붙이고 그 자리를 돌려준다
 function mdtEntryAt(a, idx) {
   if (!Array.isArray(a.resultEntries)) a.resultEntries = [];
-  if (idx === MDT_NEW_PLAN) { a.resultEntries.push(mdtNewPlanEntry(a)); return a.resultEntries.length - 1; }
-  if (idx >= a.resultEntries.length) { a.resultEntries.push({ date: '', text: '', value: 0 }); return a.resultEntries.length - 1; }
+  if (idx < 0 || idx >= a.resultEntries.length) { a.resultEntries.push(mdtNewPlanEntry(a)); return a.resultEntries.length - 1; }
   return idx;
 }
 function mdtPickClose() {
@@ -2010,6 +2042,7 @@ function mdtPickChoose(i) {
   if (btn && btn.disabled) return;
   // 하나라도 골라 두었으면 줄을 눌러도 고르기/풀기 — 실수로 그 하나만 들어가 고른 것이 사라지지 않게
   if (mdtPickSelCount()) { mdtPickToggleSel(i); return; }
+  if (p.habit) { mdtHabitLinkAdd(c.year, c.sgId, c.actId, [p.list[i]]); return; }
   mdtSetRowLink(c.year, c.sgId, c.actId, p.idx, p.list[i]);
 }
 
@@ -2020,7 +2053,7 @@ function mdtToggleRowSrc(year, sgId, actId, idx) {
   var a = mdtFindAction(year, sgId, actId); if (!a) return;
   if (!Array.isArray(a.resultEntries)) a.resultEntries = [];
   if (_mdtPick && _mdtPick.idx !== idx) { mdtPickDropEmpty(); _mdtPick = null; }
-  idx = mdtEntryAt(a, idx);   // '+ Result' · '+ Plan' 빈 줄이면 여기서 줄이 생긴다
+  idx = mdtEntryAt(a, idx);   // 맨 아래 빈 줄이면 여기서 줄이 생긴다
   var e = a.resultEntries[idx];
   if (mdtEntryIsLinked(e)) {
     // 계획 줄은 계획으로 남는다 — 연동한 것이 끝나 있었으면 그 완료일이 실천일로 남는다
@@ -2065,8 +2098,6 @@ function mdtSetRowsLink(year, sgId, actId, idx, items) {
   if (!Array.isArray(a.resultEntries)) a.resultEntries = [];
   var used = {};
   a.resultEntries.forEach(function(e, i) { var k = mdtEntryKey(e); if (k && i !== idx) used[k] = true; });
-  // 계획 줄에서 열었으면 나머지도 계획 줄로 붙인다
-  var asPlan = mdtEntryIsPlan(a.resultEntries[idx]);
   var first = true;
   items.forEach(function(it) {
     if (!it || used[it.key]) return;
@@ -2076,7 +2107,7 @@ function mdtSetRowsLink(year, sgId, actId, idx, items) {
       idx = mdtEntryAt(a, idx);
       mdtFillLink(a.resultEntries[idx], it);
     } else {
-      var e = asPlan ? mdtNewPlanEntry(a) : { date: '', text: '', value: 0 };
+      var e = mdtNewPlanEntry(a);
       mdtFillLink(e, it);
       a.resultEntries.push(e);
     }
@@ -2086,38 +2117,33 @@ function mdtSetRowsLink(year, sgId, actId, idx, items) {
   mdtRenderPerfModalBody(year, sgId, actId);
 }
 
-//  idx = resultEntries 의 원래 자리(수정·삭제용). 빈 줄은 끝 자리('+ Result') · MDT_NEW_PLAN('+ Plan')
-//  newKind = '' (있는 줄) · 'rec' (+실적 빈 줄) · 'plan' (+계획 빈 줄)
+//  idx = resultEntries 의 원래 자리(수정·삭제용). 빈 줄은 끝 자리(isNew)
 //  mode = 'cum'(일자·내용) · 'sum'(+ 값) · 'goal'(+ 값 · 판정) — mdtResultMode
-//  맨 앞 칸(예전 '#')은 '실천' — 기록 줄 ✓ / 계획 줄은 눌러 체크하는 네모(mdtPlanToggle)
-//  계획 줄의 일자 칸: 실천 전에는 계획 일자(planDate)를, 실천한 뒤에는 실천일(date)을 고친다.
-function mdtResultRowHtml(yr, sgId, a, idx, e, newKind, mode) {
+//  맨 앞 칸은 눌러 체크하는 네모(mdtPlanToggle) — 체크 없음 = 계획, 체크 = 실적
+//  일자 칸: 체크 전에는 계획 일자(planDate)를, 체크한 뒤에는 실천일(date)을 고친다.
+function mdtResultRowHtml(yr, sgId, a, idx, e, isNew, mode) {
   var isGoal = (mode === 'goal'), showVal = (mode === 'goal' || mode === 'sum');
-  var isNew = !!newKind;
   var arg = yr + ',' + sgId + ',' + a.id + ',' + idx;
   var chg = 'mdtResultRowChange(' + arg + ',';
   var v = mdtEntryView(e);
-  var isPlan = v.plan || newKind === 'plan';
+  var on = mdtEntryOn(a, e, v);
   var value = e ? e.value : '';
   var has = (value !== '' && value !== null && value !== undefined);
-  var meets = isGoal && has && (!v.plan || v.done) && mdtValueMeets(a, value);   // 실천 전 계획의 값은 판정하지 않는다
+  var meets = isGoal && has && on && mdtValueMeets(a, value);   // 체크 전(계획)의 값은 판정하지 않는다
   var planTip = v.plan ? ('Plan ' + (v.planDate || 'No date') + (v.done ? ' · done ' + v.date : (v.overdue ? ' · overdue' : ''))) : '';
   // 실천 칸
   var chk;
-  if (newKind === 'rec')       chk = '<span class="c-idx mdt-new-lbl">+ Result</span>';
-  else if (newKind === 'plan') chk = '<span class="c-idx mdt-new-lbl is-plan">+ Plan</span>';
-  else if (v.plan) {
+  if (isNew) chk = '<span class="c-idx mdt-new-lbl" aria-hidden="true">+</span>';
+  else {
     var linkedLive = v.linked && !v.missing && mdtEntryKey(e);
-    chk = '<button type="button" class="c-idx mdt-plan-chk' + (v.done ? ' on' : '') + (v.overdue ? ' late' : '') + '"'
-      + ' title="' + escMdt(planTip + ' — ' + (linkedLive
+    chk = '<button type="button" class="c-idx mdt-plan-chk' + (on ? ' on' : '') + (v.overdue ? ' late' : '') + '"' + (v.linked && !mdtEntryKey(e) ? ' disabled' : '')
+      + ' aria-label="Done" title="' + escMdt((planTip ? planTip + ' — ' : '') + (linkedLive
           ? (v.done ? 'Mark the linked ' + (v.kind === 'step' ? 'to-do' : 'task') + ' not done' : 'Mark the linked ' + (v.kind === 'step' ? 'to-do' : 'task') + ' done')
-          : (v.done ? 'Mark not done' : 'Mark done today'))) + '"'
-      + ' aria-pressed="' + v.done + '" onclick="mdtPlanToggle(' + arg + ')">' + (v.done ? '✓' : '') + '</button>';
-  } else {
-    chk = '<span class="c-idx mdt-rec-chk" title="' + (v.date ? 'Result' : 'No date — not counted') + '">' + (v.date ? '✓' : '') + '</span>';
+          : (on ? 'Result — click to make it a plan' : 'Plan — click to count it as a result'))) + '"'
+      + ' aria-pressed="' + on + '" onclick="mdtPlanToggle(' + arg + ')">' + (on ? '✓' : '') + '</button>';
   }
-  var tag = !v.plan ? '' : '<span class="mdt-plan-tag' + (v.done ? ' is-done' : (v.overdue ? ' is-late' : '')) + '" title="' + escMdt(planTip) + '">'
-    + (v.overdue ? 'Overdue' : 'Plan') + '</span>';
+  // 계획인지는 네모가 말해 준다 — 이름표는 지난 계획에만
+  var tag = v.overdue ? '<span class="mdt-plan-tag is-late" title="' + escMdt(planTip) + '">Overdue</span>' : '';
   // 구분 — ✎ 직접 입력 / 🔗 Task · To Do 연동
   var srcBtn = '<button type="button" class="c-src mdt-perf-src' + (v.linked ? ' on' : '') + '"'
     + ' title="' + (v.linked ? 'Linked — click to type instead' : 'Typed — click to link a task or to-do') + '"'
@@ -2134,7 +2160,7 @@ function mdtResultRowHtml(yr, sgId, a, idx, e, newKind, mode) {
     //  계획 줄이 아직 실천 전이면 일자 칸은 계획 일자 — 이건 사용자가 정한 값이라 고칠 수 있다.
     var picked = !!mdtEntryKey(e);
     var open = !!(_mdtPick && _mdtPick.idx === idx);
-    if (v.plan && !v.done) dateCell = dateInput(v.planDate, 'planDate', 'Plan date');
+    if (!on && picked && !v.missing) dateCell = dateInput(v.planDate, 'planDate', 'Plan date');
     else dateCell = '<span class="c-date mdt-perf-datero' + (v.date ? '' : ' is-open') + '"' + (planTip ? ' title="' + escMdt(planTip) + '"' : '') + '>'
       + (v.date ? escMdt(v.date) : (v.missing ? '—' : (picked ? 'Open' : ''))) + '</span>';
     var inner;
@@ -2152,12 +2178,11 @@ function mdtResultRowHtml(yr, sgId, a, idx, e, newKind, mode) {
     textCell = '<button type="button" class="c-text mdt-perf-pick' + (open ? ' is-open' : '') + '"'
       + ' title="Search tasks and to-dos" onclick="mdtPickToggle(' + idx + ')">' + inner + tag + '</button>';
   } else {
-    if (isPlan) dateCell = (v.done ? dateInput(v.date, 'date', 'Done date') : dateInput(v.planDate, 'planDate', 'Plan date'));
-    else        dateCell = dateInput(v.date, 'date', 'YYYY-MM-DD');
-    var txt = '<input type="text" class="mdt-perf-txt" value="' + escMdt(v.text) + '" placeholder="' + (newKind === 'plan' ? 'Plan' : 'Note') + '" onchange="' + chg + '\'text\',this.value)">';
+    dateCell = on ? dateInput(v.date, 'date', 'YYYY-MM-DD') : dateInput(v.planDate, 'planDate', 'YYYY-MM-DD');
+    var txt = '<input type="text" class="mdt-perf-txt" value="' + escMdt(v.text) + '" placeholder="Note" onchange="' + chg + '\'text\',this.value)">';
     textCell = tag ? '<span class="c-text mdt-perf-txtwrap">' + txt + tag + '</span>' : txt.replace('class="mdt-perf-txt"', 'class="c-text mdt-perf-txt"');
   }
-  return '<div class="mdt-perf-tr' + (isNew ? ' is-new' : '') + (isPlan ? ' is-plan' : '') + (v.plan && v.done ? ' is-done' : '') + (v.overdue ? ' is-late' : '')
+  return '<div class="mdt-perf-tr' + (isNew ? ' is-new' : '') + (!isNew && !on ? ' is-plan' : '') + (v.overdue ? ' is-late' : '')
     + (meets ? ' is-ok' : '') + (v.missing ? ' is-gone' : '') + '">'
     + chk
     + srcBtn
@@ -2168,7 +2193,7 @@ function mdtResultRowHtml(yr, sgId, a, idx, e, newKind, mode) {
           + '" placeholder="0" onchange="' + chg + '\'value\',this.value)">'
         : '')
     + (isGoal
-        ? '<span class="c-ok mdt-perf-ok">' + (has && (!v.plan || v.done) ? (meets ? 'Met' : 'Not met') : '') + '</span>'
+        ? '<span class="c-ok mdt-perf-ok">' + (has && on ? (meets ? 'Met' : 'Not met') : '') + '</span>'
         : '')
     + (isNew ? '<span class="c-del"></span>'
              : '<button class="c-del mdt-perf-del" title="Delete" aria-label="Delete" onclick="mdtDelResultRow(' + arg + ')">✕</button>')
@@ -2209,8 +2234,9 @@ function mdtResultRowChange(year, sgId, actId, idx, field, value) {
   var m = getMdt(year); if (!m) return;
   var sg = m.subGoals.find(function(s){ return s.id === sgId; }); if (!sg) return;
   var a = sg.actions.find(function(x){ return x.id === actId; }); if (!a) return;
-  idx = mdtEntryAt(a, idx);   // 빈 행('+ Result' · '+ Plan') → 실제 행
+  idx = mdtEntryAt(a, idx);   // 맨 아래 빈 행 → 실제 행
   var e = a.resultEntries[idx];
+  if (field === 'planDate') mdtEntryMakePlan(a, e);   // 체크 없는 예전 줄에 일자를 적어도 계획으로 남는다
   if (field === 'value') {
     // 계획 줄의 값을 지우면 0 이 아니라 빈 값 — 목표 유형이 0 을 실적 값으로 읽지 않게
     e.value = (mdtEntryIsPlan(e) && String(value).trim() === '') ? '' : (+value || 0);
@@ -2236,8 +2262,9 @@ function mdtDelResultRow(year, sgId, actId, idx) {
   mdtRenderPerfModalBody(year, sgId, actId);
 }
 
-// ── 계획 실천 체크 ──
-//  · 직접 입력 계획: 체크 = 실천일(date)에 오늘(사용자 결정: 체크한 날) · 풀기 = 실천일을 비운다.
+// ── 체크 = 계획 ↔ 실적 ──
+//  · plan 이 없는 예전 실적 줄도 체크를 풀 수 있다 — 그 일자를 계획 일자로 옮기고 계획 줄로 바꾼다.
+//  · 직접 입력 계획: 체크 = 실천일(date)에 오늘(사용자 결정: 체크한 날, 지난 실적을 적은 줄은 적은 날짜 — mdtDoneDateOf) · 풀기 = 실천일을 비운다.
 //  · 연동 계획: 연동한 Task · To Do 를 완료/완료 취소한다(묻고 나서) — 실천 여부는 그것이 정한다.
 //    완료 규칙은 다시 쓰지 않고 toggleComplete · toggleStep 을 부른다(10분 수행 시간 · Status 등 다른 화면과 같다).
 //  ⚠️ toggleComplete · toggleStep 은 renderTasks → renderMdtView 로 만다라트 화면을 처음부터 다시 그린다
@@ -2246,13 +2273,17 @@ var _mdtQuietRender = false;
 function mdtPlanToggle(year, sgId, actId, idx) {
   var a = mdtFindAction(year, sgId, actId); if (!a || !Array.isArray(a.resultEntries)) return;
   var e = a.resultEntries[idx];
-  if (!mdtEntryIsPlan(e)) return;
-  var v = mdtEntryView(e);
+  if (!e) return;
+  var v = mdtEntryView(e), on = mdtEntryOn(a, e, v);
+  if (v.linked && !mdtEntryKey(e)) return;   // 아직 안 고른 연동 줄
   if (v.linked && !v.missing && mdtEntryKey(e)) {
     var isStep = (v.kind === 'step'), name = mdtTaskText(isStep ? v.step : v.task);
     var what = (isStep ? 'To Do' : 'Task') + ' "' + name + '"';
     if (!confirm(v.done ? 'Linked ' + what + ': mark not done?'
                         : 'Linked ' + what + ': mark done today?')) return;
+    mdtEntryMakePlan(a, e);
+    if (on && !e.planDate) e.planDate = v.date;
+    saveMandalarts();   // 아래 완료 처리가 만다라트를 다시 읽는다
     var pid = e.id;
     _mdtQuietRender = true;
     try {
@@ -2263,7 +2294,9 @@ function mdtPlanToggle(year, sgId, actId, idx) {
     var e2 = a && (a.resultEntries || []).find(function(x) { return x && x.id === pid; });
     if (e2) { var nv = mdtEntryView(e2); e2.date = nv.date; e2.text = nv.text; }
   } else {
-    e.date = v.done ? '' : mdtTodayKey();
+    mdtEntryMakePlan(a, e);
+    if (on) { if (!e.planDate) e.planDate = v.date; e.date = ''; }
+    else e.date = mdtDoneDateOf(e);
   }
   saveMandalarts();
   mdtRenderPerfModalBody(year, sgId, actId);
@@ -2276,6 +2309,104 @@ function mdtFindPlan(year, sgId, actId, pid) {
   var list = Array.isArray(a.resultEntries) ? a.resultEntries : [];
   for (var i = 0; i < list.length; i++) if (mdtEntryIsPlan(list[i]) && list[i].id === pid) return { m: m, sg: sg, a: a, e: list[i], idx: i };
   return null;
+}
+
+// ── 🌱🔗 습관형 ↔ Task · To Do 연동 (2026-12-15, 사용자 요청) ──────────
+//  날짜 직접 체크(habitLog)는 그대로 두고, 연동한 Task · To Do 의 '완료일' 도 그 날 한 것으로 센다.
+//   a.habitLinks = { 'task:<id>' | 'step:<taskId>:<id>' : { src, taskId, stepId?, date, text } }
+//   · 배열이 아니라 객체다 — 두 기기에서 서로 다른 것을 걸어도 병합(_deepMerge3)이 합집합이 된다.
+//   · 살아있는 참조 — 완료를 풀면 그 날이 빠지고, 안 끝난 것은 끝나는 순간 들어온다. 지워지면 떠 둔 사본(date · text).
+//   · 같은 날에 여럿이 끝났어도 하루로 센다(습관은 날 수).
+//  ⚠️ 습관의 '한 날' 을 읽을 때는 a.habitLog 가 아니라 mdtHabitLog(a) 를 쓸 것. 쓰기(직접 체크)만 habitLog 다.
+//  ⚠️ 폰 위젯도 같은 규칙이다: native-bridge.js buildHabits · MandalartPerf.habitLog · WidgetCloud.buildHabits.
+function mdtHabitLinkList(a) {
+  var o = a && a.habitLinks;
+  if (!o || typeof o !== 'object') return [];
+  return Object.keys(o).filter(function(k) { return o[k] && mdtEntryKey(o[k]); }).map(function(k) {
+    return { key: k, e: o[k], v: mdtEntryView(o[k]) };
+  });
+}
+function mdtHabitLog(a) {
+  var own = (a && a.habitLog) || {};
+  var list = mdtHabitLinkList(a);
+  if (!list.length) return own;
+  var out = Object.assign({}, own);
+  list.forEach(function(x) { if (mdtDateValid(x.v.date)) out[x.v.date] = true; });
+  return out;
+}
+// 날짜 → 그 날을 채운 연동 항목 이름들
+function mdtHabitLinkDays(a) {
+  var out = {};
+  mdtHabitLinkList(a).forEach(function(x) {
+    if (mdtDateValid(x.v.date)) (out[x.v.date] = out[x.v.date] || []).push(x.v.text || 'Linked');
+  });
+  return out;
+}
+function mdtHabitLinkAdd(year, sgId, actId, items) {
+  var a = mdtFindAction(year, sgId, actId); if (!a || !items || !items.length) return;
+  if (!a.habitLinks || typeof a.habitLinks !== 'object') a.habitLinks = {};
+  items.forEach(function(it) {
+    if (!it || a.habitLinks[it.key]) return;
+    var e = {}; mdtFillLink(e, it);
+    a.habitLinks[it.key] = e;
+  });
+  _mdtPick = null;
+  mdtHabitLinksChanged(year, sgId, actId);
+}
+function mdtHabitLinkDel(year, sgId, actId, key) {
+  var a = mdtFindAction(year, sgId, actId); if (!a || !a.habitLinks) return;
+  delete a.habitLinks[key];
+  mdtHabitLinksChanged(year, sgId, actId);
+}
+function mdtHabitLinksChanged(year, sgId, actId) {
+  saveMandalarts();
+  mdtRenderPerfModalBody(year, sgId, actId);
+  if (typeof renderHomeHabitWidget === 'function') renderHomeHabitWidget();
+}
+// 사본(완료일 · 이름) 맞추기 — 나중에 그 Task 가 지워져도 한 날이 남는다. 바뀐 것이 있을 때만 true
+function mdtHabitLinkSync(a) {
+  var ch = false;
+  mdtHabitLinkList(a).forEach(function(x) {
+    if (x.v.missing || (x.e.date === x.v.date && x.e.text === x.v.text)) return;
+    x.e.date = x.v.date; x.e.text = x.v.text; ch = true;
+  });
+  return ch;
+}
+function mdtHabitPickOpen() {
+  if (_mdtPick) { mdtPickClose(); return; }
+  _mdtPick = { habit: true, idx: -1, q: '', kind: 'all', hi: 0, list: [], revert: false, sel: {} };
+  mdtPickRerender();
+  mdtPickFocus();
+}
+// 습관 창의 연동 칸 — 걸린 목록 + 고르기 창
+function mdtHabitLinksHtml(yr, sgId, a) {
+  var list = mdtHabitLinkList(a), days = {};
+  list.forEach(function(x) { if (x.v.date && x.v.date.indexOf(yr + '-') === 0) days[x.v.date] = 1; });
+  var nDay = Object.keys(days).length;
+  // 안 끝난 것 먼저, 끝난 것은 최근 것이 위
+  list.sort(function(p, q) {
+    if (!p.v.date !== !q.v.date) return p.v.date ? 1 : -1;
+    return p.v.date < q.v.date ? 1 : (p.v.date > q.v.date ? -1 : 0);
+  });
+  var open = !!(_mdtPick && _mdtPick.habit);
+  var rows = list.map(function(x) {
+    var v = x.v, other = v.date && v.date.indexOf(yr + '-') !== 0;
+    return '<div class="mdt-hl-row' + (v.date ? '' : ' is-open') + (v.missing ? ' is-gone' : '') + '">'
+      + '<span class="mdt-pk-ico ' + (v.kind === 'step' ? 'step' : 'task') + '" title="' + (v.kind === 'step' ? 'To Do' : 'Task') + '"></span>'
+      + '<span class="mdt-hl-date"' + (other ? ' title="Not in ' + yr + ' — not counted here"' : '') + '>' + (v.date ? escMdt(v.date) : (v.missing ? '—' : 'Open')) + '</span>'
+      + '<span class="mdt-pk-main"><span class="mdt-pk-title">' + (v.missing ? 'Deleted · ' : '') + escMdt(v.text) + '</span>'
+      +   (v.kind === 'step' && v.task ? '<span class="mdt-pk-sub">↳ ' + escMdt(mdtTaskText(v.task)) + '</span>' : '') + '</span>'
+      + '<button type="button" class="mdt-perf-del" title="Unlink" aria-label="Unlink" data-key="' + escMdt(x.key) + '"'
+      +   ' onclick="mdtHabitLinkDel(' + yr + ',' + sgId + ',' + a.id + ',this.dataset.key)">✕</button>'
+      + '</div>';
+  }).join('');
+  return '<div class="mdt-hl">'
+    + '<div class="mdt-hl-head"><span class="mdt-hl-t">Linked tasks</span>'
+    +   (list.length ? '<span class="mdt-hl-n">' + list.length + ' · ' + nDay + (nDay === 1 ? ' day' : ' days') + '</span>' : '')
+    +   '<button type="button" class="mdt-hl-add" aria-expanded="' + open + '" onclick="mdtHabitPickOpen()">+ Link task or to-do</button></div>'
+    + (open ? mdtPickPanelHtml() : '')
+    + (rows ? '<div class="mdt-hl-list">' + rows + '</div>' : '')
+    + '</div>';
 }
 
 // ── 습관형 모달: 주 N회 · 성공기준% + 1~12월 날짜 달력 ──
@@ -2291,13 +2422,14 @@ function mdtBuildHabitModalBody(m, sg, a) {
     +   ' onchange="saveActF(' + yr + ',' + sgId + ',' + a.id + ',\'successThreshold\',+this.value);' + save + '">'
     + '<span class="mdt-perf-hint">% of weeks</span>'
     + '</div>';
-  return mdtPerfModalHead(m, sg, a) + head + mdt12MonthCalHtml(yr, sgId, a);
+  return mdtPerfModalHead(m, sg, a) + head + mdtHabitLinksHtml(yr, sgId, a) + mdt12MonthCalHtml(yr, sgId, a);
 }
 
 
 // 1~12월 미니 캘린더 (클릭 시 toggleHabitDay)
 function mdt12MonthCalHtml(year, sgId, a) {
-  var log = a.habitLog || {};
+  var log = mdtHabitLog(a);
+  var linkDays = mdtHabitLinkDays(a);
   var today = new Date();
   var DOW = ['S','M','T','W','T','F','S'];
   var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -2313,8 +2445,8 @@ function mdt12MonthCalHtml(year, sgId, a) {
       var isFuture = cd > today;
       var isDone = !!log[dKey];
       var isToday = (d === today.getDate() && mo === today.getMonth() && year === today.getFullYear());
-      var cls = 'mc-cell' + (isDone ? ' mc-done' : '') + (isToday ? ' mc-today' : '') + (isFuture ? ' mc-future' : '');
-      cells += '<span class="' + cls + '"' + (isFuture ? '' : ' onclick="toggleHabitDay(' + year + ',' + sgId + ',' + a.id + ',\'' + dKey + '\')"') + '>' + d + '</span>';
+      var cls = 'mc-cell' + (isDone ? ' mc-done' : '') + (linkDays[dKey] ? ' mc-linked' : '') + (isToday ? ' mc-today' : '') + (isFuture ? ' mc-future' : '');
+      cells += '<span class="' + cls + '"' + (linkDays[dKey] ? ' title="' + escMdt(linkDays[dKey].join(' · ')) + '"' : '') + (isFuture ? '' : ' onclick="toggleHabitDay(' + year + ',' + sgId + ',' + a.id + ',\'' + dKey + '\')"') + '>' + d + '</span>';
     }
     months += '<div class="mc-month"><div class="mc-title">' + MONTHS[mo] + '</div><div class="mc-grid">' + cells + '</div></div>';
   }
@@ -2405,7 +2537,7 @@ function fmtHabitKey(d) {
 }
 
 function calcHabitStats(a, year) {
-  var log = a.habitLog || {};
+  var log = mdtHabitLog(a);
   var today = new Date();
   // 연속일수
   var streak = 0;
@@ -2503,7 +2635,7 @@ function buildHabitCalendar(year, sgId, a) {
 
 // 월간 그리드
 function _buildHabitMonthGrid(year, sgId, a, key, S) {
-  var log = a.habitLog || {};
+  var log = mdtHabitLog(a);
   var today = new Date();
   var view = mdtCalView[key] || { y: today.getFullYear(), m: today.getMonth() };
   var yr = view.y, mo = view.m;
@@ -2711,6 +2843,9 @@ function toggleHabitDay(year, sgId, actId, dateKey) {
   var m = getMdt(year); if (!m) return;
   var sg = m.subGoals.find(function(s) { return s.id === sgId; }); if (!sg) return;
   var a  = sg.actions.find(function(x) { return x.id === actId; }); if (!a) return;
+  // 연동한 Task · To Do 가 채운 날은 여기서 못 푼다 — 무엇이 채웠는지 알려 준다
+  var by = mdtHabitLinkDays(a)[dateKey];
+  if (by) { if (typeof showNbToast === 'function') showNbToast('Done by linked "' + by[0] + '"' + (by.length > 1 ? ' +' + (by.length - 1) : '')); return; }
   if (!a.habitLog) a.habitLog = {};
   if (a.habitLog[dateKey]) delete a.habitLog[dateKey];
   else a.habitLog[dateKey] = true;

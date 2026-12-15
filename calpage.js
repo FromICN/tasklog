@@ -347,7 +347,7 @@ function _calDoneDay(o) {
   return null;
 }
 // 완료 표시 자리 = 종료 시각 (2026-12-11 사용자 요청): 끝낸 To Do 는 '마지막 수행 시간이 끝난 시각' 에 놓는다.
-//  수행 시간이 없으면 예전 기록의 완료 시각, 그것도 모르면 완료일([YYMMDD])에 종일로. Task 는 수행 시간이 없으므로 완료일 그대로다.
+//  수행 시간이 없으면 예전 기록의 완료 시각, 그것도 모르면 완료일([YYMMDD])에 종일로. Task 는 아래 _calTaskDonePlace.
 //  수행 시간이 자정(00:00)에 끝났으면 그 전날로 본다.
 //  완료일([YYMMDD] · completedAt)도 마지막 수행 시간을 따른다(script.js stepSyncEnd) — 그래서 대개 같은 날이다.
 //  ⚠️ 폰 월간 위젯도 같은 규칙 — native-bridge.js doneDayOf · WidgetCloud.doneDayOf (셋을 같이 고칠 것)
@@ -358,6 +358,21 @@ function _calStepEnd(s) {
   if (L) return { date: L.b, hasTime: true };
   var d = _calDoneDay(s);
   return d ? { date: d, hasTime: false } : null;
+}
+// 끝낸 Task 의 자리 (2026-12-15 사용자 요청: 시간이 지정된 Task 는 끝난 뒤에도 주 보기의 시간 칸에)
+//  날은 예전 그대로 완료일이다. 그 안에서 —
+//   · 지정한 시간(_calTaskPlace)이 완료일과 같은 날이면 그 시간 그대로(시작~마감이면 그 사이)
+//   · 다른 날 끝냈으면 완료 시각(completedAt)에. 시각을 모르면 종일
+//   · 시간이 없는 Task · 여러 날 막대(calBar)는 예전처럼 완료일에 종일
+function _calTaskDonePlace(t, day) {
+  var out = { date: day, hasTime: false, anchor: 'done' }, key = _calKey(day);
+  var p = _calTaskPlace(t);
+  if (!p || !p.hasTime || (t.calBar && _calTaskBar(t))) return out;
+  if (_calKey(p.date) === key) return { date: p.date, end: p.end, hasTime: true, anchor: 'done' };
+  var c = t.completedAt ? new Date(t.completedAt) : null;
+  // 정확히 00:00:00 = 날짜만 아는 완료 (_calLegacyAt 과 같은 규칙)
+  if (c && !isNaN(c.getTime()) && _calKey(c) === key && (c.getHours() || c.getMinutes() || c.getSeconds())) return { date: c, hasTime: true, anchor: 'done' };
+  return out;
 }
 // 끝난 Task · To Do 의 달력 날짜 (주간업무 글 — recap.js rcReport 가 달력과 같은 날로 센다)
 function _calDoneDate(o) {
@@ -376,7 +391,7 @@ function calCollectItems() {
   mdtAllTasks().forEach(function (t) {
     var color = calTaskColor(t), keys = _calItemKeys(t);
     var tDone = t.completed ? _calDoneDay(t) : null;
-    var place = tDone ? { date: tDone, hasTime: false, anchor: 'done' } : (_calTaskBar(t) || _calTaskPlace(t));
+    var place = tDone ? _calTaskDonePlace(t, tDone) : (_calTaskBar(t) || _calTaskPlace(t));
     if (place) out.push({ kind: 'task', taskId: t.id, title: _calCleanTitle(t.text), color: color, keys: keys, date: place.date, end: place.end, anchor: place.anchor, hasTime: place.hasTime, done: !!t.completed, bar: !!t.calBar });
     (t.steps || []).forEach(function (s) {
       var sEnd = s.completed ? _calStepEnd(s) : null;
@@ -475,7 +490,7 @@ function calPlanDone(year, sgId, actId, pid) {
   calPopClose(true);
   var f = mdtFindPlan(year, sgId, actId, pid);
   if (!f || f.e.date) return;
-  f.e.date = _calKey(new Date());   // 체크한 날 = 실천일 (만다라트 실적 창과 같은 규칙)
+  f.e.date = (typeof mdtDoneDateOf === 'function') ? mdtDoneDateOf(f.e) : _calKey(new Date());   // 만다라트 실적 창의 체크와 같은 규칙
   saveMandalarts();
   _calToast('Plan done · ' + (String(f.e.text || '').trim() || f.a.text || ''));
   calRefresh();

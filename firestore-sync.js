@@ -103,7 +103,7 @@ var FS_VIEW_DEPS = {
   mvv:       ['tasklog-mvv-data'],
   wheel:     ['my-tasklog-mandalart', 'my-tasklog-lifewheel', 'my-tasklog-corevalues'],
   mandalart: ['my-tasklog-data', 'my-tasklog-mandalart', 'my-tasklog-lifewheel'],
-  habit:     ['my-tasklog-mandalart'],
+  habit:     ['my-tasklog-data', 'my-tasklog-mandalart'],   // 습관이 Task · To Do 를 연동한다(2026-12-15)
   wbs:       ['my-tasklog-data', 'my-tasklog-mandalart', 'my-tasklog-lifewheel'],
   // Section 색·필터가 만다라트를 읽는다 (WEEK · CALENDAR · Gantt 는 2026-12-11 에 메뉴 셋으로 나뉘었다)
   week:      ['my-tasklog-data', 'my-tasklog-mandalart'],

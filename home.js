@@ -634,8 +634,8 @@ function renderHomeHabitWidget() {
   // 정렬: 가나다순 · 단, 오늘 달성한 습관은 하단으로
   habits = habits.slice().sort(function(x, y) {
     var tk = fmtKey(today);
-    var xd = !!(x.a && x.a.habitLog && x.a.habitLog[tk]);
-    var yd = !!(y.a && y.a.habitLog && y.a.habitLog[tk]);
+    var xd = !!(x.a && mdtHabitLog(x.a)[tk]);
+    var yd = !!(y.a && mdtHabitLog(y.a)[tk]);
     if (xd !== yd) return xd ? 1 : -1;
     return (x.a.text || '').localeCompare(y.a.text || '', 'ko');
   });
@@ -647,7 +647,7 @@ function renderHomeHabitWidget() {
     for (var j=6; j>=0; j--) {
       var day=new Date(base.getTime()); day.setDate(base.getDate()-j);
       var src=homeHabitOfYear(all, h, day.getFullYear());
-      var dk=fmtKey(day), done=!!(src && src.a.habitLog && src.a.habitLog[dk]), isToday=(j===0);
+      var dk=fmtKey(day), done=!!(src && mdtHabitLog(src.a)[dk]), isToday=(j===0);
       var cls='habit-dot'+(done?' done':'')+(isToday?' today':'')+(src?'':' future');
       var oc=src ? ' onclick="hpToggleHabitDay(\''+src.m.year+'\','+src.sg.id+','+src.a.id+',\''+dk+'\')"' : '';
       // 2026-12-14: 참고 페이지처럼 요일 글자는 맨 위 한 줄(.habit-head)로 빼고, 칸은 동그라미 — 한 날 = 채운 원 + 흰 체크

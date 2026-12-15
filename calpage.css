@@ -268,6 +268,9 @@
 }
 /* 시간 칸 안에서는 시각 한 줄 + 제목 여러 줄 — 한 줄에 몰면 제목이 거의 안 보인다 */
 .tlc-fc .fc-timegrid-event .tlc-ev { flex-wrap: wrap; align-items: center; align-content: flex-start; height: 100%; overflow: hidden; line-height: 15px; }
+/* 주 보기: 긴 제목이 표시(○ · □) 아래 줄로 밀려 잘리지 않게 (2026-12-15) */
+.tlc-fc .fc-timegrid-event .tlc-ev.tlc-ev-wk { flex-wrap: nowrap; align-items: flex-start; }
+.tlc-fc .fc-timegrid-event.tlc-item.tlc-is-done { opacity: .7; }
 .tlc-fc .fc-timegrid-event .tlc-tt { flex: 1 1 100%; white-space: normal; }
 .tlc-fc .fc-event.tlc-google,
 .tlc-fc .fc-event.tlc-bar { cursor: pointer; }

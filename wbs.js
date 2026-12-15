@@ -1661,6 +1661,12 @@ function wbsMdtRelinkTask(oldTaskId, newTaskId, stepId) {
           if (!e || e.src !== 'task' || e.taskId !== oldTaskId) return;
           e.src = 'step'; e.taskId = newTaskId; e.stepId = stepId; n++;
         });
+        // 습관형 연동(habitLinks — 열쇠가 곧 가리키는 것)도 같이 옮긴다
+        var hl = a.habitLinks, ok = 'task:' + oldTaskId;
+        if (hl && hl[ok]) {
+          hl['step:' + newTaskId + ':' + stepId] = Object.assign({}, hl[ok], { src: 'step', taskId: newTaskId, stepId: stepId });
+          delete hl[ok]; n++;
+        }
       });
     });
   });
@@ -1799,6 +1805,11 @@ function wbsUndoTaskToStep() {
               if (!e || e.src !== 'step' || e.taskId !== u.destId || e.stepId !== u.stepId) return;
               e.src = 'task'; e.taskId = u.src.id; delete e.stepId; back++;
             });
+            var hl = a.habitLinks, sk = 'step:' + u.destId + ':' + u.stepId;
+            if (hl && hl[sk]) {
+              var he = Object.assign({}, hl[sk], { src: 'task', taskId: u.src.id }); delete he.stepId;
+              hl['task:' + u.src.id] = he; delete hl[sk]; back++;
+            }
           });
         });
       });

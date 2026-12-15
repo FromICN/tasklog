@@ -128,7 +128,7 @@ function htListHtml(year, habits, cur) {
     var key = htKeyOf(h);
     var stat = htStat(a, year);
     var color = sg.color || 'var(--brand-primary)';
-    var doneToday = !!(a.habitLog && a.habitLog[todayKey]);
+    var doneToday = !!mdtHabitLog(a)[todayKey];
     var freq = Math.max(1, +a.habitWeeklyTarget || 1) + '× a week';
 
     return '<button class="ht-item' + (key === curKey ? ' active' : '') + '"'
@@ -161,7 +161,7 @@ function htStat(a, year) {
 
 // 오늘 기준 연속 달성일 (연도와 무관 — 지금 이어지고 있는 길이)
 function htStreak(a) {
-  var log = a.habitLog || {};
+  var log = mdtHabitLog(a);
   var fmt = (typeof fmtHabitKey === 'function') ? fmtHabitKey : null;
   if (!fmt) return 0;
   var streak = 0, today = new Date();
@@ -190,6 +190,7 @@ function htCalAreaHtml(year, h) {
     +   htStatChip('Done', stat.done + ' / ' + stat.total + stat.unit)
     +   htStatChip('Rate', stat.rate + '%', stat.rate >= thr ? 'ok' : '')
     +   htStatChip('Streak', htStreak(a) + 'd')
+    +   '<button type="button" class="mdt-hl-add ht-link-btn" onclick="mdtOpenPerfModal(' + year + ',' + sg.id + ',' + a.id + ')">Link tasks</button>'
     + '</div>'
     + '</div>';
 
@@ -209,7 +210,7 @@ function htStatChip(label, value, cls) {
 var HT_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
 function htMonthHtml(year, h, mo) {
-  var a = h.a, log = a.habitLog || {};
+  var a = h.a, log = mdtHabitLog(a), linkDays = mdtHabitLinkDays(a);
   var today = new Date(); today.setHours(0, 0, 0, 0);
   var daysInMonth = new Date(year, mo + 1, 0).getDate();
   var firstDowSun = new Date(year, mo, 1).getDay();
@@ -232,11 +233,13 @@ function htMonthHtml(year, h, mo) {
 
     var cls = 'ht-cell'
       + (isDone   ? ' is-done'   : '')
+      + (linkDays[dKey] ? ' is-linked' : '')
       + (isToday  ? ' is-today'  : '')
       + (isFuture ? ' is-future' : '');
     var oc = isFuture ? ''
       : ' onclick="htToggle(' + year + ',' + h.sg.id + ',' + a.id + ',\'' + dKey + '\')"';
-    cells += '<div class="' + cls + '"' + oc + '>' + d + '</div>';
+    var tip = linkDays[dKey] ? ' title="' + htEsc(linkDays[dKey].join(' · ')).replace(/"/g, '&quot;') + '"' : '';
+    cells += '<div class="' + cls + '"' + tip + oc + '>' + d + '</div>';
   }
 
   var dowRow = dows.map(function(x, idx) {

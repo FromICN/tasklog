@@ -2751,9 +2751,8 @@ body .tlc-btn.tlc-report:hover:not(:disabled) { background: color-mix(in srgb, v
   .mdt-perf-tbl.has-goal .mdt-plan-tag,
   .mdt-perf-tbl.has-val .mdt-plan-tag { display: none; }
 }
-.mdt-perf-tr .mdt-rec-chk { color: var(--success); font-size: var(--fs-sm); font-weight: 700; }
-.mdt-perf-tr .mdt-new-lbl { font-size: 10px; font-weight: 700; color: var(--brand-primary); white-space: nowrap; letter-spacing: -0.02em; }
-.mdt-perf-tr .mdt-new-lbl.is-plan { color: var(--text-2); }
+.mdt-perf-tr .mdt-new-lbl { font-size: 15px; font-weight: 400; color: var(--text-3); white-space: nowrap; letter-spacing: -0.02em; }
+.mdt-perf-tr .mdt-plan-chk:disabled { opacity: .4; cursor: default; }
 .mdt-perf-tr .mdt-plan-chk {
   justify-self: center; display: inline-flex; align-items: center; justify-content: center;
   width: 20px; height: 20px; padding: 0; box-sizing: border-box;
@@ -3574,3 +3573,25 @@ body:not(.light-mode) #rctrk-body .rct-wk { border-color: #4A4A48 !important; }
   body #topbar .topbar-left { flex: 1 1 auto; min-width: 0; }
   body .topbar-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 }
+/* ── 습관형 ↔ Task · To Do 연동 (mandalart.js '🌱🔗', 2026-12-15) ── */
+.mdt-hl { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 8px 0; }
+.mdt-hl-head { display: flex; align-items: center; gap: 8px; }
+.mdt-hl-t { font-size: var(--fs-sm); font-weight: 600; color: var(--text-1); }
+.mdt-hl-n { font-size: var(--fs-xs); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.mdt-hl-add {
+  margin-left: auto; border: 0; background: none; cursor: pointer; font: inherit; font-size: var(--fs-xs); font-weight: 600;
+  color: var(--brand-primary); padding: 4px 8px; border-radius: var(--radius-sm); white-space: nowrap;
+}
+.mdt-hl-add:hover { background: var(--surface-hover); }
+.ht-cal-stats .ht-link-btn { margin-left: 0; align-self: center; }
+.mdt-hl .mdt-pk-panel { margin-top: 6px; border-top: 0; border-radius: var(--radius-sm); }
+.mdt-hl-list { max-height: 168px; overflow-y: auto; margin-top: 4px; }
+.mdt-hl-row { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 0; }
+.mdt-hl-row + .mdt-hl-row { border-top: 1px solid var(--border); }
+.mdt-hl-date { flex: none; width: 74px; font-size: var(--fs-xs); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.mdt-hl-row .mdt-pk-title { font-size: var(--fs-sm); color: var(--text-1); }
+.mdt-hl-row.is-open .mdt-hl-date, .mdt-hl-row.is-gone .mdt-pk-title { color: var(--text-3); }
+/* 연동으로 채워진 날 — 직접 체크한 날과 같은 색에 아래 선 하나 */
+.mc-cell.mc-linked { box-shadow: inset 0 -2px 0 rgba(255,255,255,.75); }
+.mc-cell.mc-linked.mc-today { box-shadow: inset 0 -2px 0 rgba(255,255,255,.75), 0 0 0 1px var(--brand-primary); }
+.ht-cell.is-linked { box-shadow: inset 0 -2px 0 var(--success); }
