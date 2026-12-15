@@ -1065,8 +1065,9 @@ function hwbAddMemo() {
 // ============================================
 //  ✎ Memo 위젯 (2026-12-15 사용자 요청: 메모 추가 창만 있는 위젯)
 //  --------------------------------------------
-//  입력칸 하나가 위젯을 채운다. Enter 추가 · Shift+Enter 줄바꿈(폰은 Enter 줄바꿈 + Add 단추 — tlEnterSubmits).
-//  넣은 메모는 Web(Day) 의 Archiving 맨 위에 간다 — Web 위젯의 +Memo 와 같은 createNote.
+//  같은 날 다시 요청: "기존 Web 위젯의 +Memo 입력창만 남긴 형태로" — Web 위젯 위쪽 줄과 같은 칸 · 단추(.hwb-write …)를 그대로 쓴다.
+//  Enter 추가 · Shift+Enter 줄바꿈(폰은 Enter 줄바꿈 + 단추 — tlEnterSubmits), 120px 까지 늘어난다.
+//  넣은 메모는 Day(Web) 의 Archiving 맨 위 — Web 위젯의 hwbAddMemo 와 같은 createNote.
 //  다시 그려도(동기화 · 다른 위젯 저장) 적던 글과 커서를 잃지 않게 옮겨 담는다.
 // ============================================
 function renderHomeMemoWidget() {
@@ -1076,39 +1077,26 @@ function renderHomeMemoWidget() {
   var draft = prev ? prev.value : '';
   var hadFocus = !!(prev && document.activeElement === prev);
   var caret = hadFocus ? [prev.selectionStart, prev.selectionEnd] : null;
-  el.innerHTML = '<div class="hmw">'
-    + '<textarea class="hmw-inp" id="hmw-inp" aria-label="New memo (Enter to add, Shift+Enter for a new line)" autocomplete="off"'
-    + ' oninput="hmwSync()" onkeydown="if(tlEnterSubmits(event)){event.preventDefault();hmwAdd();}"></textarea>'
-    + '<div class="hmw-foot"><span class="hmw-done" id="hmw-done"></span>'
-    + '<button class="hmw-btn" id="hmw-btn" onclick="hmwAdd()" disabled>Add</button></div>'
+  el.innerHTML = '<div class="hwb-write hmw-write">'
+    + '<textarea class="hwb-write-inp" id="hmw-inp" rows="1" aria-label="New memo (Enter to add, Shift+Enter for a new line)"'
+    + ' autocomplete="off" oninput="tlAutosize(this, 120)"'
+    + ' onkeydown="if(tlEnterSubmits(event)){event.preventDefault();hmwAdd();}"></textarea>'
+    + '<button class="hwb-write-btn" onclick="hmwAdd()">+ Memo</button>'
     + '</div>';
   var inp = document.getElementById('hmw-inp');
-  if (draft) inp.value = draft;
+  if (draft) { inp.value = draft; tlAutosize(inp, 120); }
   if (hadFocus) { inp.focus(); try { inp.setSelectionRange(caret[0], caret[1]); } catch (e) {} }
-  hmwSync();
 }
-function hmwSync() {
-  var inp = document.getElementById('hmw-inp'), btn = document.getElementById('hmw-btn');
-  if (inp && btn) btn.disabled = !inp.value.trim();
-  var done = document.getElementById('hmw-done');
-  if (done && inp && inp.value) done.textContent = '';
-}
-var _hmwDoneT = null;
 function hmwAdd() {
   var inp = document.getElementById('hmw-inp');
   if (!inp || !inp.value.trim()) return;
   if (typeof loadNotes === 'function') loadNotes();     // 다른 기기에서 온 메모를 덮어쓰지 않게
   if (typeof createNote === 'function') createNote(inp.value.trim());
   inp.value = '';
-  inp.focus();
-  hmwSync();
+  inp.style.height = '';
   if (typeof renderHomeWebWidget === 'function') renderHomeWebWidget();   // 같은 판의 Web 위젯 Archiving 에도 바로
-  var done = document.getElementById('hmw-done');
-  if (done) {
-    done.textContent = 'Added to Archiving';
-    clearTimeout(_hmwDoneT);
-    _hmwDoneT = setTimeout(function () { var d = document.getElementById('hmw-done'); if (d) d.textContent = ''; }, 2000);
-  }
+  var again = document.getElementById('hmw-inp');
+  if (again) again.focus();
 }
 
 // ============================================
@@ -2116,7 +2104,7 @@ function hwFlowMode() { return window.innerWidth > 768; }
 //  · 세로: 줄 아래 빈칸을 끈다(그 줄 위젯 모두 같은 높이)
 //  저장된 줄이 없으면 판의 위젯 순서대로 두 개씩(넓은 위젯은 혼자) 줄을 만든다. 폰은 예전처럼 한 줄 격자.
 var HW_FLOW_H = { 'sched-widget': 340, 'cal-widget': 340, 'gantt-widget': 220, 'habit-widget': 280, 'focus-widget': 280,
-  'web-widget': 360, 'memo-widget': 160, 'rc-track-widget': 360, 'mandalart-widget': 320, 'wheel-widget': 320, 'rc-year-widget': 480, 'rc-habit-widget': 320 };
+  'web-widget': 360, 'memo-widget': 90, 'rc-track-widget': 360, 'mandalart-widget': 320, 'wheel-widget': 320, 'rc-year-widget': 480, 'rc-habit-widget': 320 };
 var HW_FLOW_MAX = 3, HW_FLOW_MINW = 180, HW_FLOW_MINH = 120, HW_FLOW_MAXH = 1400;
 function hwFlowDefH(id) { return HW_FLOW_H[id] || 300; }
 function hwFlowRows() {
