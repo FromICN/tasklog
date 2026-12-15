@@ -333,7 +333,36 @@ function buildTabDisplay() {
     + buildFontSizeBtn('medium', 'Medium')
     + buildFontSizeBtn('large', 'Large')
     + '</div>'
-    + buildPeriodSection();
+    + buildPeriodSection()
+    + buildPhoneWidgetSection();
+}
+
+// ── 폰 홈 화면 위젯 (2026-12-15 사용자 요청: Habit 위젯을 스크롤 대신 가로로 나누기) ──
+//  안드로이드 앱에서만 보인다. 값은 위젯이 읽는 CapacitorStorage 의 'widget.habitCols' 에 바로 쓴다
+//  (MainActivity 가 'widget.' 키가 바뀌면 위젯을 다시 그린다). 이 기기 전용 — 동기화 · 백업에 넣지 않는다.
+var HABIT_COLS_OPTS = [['1', 'Scroll'], ['2', '2 columns'], ['3', '3 columns'], ['auto', 'Fit']];
+function phoneHabitCols() {
+  var v = localStorage.getItem('widget-habit-cols');
+  return HABIT_COLS_OPTS.some(function (o) { return o[0] === v; }) ? v : '1';
+}
+function buildPhoneWidgetSection() {
+  if (tasklogRunEnv() !== 'Android app') return '';
+  var cur = phoneHabitCols();
+  return '<div class="settings-section-head">Phone widgets</div>'
+    + '<div class="settings-row-label" style="margin:0 0 6px;">Habits layout</div>'
+    + '<div class="font-size-group" id="set-habit-cols">'
+    + HABIT_COLS_OPTS.map(function (o) {
+        return '<button class="font-size-btn' + (o[0] === cur ? ' active' : '') + '" data-v="' + o[0] + '" onclick="settingsSetHabitCols(\'' + o[0] + '\')">' + o[1] + '</button>';
+      }).join('')
+    + '</div>';
+}
+function settingsSetHabitCols(v) {
+  try { localStorage.setItem('widget-habit-cols', v); } catch (e) {}
+  try {
+    var P = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Preferences;
+    if (P) P.set({ key: 'widget.habitCols', value: v });
+  } catch (e) {}
+  document.querySelectorAll('#set-habit-cols .font-size-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.v === v); });
 }
 
 function buildThemePreview(label, icon, dark, isDark) {
