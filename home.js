@@ -694,6 +694,7 @@ function habitSyncColumns() {
   if (!head || !wrap) return;
   var n = (wrap.style.gridTemplateColumns.match(/repeat\((\d+)/) || [0, 1])[1];
   head.style.gridTemplateColumns = wrap.style.gridTemplateColumns || '';
+  head.style.columnGap = wrap.style.columnGap || '';
   head.innerHTML = new Array(+n + 1).join(_habitHeadCell);
 }
 function mdaSyncColumns()   { hwSyncFlowColumns('mandalart-body', MDA_MIN_COL); }
@@ -702,6 +703,7 @@ function hwSyncFlowColumns(hostId, minCol) {
   var host = document.getElementById(hostId);
   var wrap = host ? host.querySelector('.hw-flow') : null;
   if (!wrap) return;
+  wrap.style.columnGap = '';   // 아래 2칸 간격 — 잴 때는 기본 간격으로
   // Notion 흐름(PC)에서는 기본이 한 칸 표 (2026-12-14).
   //  Habits 만 설정 › Display › Habits layout 으로 가로로 나눌 수 있다 (2026-12-15 사용자 요청) — '2' · '3' · 'auto'(줄 높이에 다 들어가게)
   if (host.closest && host.closest('#nt-flow')) {
@@ -729,6 +731,7 @@ function hwSyncFlowColumns(hostId, minCol) {
     wrap.style.gridTemplateColumns = 'repeat(' + fCols + ', minmax(0, 1fr))';
     wrap.style.gridTemplateRows = 'repeat(' + Math.ceil(items.length / fCols) + ', auto)';
     wrap.style.gridAutoFlow = 'column';
+    if (fCols === 2) wrap.style.columnGap = (fGap * 2) + 'px';   // 2칸이면 가운데 여백 두 배 (2026-12-15 사용자 요청)
     wrap.classList.remove('is-scroll');
     return;
   }
@@ -1485,7 +1488,7 @@ function focusAskPaused() {
 }
 
 // 시계 크기 = 남는 자리의 80% (2026-12-14 사용자 요청 — 예전엔 자리를 꽉 채워 너무 컸다)
-var FOCUS_DIAL_SCALE = 0.8;
+var FOCUS_DIAL_SCALE = 0.88;   // 2026-12-15 사용자 요청: 0.8 에서 10% 크게
 // 시계를 남는 자리에 꽉 채운다.
 //  버튼·선택칸·머리글이 쓰고 남은 높이와 가로폭 중 작은 쪽이 지름이 된다.
 //  (원이라 한쪽은 반드시 남는다 — 그 방향으로는 가운데 정렬한다)
@@ -1545,7 +1548,7 @@ function focusSyncDial() {
   }
   size = Math.max(24, size);
 
-  // 가로 배치에선 왼쪽 칸 폭 = 시계 자리 (시계는 그 80% 로 가운데에 앉는다)
+  // 가로 배치에선 왼쪽 칸 폭 = 시계 자리 (시계는 그 FOCUS_DIAL_SCALE 배로 가운데에 앉는다)
   main.style.width = wide ? size.toFixed(1) + 'px' : '';
   size = Math.max(24, size * FOCUS_DIAL_SCALE);
 

@@ -5,7 +5,7 @@
   "login.css": "e4d2a0107b36",
   "mobile.css": "89c592da95f8",
   "fonts/pretendard.css": "c0e7f4fe547d",
-  "theme.css": "0f3a7ad50a0a",
+  "theme.css": "99d9eeeb3604",
   "calpage.css": "c5a8da5ec1e4",
   "config.js": "e527a2fdb624",
   "firebase-init.js": "230b871dea67",
@@ -15,7 +15,7 @@
   "auth.js": "8c52702b5b87",
   "mandalart.js": "c29262b2e4ae",
   "lifewheel.js": "0c7789412467",
-  "home.js": "81189054bbde",
+  "home.js": "fed01e48d6e7",
   "habit.js": "489fa0e0fd23",
   "fullcalendar.min.js": "87306232f16a",
   "calpage.js": "a4517ff91285",
@@ -32,6 +32,6 @@
   "yearsync.js": "20e085b8cc42",
   "script.js": "ebbe13838e7e",
   "layout.js": "91049b089f04",
-  "pwa.js": "40eb14e2c906",
+  "pwa.js": "70e0568924e1",
   "mobile-ui.js": "6ea0ac5e26f9"
 }

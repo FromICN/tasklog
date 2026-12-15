@@ -3230,10 +3230,10 @@ body:not(.light-mode) .home-page .hwb-item { background: #252525 !important; box
   .nt-row > .card > div:not(.card-header) { flex: 1 1 auto !important; min-height: 0 !important; height: auto !important; max-height: none !important; overflow: auto !important; }
   /* 손잡이 = 위젯 사이 · 줄 사이의 빈칸 그 자체 */
   .nt-vgrip { flex: 0 0 40px; position: relative; cursor: col-resize; }
-  .nt-hgrip { height: 36px; position: relative; cursor: row-resize; flex: none; }
+  .nt-hgrip { height: 31px; position: relative; cursor: row-resize; flex: none; }
   .nt-vgrip::after, .nt-hgrip::after { content: ''; position: absolute; background: var(--brand-primary); opacity: 0; transition: opacity .12s; border-radius: 2px; }
   .nt-vgrip::after { left: 19px; width: 2px; top: 0; bottom: 0; }
-  .nt-hgrip::after { top: 17px; height: 2px; left: 0; right: 0; }
+  .nt-hgrip::after { top: 14px; height: 2px; left: 0; right: 0; }
   .nt-vgrip:hover::after, .nt-hgrip:hover::after, .nt-vgrip.is-drag::after, .nt-hgrip.is-drag::after { opacity: .55; }
   .nt-size-tip { position: fixed; z-index: 950; pointer-events: none; padding: 3px 7px; border-radius: 4px; background: var(--text-1); color: var(--main-bg); font-size: 12px; white-space: nowrap; }
   /* 옮기기 */
