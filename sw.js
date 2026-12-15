@@ -12,7 +12,7 @@
       (수동 편집 시 index.html의 ?v= 와 어긋나 캐시가 영원히 낡은 채로 남는다.)
    ============================================================ */
 
-const CACHE_VERSION = 'v20261215s'; /* @@BUILD:VERSION */
+const CACHE_VERSION = 'v20261215u'; /* @@BUILD:VERSION */
 const STATIC_CACHE  = `tasklog-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `tasklog-runtime-${CACHE_VERSION}`;
 
@@ -41,7 +41,7 @@ const PRECACHE_URLS = [
   './home.js?v=20261215s',
   './habit.js?v=20261215n',
   './fullcalendar.min.js?v=6.1.22',
-  './calpage.js?v=20261215o',
+  './calpage.js?v=20261215u',
   './gantt.js?v=20261215s',
   './notes.js?v=20261215b',
   './journal.js?v=20261215b',
@@ -55,7 +55,7 @@ const PRECACHE_URLS = [
   './yearsync.js?v=20260722',
   './script.js?v=20261215s',
   './layout.js?v=20261215r',
-  './pwa.js?v=20261215s',
+  './pwa.js?v=20261215u',
   './mobile-ui.js?v=20261214h',
   './tasklog-icon.svg',
   './favicon-32.png',

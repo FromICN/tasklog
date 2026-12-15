@@ -347,7 +347,7 @@ function _calDoneDay(o) {
   return null;
 }
 // 완료 표시 자리 = 종료 시각 (2026-12-11 사용자 요청): 끝낸 To Do 는 '마지막 수행 시간이 끝난 시각' 에 놓는다.
-//  수행 시간이 없으면 예전 기록의 완료 시각, 그것도 모르면 완료일([YYMMDD])에 종일로. Task 는 아래 _calTaskDonePlace.
+//  수행 시간이 없으면 예전 기록의 완료 시각, 그것도 모르면 완료일([YYMMDD])에 종일로. (Task 는 끝나도 Start · Due 자리 — calCollectItems)
 //  수행 시간이 자정(00:00)에 끝났으면 그 전날로 본다.
 //  완료일([YYMMDD] · completedAt)도 마지막 수행 시간을 따른다(script.js stepSyncEnd) — 그래서 대개 같은 날이다.
 //  ⚠️ 폰 월간 위젯도 같은 규칙 — native-bridge.js doneDayOf · WidgetCloud.doneDayOf (셋을 같이 고칠 것)
@@ -359,21 +359,6 @@ function _calStepEnd(s) {
   var d = _calDoneDay(s);
   return d ? { date: d, hasTime: false } : null;
 }
-// 끝낸 Task 의 자리 (2026-12-15 사용자 요청: 시간이 지정된 Task 는 끝난 뒤에도 주 보기의 시간 칸에)
-//  날은 예전 그대로 완료일이다. 그 안에서 —
-//   · 지정한 시간(_calTaskPlace)이 완료일과 같은 날이면 그 시간 그대로(시작~마감이면 그 사이)
-//   · 다른 날 끝냈으면 완료 시각(completedAt)에. 시각을 모르면 종일
-//   · 시간이 없는 Task · 여러 날 막대(calBar)는 예전처럼 완료일에 종일
-function _calTaskDonePlace(t, day) {
-  var out = { date: day, hasTime: false, anchor: 'done' }, key = _calKey(day);
-  var p = _calTaskPlace(t);
-  if (!p || !p.hasTime || (t.calBar && _calTaskBar(t))) return out;
-  if (_calKey(p.date) === key) return { date: p.date, end: p.end, hasTime: true, anchor: 'done' };
-  var c = t.completedAt ? new Date(t.completedAt) : null;
-  // 정확히 00:00:00 = 날짜만 아는 완료 (_calLegacyAt 과 같은 규칙)
-  if (c && !isNaN(c.getTime()) && _calKey(c) === key && (c.getHours() || c.getMinutes() || c.getSeconds())) return { date: c, hasTime: true, anchor: 'done' };
-  return out;
-}
 // 끝난 Task · To Do 의 달력 날짜 (주간업무 글 — recap.js rcReport 가 달력과 같은 날로 센다)
 function _calDoneDate(o) {
   if (Array.isArray(o.steps)) return _calDoneDay(o);
@@ -381,8 +366,13 @@ function _calDoneDate(o) {
   return e ? e.date : null;
 }
 // 문서마다 Task 한 줄(또는 막대) + To Do 들. 범위로 거르는 것은 FullCalendar 와 부르는 쪽이 한다.
-//  표시 기준 (2026-11-27 사용자 요청): 끝나기 전 = 마감일(Task 는 아래 _calTaskPlace · 막대), 끝난 뒤 = 완료일 — To Do 는 종료 시각(위 _calStepEnd, 2026-12-11).
-//   · 끝난 것은 그 날 칸에 한 줄(anchor 'done') — 끌어 옮기지 않는다(옮기면 마감일이 바뀌어 버린다).
+//  표시 기준 (2026-12-15 사용자 재확인 — 11/27 의 '끝난 뒤 = 완료일' 은 이제 To Do 에만 남는다)
+//   ★ Task = Start · Due. 끝나도 자리가 바뀌지 않는다(흐리게).
+//      · 시간이 있으면 그 시간 칸(_calTaskPlace), 없으면 막대 — 기본은 Due 날 하루 막대, '막대'(calBar)를 켠 것만 Start~Due 기간 막대
+//        (기간이 평균 3주라 모두 기간으로 그리면 하루에 27개가 겹친다 — 사용자가 고름). 여러 날 막대는 시간이 있어도 종일 줄이다.
+//   ★ To Do = 끝나기 전 마감(시간), 끝난 뒤 종료 시각(위 _calStepEnd). 수행 시간은 주 보기의 블록(calCollectWork).
+//   ⚠️ 폰 월간 위젯도 같은 규칙 — Schedule.java month().
+//   · 끝난 To Do 는 그 날 칸에 한 줄(anchor 'done') — 끌어 옮기지 않는다(옮기면 마감일이 바뀌어 버린다).
 //   · 끝낸 To Do 에 수행 시간이 있거나 완료 시각을 알면, 주 보기에서는 그 블록(calCollectWork)이 그 To Do 다 — 줄은 그리지 않는다(work 표시).
 //   · 완료일을 모르는 완료(접두어 · completedAt 모두 없음)는 예전처럼 마감일에 둔다.
 //   · 상위 Task 만 끝나고 To Do 는 안 끝났으면 그 To Do 는 마감일 그대로(흐리게).
@@ -390,9 +380,12 @@ function calCollectItems() {
   var out = [];
   mdtAllTasks().forEach(function (t) {
     var color = calTaskColor(t), keys = _calItemKeys(t);
-    var tDone = t.completed ? _calDoneDay(t) : null;
-    var place = tDone ? _calTaskDonePlace(t, tDone) : (_calTaskBar(t) || _calTaskPlace(t));
-    if (place) out.push({ kind: 'task', taskId: t.id, title: _calCleanTitle(t.text), color: color, keys: keys, date: place.date, end: place.end, anchor: place.anchor, hasTime: place.hasTime, done: !!t.completed, bar: !!t.calBar });
+    var place = _calTaskBar(t) || _calTaskPlace(t);
+    if (!place && t.completed) {   // Start · Due 가 없는 끝낸 Task 만 완료일에
+      var tDone = _calDoneDay(t);
+      if (tDone) place = { date: tDone, hasTime: false, anchor: 'done' };
+    }
+    if (place) out.push({ kind: 'task', taskId: t.id, title: _calCleanTitle(t.text), color: color, keys: keys, date: place.date, end: place.end, anchor: place.anchor, hasTime: place.hasTime, done: !!t.completed, bar: !!t.calBar || !place.hasTime });
     (t.steps || []).forEach(function (s) {
       var sEnd = s.completed ? _calStepEnd(s) : null;
       var it = { kind: 'step', taskId: t.id, stepId: s.id, title: _calCleanTitle(s.text), parent: _calCleanTitle(t.text), done: !!s.completed || !!t.completed, color: color, keys: keys, bar: !!s.calBar };
