@@ -870,6 +870,9 @@ function calEnsureFc() {
     slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
     eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
     dayMaxEvents: true,
+    // 한 칸 안의 순서: 안 끝난 것 먼저, 그 안에서는 시각 순 (2026-12-15 사용자 요청 — Home 위젯 collectDayItems 와 같은 규칙).
+    //  'done' 은 extendedProps 에서 읽힌다(FullCalendar 가 비교 객체에 extendedProps 를 펼쳐 넣는다)
+    eventOrder: 'done,start,-duration,allDay,title',
     fixedWeekCount: false,
     navLinks: true,
     navLinkDayClick: function (date) { calGoDate(_calKey(date), 'week'); },
