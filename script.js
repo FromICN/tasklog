@@ -2321,6 +2321,7 @@ var RP_STATUS_COLORS = { '대기':'var(--text-2)', '진행':'var(--success)', '�
 // 새로 만들 때만 쓰는 opts:
 //  date  'YYYY-MM-DD' — Start 기본값 (없으면 오늘)
 //  due   'YYYY-MM-DD' — Due 기본값. 달력에서 만들 때 준다 (달력은 Task 를 Due 에 놓으므로 없으면 안 보인다)
+//  calBar true — '막대' 를 켠 채로 연다 (달력에서 만들 때, 2026-12-15)
 //  values · allDay · name · mdtLink — 달력 빠른 입력의 '옵션 더보기' (mdtLink = Section/Project 연결)
 function openNewTaskPanel(taskId, opts) {
   rpState.taskId = taskId || null;
@@ -2334,7 +2335,7 @@ function openNewTaskPanel(taskId, opts) {
   rpState.statusBeforeDone = null;
   // 깊은 사본 — 수행 시간(slots)은 배열이라 얕게 복사하면 저장 전에 원본이 바뀐다
   rpState.steps       = task ? JSON.parse(JSON.stringify(task.steps || [])) : [];
-  rpState.calBar      = task ? !!task.calBar : false;
+  rpState.calBar      = task ? !!task.calBar : !!(opts && opts.calBar);   // 달력에서 만들면 켜 둔다(Week · Month 는 막대를 켠 Task 만 보인다)
   _rpTimeOpen         = null;
   rpState.assignees  = task ? (task.assignees || []).slice() : [];
   rpState.upstreamDepts = task ? (Array.isArray(task.upstreamDepts) ? task.upstreamDepts.slice() : (task.upstreamDept ? [task.upstreamDept] : [])) : [];
@@ -2633,7 +2634,7 @@ function buildRpForm(task) {
     + '<div class="field-group"><div class="rp-name-head"><label class="field-label" id="rp-name-label">Task</label>'
     +   '<div class="rp-ico-toggles">'
     +     '<button type="button" class="rp-ico-btn" id="rp-allday" aria-pressed="false" aria-label="All day" title="All day — date only" onclick="rpSetAllDay(!rpState.allDay)">' + RP_ICO_ALLDAY + '</button>'
-    +     '<button type="button" class="rp-ico-btn" id="rp-calbar" aria-pressed="false" aria-label="Show as a bar" title="Show as a bar on the calendar (Start to Due)" onclick="rpSetCalBar(!rpState.calBar)">' + RP_ICO_CALBAR + '</button>'
+    +     '<button type="button" class="rp-ico-btn" id="rp-calbar" aria-pressed="false" aria-label="Show on Week and Month" title="Show on Week and Month as a bar (Start to Due)" onclick="rpSetCalBar(!rpState.calBar)">' + RP_ICO_CALBAR + '</button>'
     +   '</div></div>'
     + '<div class="rp-task-row">'
     + '<div class="task-check rp-task-check'+(rpState.completed?' is-done':'')+'" onclick="rpToggleComplete()" title="Done"></div>'

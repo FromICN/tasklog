@@ -2382,16 +2382,36 @@ body:has(.recap-page) .tl-pm-tools #topbar-home-slot::before { content: "Recap �
   background: color-mix(in srgb, var(--tlc-c, var(--brand-primary)) 9%, var(--main-bg)) !important;
   border-left-style: dashed !important; outline: 1px dashed color-mix(in srgb, var(--tlc-c, var(--brand-primary)) 45%, transparent); outline-offset: -1px;
 }
-.fc .fc-timegrid-event.tlc-work.tlc-is-done .tlc-work-tt { opacity: .75; }
-.tlc-work-in { display: flex; flex-direction: column; gap: 1px; padding: 2px 5px; min-width: 0; overflow: hidden; color: var(--text-1); }
+.fc .fc-timegrid-event.tlc-work.tlc-is-done .tlc-work-tt { color: var(--tlc-done, var(--text-3)); }   /* 끝난 To Do: 글자만 옅게 (2026-12-15) */
+.tlc-work-in { display: flex; align-items: flex-start; gap: 5px; padding: 2px 5px; min-width: 0; overflow: hidden; color: var(--text-1); }
+.tlc-work-in .tlc-mark { margin-top: 1.5px; }
+.tlc-work-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .tlc-work-tt { font-size: 12px; font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
 .tlc-work-par { font-size: 10.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 짧은 블록(FullCalendar 가 높이 30px 밑에 붙이는 fc-timegrid-event-short — 완료하면 붙는 10분 줄 등, 2026-12-04):
    두 줄이 칸 밖으로 넘쳐 옆 · 아래 블록과 겹쳤다 → 제목 · 상위 Task 를 한 줄에, 넘치면 자른다 */
 .fc .fc-timegrid-event.tlc-work.fc-timegrid-event-short .fc-event-main { overflow: hidden; }
-.fc .fc-timegrid-event.tlc-work.fc-timegrid-event-short .tlc-work-in { flex-direction: row; align-items: center; gap: 4px; height: 100%; padding: 0 5px; }
+.fc .fc-timegrid-event.tlc-work.fc-timegrid-event-short .tlc-work-in { align-items: center; gap: 4px; height: 100%; padding: 0 5px; }
+.fc .fc-timegrid-event.tlc-work.fc-timegrid-event-short .tlc-work-tx { flex-direction: row; align-items: center; gap: 4px; }
+.fc .fc-timegrid-event.tlc-work.fc-timegrid-event-short .tlc-mark { width: 10px; height: 10px; margin-top: 0; }
 .fc .fc-timegrid-event.tlc-work.fc-timegrid-event-short .tlc-work-tt { flex: 0 1 auto; min-width: 0; white-space: nowrap; font-size: 11px; line-height: 1.2; }
 .fc .fc-timegrid-event.tlc-work.fc-timegrid-event-short .tlc-work-par { flex: 1 1 0; min-width: 0; font-size: 10px; line-height: 1.2; }
+.fc .fc-timegrid-event.tlc-work .fc-event-main { overflow: hidden; }   /* 긴 제목이 블록 밖으로 흘러 아래 칸을 덮지 않게 */
+/* 폰: 칸이 40px 남짓이라 네모 옆에 글을 세우면 한 줄에 한 글자다 → 네모는 첫 줄 앞에만 두고 다음 줄부터 칸 폭을 다 쓴다 (2026-12-15) */
+@media (max-width: 768px) {
+  .fc .fc-timegrid-event.tlc-work:not(.fc-timegrid-event-short) .tlc-work-in { display: block; padding: 1px 2px; }
+  .fc .fc-timegrid-event.tlc-work.fc-timegrid-event-short .tlc-work-in { gap: 2px; padding: 0 1px; }
+  .tlc-fc .fc-timeGridWeek-view .fc-timegrid-event .tlc-ev.tlc-ev-wk { display: block; }
+  .fc .fc-timegrid-event:not(.fc-timegrid-event-short) .tlc-work-in .tlc-mark,
+  .tlc-fc .fc-timeGridWeek-view .fc-timegrid-event .tlc-ev-wk .tlc-mark { float: left; width: 10px; height: 10px; margin: 2px 3px 0 0; }
+  .fc .fc-timegrid-event.tlc-work:not(.fc-timegrid-event-short) .tlc-work-tx,
+  .fc .fc-timegrid-event.tlc-work:not(.fc-timegrid-event-short) .tlc-work-tt,
+  .tlc-fc .fc-timeGridWeek-view .fc-timegrid-event .tlc-ev-txt,
+  .tlc-fc .fc-timeGridWeek-view .fc-timegrid-event .tlc-ev-wk .tlc-tt { display: inline; overflow: visible; }
+  .fc .fc-timegrid-event.tlc-work .tlc-work-tt { font-size: 11px; }
+  .fc .fc-timegrid-event.tlc-work:not(.fc-timegrid-event-short) .tlc-work-par,
+  .tlc-fc .fc-timeGridWeek-view .fc-timegrid-event .tlc-par { display: block; }
+}
 /* Ctrl(⌘)+끌기 — 복사 · 수행 시간 더하기 (calpage.js calCopyDragStart, 2026-11-30).
    FullCalendar 는 끄는 동안 원래 자리를 visibility:hidden 으로 감춘다 — 복사일 때는 원래 자리를 옅게 남겨 보인다 */
 body.tlc-drag-copy .tlc-copy-src { visibility: visible !important; opacity: .5; }
@@ -2578,7 +2598,8 @@ body .tlc-btn.tlc-report:hover:not(:disabled) { background: color-mix(in srgb, v
 
 /* ── Calendar 주 보기 글 (2026-11-27 사용자 요청): 시간 없이 제목만, To Do 는 아래 줄에 상위 Task ── */
 .tlc-fc .tlc-ev.tlc-ev-wk { align-items: flex-start; flex-wrap: nowrap; }
-.tlc-fc .tlc-ev-wk .tlc-mark { margin-top: 4px; }
+.tlc-fc .tlc-ev-wk .tlc-mark { margin-top: 3px; }
+.tlc-fc .fc-timegrid-event .tlc-ev-wk .tlc-mark { margin-top: 1.5px; }
 .tlc-ev-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .tlc-fc .tlc-ev-wk .tlc-tt { flex: 0 0 auto; }
 .tlc-par { font-size: 10.5px; line-height: 1.3; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2718,6 +2739,10 @@ body .tlc-btn.tlc-report:hover:not(:disabled) { background: color-mix(in srgb, v
 .tlc-fc .fc-event.tlc-bar .tlc-ev-bar .tlc-par { color: inherit; text-decoration: none; }
 .tlc-fc .fc-event.tlc-bar .tlc-ev-bar { padding: 0 3px; }
 .tlc-fc .tlc-ev-bar .tlc-par { opacity: .8; }
+/* 막대로 켠 To Do (2026-12-15): 칠한 바탕 위의 네모는 글자색, 끝난 것은 글자만 옅게 */
+.tlc-fc .tlc-ev-bar .tlc-mark-step { --tlc-c: currentColor !important; }
+.tlc-fc .tlc-ev-bar .tlc-time { color: inherit; }
+.tlc-fc .fc-event.tlc-bar.tlc-k-step.tlc-is-done .tlc-ev-bar .tlc-tt { opacity: .65; }
 .tlc-fc .fc-daygrid-block-event.tlc-bar .fc-event-time { font-weight: 500; }
 
 /* ── 배치 편집 중 위젯 고르기 줄 (home.js hwPaletteSync, 2026-12-11) ── */

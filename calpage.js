@@ -371,6 +371,8 @@ function _calDoneDate(o) {
 //      · 시간이 있으면 그 시간 칸(_calTaskPlace), 없으면 막대 — 기본은 Due 날 하루 막대, '막대'(calBar)를 켠 것만 Start~Due 기간 막대
 //        (기간이 평균 3주라 모두 기간으로 그리면 하루에 27개가 겹친다 — 사용자가 고름). 여러 날 막대는 시간이 있어도 종일 줄이다.
 //   ★ To Do = 끝나기 전 마감(시간), 끝난 뒤 종료 시각(위 _calStepEnd). 수행 시간은 주 보기의 블록(calCollectWork).
+//   ★★ Week · Month 페이지에는 '막대'(calBar)를 켠 Task 만 그린다 (2026-12-15 사용자 요청 — calFcEvents 가 거른다).
+//      여기서는 거르지 않는다 — Home 의 Schedule · Calendar 위젯, Recap 연 위젯, 검색은 모든 Task 를 본다.
 //   ⚠️ 폰 월간 위젯도 같은 규칙 — Schedule.java month().
 //   · 끝난 To Do 는 그 날 칸에 한 줄(anchor 'done') — 끌어 옮기지 않는다(옮기면 마감일이 바뀌어 버린다).
 //   · 끝낸 To Do 에 수행 시간이 있거나 완료 시각을 알면, 주 보기에서는 그 블록(calCollectWork)이 그 To Do 다 — 줄은 그리지 않는다(work 표시).
@@ -385,10 +387,10 @@ function calCollectItems() {
       var tDone = _calDoneDay(t);
       if (tDone) place = { date: tDone, hasTime: false, anchor: 'done' };
     }
-    if (place) out.push({ kind: 'task', taskId: t.id, title: _calCleanTitle(t.text), color: color, keys: keys, date: place.date, end: place.end, anchor: place.anchor, hasTime: place.hasTime, done: !!t.completed, bar: !!t.calBar || !place.hasTime });
+    if (place) out.push({ kind: 'task', taskId: t.id, title: _calCleanTitle(t.text), color: color, keys: keys, date: place.date, end: place.end, anchor: place.anchor, hasTime: place.hasTime, done: !!t.completed, bar: !!t.calBar || !place.hasTime, calBar: !!t.calBar });
     (t.steps || []).forEach(function (s) {
       var sEnd = s.completed ? _calStepEnd(s) : null;
-      var it = { kind: 'step', taskId: t.id, stepId: s.id, title: _calCleanTitle(s.text), parent: _calCleanTitle(t.text), done: !!s.completed || !!t.completed, color: color, keys: keys, bar: !!s.calBar };
+      var it = { kind: 'step', taskId: t.id, stepId: s.id, title: _calCleanTitle(s.text), parent: _calCleanTitle(t.text), done: !!s.completed || !!t.completed, checked: !!s.completed, color: color, keys: keys, bar: !!s.calBar };
       if (sEnd) {
         it.date = sEnd.date; it.hasTime = sEnd.hasTime; it.anchor = 'done';
         it.work = sEnd.hasTime;   // 시각을 안다 = 주 보기에 블록이 있다(calCollectWork)
@@ -525,7 +527,7 @@ function _calItemToFc(it) {
     borderColor: 'transparent',
     durationEditable: it.anchor === 'both',   // 시작~마감이 칸으로 그려지는 Task 만 길이를 바꾼다
     classNames: ['tlc-item', 'tlc-k-' + it.kind].concat(it.done ? ['tlc-is-done'] : []).concat(it.anchor === 'done' ? ['tlc-at-done'] : []),
-    extendedProps: { kind: it.kind, taskId: it.taskId, stepId: it.stepId, parent: it.parent || '', done: it.done, color: it.color, anchor: it.anchor || 'due' },
+    extendedProps: { kind: it.kind, taskId: it.taskId, stepId: it.stepId, parent: it.parent || '', done: it.done, checked: !!it.checked, color: it.color, anchor: it.anchor || 'due' },
   };
   // 하루짜리 막대 (2026-12-11) — 자리 · 끄는 규칙은 그대로 두고 막대로 칠한다. 시간이 있으면 주 보기에서는 그 시각의 칸이다
   if (it.bar) {
@@ -644,7 +646,7 @@ function calCollectWork(start, end, show) {
           backgroundColor: 'transparent', borderColor: 'transparent',
           editable: true, durationEditable: true,
           classNames: ['tlc-work'].concat(legacy ? ['is-legacy'] : []).concat(done ? ['tlc-is-done'] : []),
-          extendedProps: { kind: 'work', taskId: t.id, stepId: s.id, slotId: legacy ? null : slotId, legacy: !!legacy, done: done, color: color, parent: parent },
+          extendedProps: { kind: 'work', taskId: t.id, stepId: s.id, slotId: legacy ? null : slotId, legacy: !!legacy, done: done, checked: !!s.completed, color: color, parent: parent },
         });
       }
       if (slots.length) {
@@ -829,6 +831,7 @@ function calWorkDelete(taskId, sid, slotId) {
 function calFcEvents(start, end) {
   var show = calShow(), out = [], listing = _cal.view === 'list';
   calCollectItems().forEach(function (it) {
+    if (it.kind === 'task' && !it.calBar) return;   // '막대' 를 켠 Task 만 (2026-12-15 사용자 요청)
     if (!calItemVisible(it, show)) return;
     var itEnd = _calItemEnd(it);
     if (it.date >= end || itEnd <= start) return;
@@ -844,9 +847,18 @@ function calFcEvents(start, end) {
   });
   return out;
 }
+//  2026-12-15 사용자 요청: Task 는 막대라서 앞에 아이콘이 없다. To Do 는 네모, 끝내면 네모 안에 체크(취소선 없이 글자만 옅게).
+//   체크는 그 To Do 를 끝냈을 때만 — 상위 Task 만 끝난 것은 글자만 옅다(p.checked).
 function _calMarkHtml(kind, color, done) {
+  if (kind === 'task') return '';
+  if (kind === 'step') {
+    return '<i class="tlc-mark tlc-mark-step' + (done ? ' is-done' : '') + '" style="--tlc-c:' + _calEsc(color) + '">'
+      + '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x=".75" y=".75" width="10.5" height="10.5" rx="2"/>' + (done ? '<path d="M3.2 6.2 5.2 8.2 8.8 4"/>' : '') + '</svg></i>';
+  }
   return '<i class="tlc-mark tlc-mark-' + kind + (done ? ' is-done' : '') + '" style="--tlc-c:' + _calEsc(color) + '"></i>';
 }
+// 달력 칸 밖(표시 메뉴 · 검색 결과)에서 Task 를 가리키는 작은 막대
+function _calBarMark(color) { return '<i class="tlc-mark tlc-mark-bar" style="--tlc-c:' + _calEsc(color) + '"></i>'; }
 // 여러 해를 함께 볼 때는 날짜 줄에 연도까지 적는다
 function _calListDayFormat() {
   var b = calPeriodBounds();
@@ -936,22 +948,25 @@ function calEnsureFc() {
       var isWeek = arg.view.type === 'timeGridWeek';
       // 하루짜리 막대: 월 보기는 기본 막대(시간 + 제목), 주 보기는 제목(To Do 는 상위 Task 도)
       if (p.bar && !isList) {
-        if (!isWeek || (arg.event.allDay && p.kind !== 'step')) return true;
-        return { html: '<span class="tlc-ev tlc-ev-wk tlc-ev-bar"><span class="tlc-ev-txt"><span class="tlc-tt">' + _calEsc(arg.event.title) + '</span>'
+        if (p.kind !== 'step' && (!isWeek || arg.event.allDay)) return true;
+        // 막대로 켠 To Do 도 네모를 단다 — 칠한 바탕 위라 네모 색은 글자색을 따른다(theme.css)
+        var bMark = _calMarkHtml(p.kind, p.color, p.checked);
+        if (!isWeek) return { html: '<span class="tlc-ev tlc-ev-bar">' + bMark + (arg.timeText ? '<span class="tlc-time">' + _calEsc(arg.timeText) + '</span>' : '') + '<span class="tlc-tt">' + _calEsc(arg.event.title) + '</span></span>' };
+        return { html: '<span class="tlc-ev tlc-ev-wk tlc-ev-bar">' + bMark + '<span class="tlc-ev-txt"><span class="tlc-tt">' + _calEsc(arg.event.title) + '</span>'
           + (p.kind === 'step' && p.parent ? '<span class="tlc-par">' + _calEsc(p.parent) + '</span>' : '') + '</span></span>' };
       }
       if (p.kind === 'work') {
-        return { html: '<span class="tlc-work-in"><span class="tlc-work-tt">' + _calEsc(arg.event.title) + '</span>'
-          + (p.parent ? '<span class="tlc-work-par">' + _calEsc(p.parent) + '</span>' : '') + '</span>' };
+        return { html: '<span class="tlc-work-in">' + _calMarkHtml('step', p.color, p.checked) + '<span class="tlc-work-tx"><span class="tlc-work-tt">' + _calEsc(arg.event.title) + '</span>'
+          + (p.parent ? '<span class="tlc-work-par">' + _calEsc(p.parent) + '</span>' : '') + '</span></span>' };
       }
       if (isWeek) {
         // 아래 줄: To Do 는 상위 Task, 계획은 그 Project
-        return { html: '<span class="tlc-ev tlc-ev-wk">' + _calMarkHtml(p.kind, p.color, p.done)
+        return { html: '<span class="tlc-ev tlc-ev-wk">' + _calMarkHtml(p.kind, p.color, p.checked)
           + '<span class="tlc-ev-txt"><span class="tlc-tt">' + _calEsc(arg.event.title) + '</span>'
           + ((p.kind === 'step' || p.kind === 'plan') && p.parent ? '<span class="tlc-par">' + _calEsc(p.parent) + '</span>' : '') + '</span></span>' };
       }
       var time = (!isList && arg.timeText) ? '<span class="tlc-time">' + _calEsc(arg.timeText) + '</span>' : '';   // 목록은 시간 칸이 따로 있다
-      return { html: '<span class="tlc-ev">' + _calMarkHtml(p.kind, p.color, p.done) + time + '<span class="tlc-tt">' + _calEsc(arg.event.title) + '</span></span>' };
+      return { html: '<span class="tlc-ev">' + _calMarkHtml(p.kind, p.color, p.checked) + time + '<span class="tlc-tt">' + _calEsc(arg.event.title) + '</span></span>' };
     },
     eventDidMount: function (info) {
       var p = info.event.extendedProps;
@@ -1006,6 +1021,11 @@ function _calApplyMove(obj, p, d, end, allDay) {
     //  시각(T09:00 등)은 그대로 둔다 — 날짜만 옮긴다.
     var s0 = new Date(obj.startDate), e0 = new Date(obj.dueDateTime);
     var days = Math.round((new Date(e0.getFullYear(), e0.getMonth(), e0.getDate()) - new Date(s0.getFullYear(), s0.getMonth(), s0.getDate())) / 86400000);
+    if (!allDay && days === 0) {   // 하루 막대를 시간 칸에 놓았다 → 그 시각부터 1시간
+      obj.startDate = _calIso(d); obj.startHasTime = true;
+      obj.dueDateTime = _calIso(end && end > d ? end : new Date(d.getTime() + 3600000)); obj.hasTime = true;
+      return;
+    }
     var ns = new Date(d.getFullYear(), d.getMonth(), d.getDate());
     var ne = (allDay && end) ? new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1) : new Date(ns.getFullYear(), ns.getMonth(), ns.getDate() + Math.max(0, days));
     if (ne < ns) ne = ns;
@@ -1175,6 +1195,7 @@ function calQuickSave() {
     // _cal.qProject = 드롭다운의 link (Section 만, 또는 Section + Project)
     mdtAction: mdtLinkParts(_cal.qProject).mdtAction,
     mdtGoal: mdtLinkParts(_cal.qProject).mdtGoal,
+    calBar: true,   // Week · Month 는 막대를 켠 Task 만 보인다 — 여기서 만든 것이 바로 사라지지 않게
   });
   tasks.push(doc);
   saveTasks();
@@ -1186,7 +1207,7 @@ function calQuickMore() {
   var nameEl = _calEl('tlc-q-name');
   var val = function (id) { return ((_calEl(id) || {}).value || '').trim(); };
   var opts = {
-    allDay: _cal.qAllDay, name: nameEl ? nameEl.value.trim() : '', mdtLink: _cal.qProject,
+    allDay: _cal.qAllDay, name: nameEl ? nameEl.value.trim() : '', mdtLink: _cal.qProject, calBar: true,
     values: { sd: val('tlc-q-sd'), st: rpTmParse(val('tlc-q-st')) || '', dd: val('tlc-q-dd'), dt: rpTmParse(val('tlc-q-dt')) || '' },
   };
   calQuickClose(true);
@@ -1287,7 +1308,7 @@ function calPopDelete(taskId, stepId) {
 function calCreate() {
   calCloseMenus();
   var key = _calKey(_cal.date);
-  if (typeof openNewTaskPanel === 'function') openNewTaskPanel(null, { date: key, due: key });
+  if (typeof openNewTaskPanel === 'function') openNewTaskPanel(null, { date: key, due: key, calBar: true });
 }
 // 목록 보기: 이번 해 전체를 그리므로 오늘(또는 고른 날)로 맞춰 준다
 function calScrollList() {
@@ -1526,9 +1547,9 @@ function calRenderShowMenu() {
   }
   var keepScroll = el.scrollTop;   // 체크할 때마다 다시 그리므로 보던 자리를 지킨다
   el.innerHTML = '<div class="tlc-menu-h">TaskLog</div>'
-    + row(show.task, 'calSetShow(\'task\',this.checked)', _calMarkHtml('task', 'var(--text-2)', false), 'Task')
+    + row(show.task, 'calSetShow(\'task\',this.checked)', _calBarMark('var(--text-2)'), 'Task')
     + row(show.todo, 'calSetShow(\'todo\',this.checked)', _calMarkHtml('step', 'var(--text-2)', false), 'To Do')
-    + row(show.done, 'calSetShow(\'done\',this.checked)', _calMarkHtml('task', 'var(--text-2)', true), 'Done items')
+    + row(show.done, 'calSetShow(\'done\',this.checked)', _calMarkHtml('step', 'var(--text-2)', true), 'Done items')
     + row(show.plan, 'calSetShow(\'plan\',this.checked)', _calMarkHtml('plan', 'var(--text-2)', false), 'Mandalart plans')
     + '<div class="tlc-menu-h tlc-f-head"><span>Section · Project</span>'
     +   (calFilterActive() ? '<button type="button" class="tlc-f-reset" onclick="calFilterReset()">Show all</button>' : '')
@@ -1674,7 +1695,7 @@ function calRenderResults() {
     var time = r.hasTime ? (_calPad(r.date.getHours()) + ':' + _calPad(r.date.getMinutes())) : 'All day';
     html += '<button type="button" class="tlc-res' + (r.done ? ' tlc-is-done' : '') + '" onclick="calResultClick(' + i + ',this)">'
       + '<span class="tlc-res-time">' + time + '</span>'
-      + _calMarkHtml(r.kind, r.color, r.done)
+      + (r.kind === 'task' ? _calBarMark(r.color) : _calMarkHtml(r.kind, r.color, r.checked))
       + '<span class="tlc-tt">' + _calEsc(r.title) + '</span>'
       + (r.parent ? '<span class="tlc-res-parent">' + _calEsc(r.parent) + '</span>' : '')
       + '</button>';

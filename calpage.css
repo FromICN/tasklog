@@ -184,8 +184,10 @@
   border: 1.5px solid var(--tlc-c, var(--text-3));
   border-radius: 50%;
 }
-.tlc-mark-step { width: 9px; height: 9px; border-radius: 2px; }
-.tlc-mark.is-done,
+/* To Do = 네모, 끝내면 네모 안에 체크 (calpage.js _calMarkHtml, 2026-12-15). Task 는 막대라 앞에 아이콘이 없다 */
+.tlc-mark-step { width: 12px; height: 12px; border: 0; border-radius: 0; }
+.tlc-mark-step svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--tlc-c, var(--text-3)); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.tlc-mark-bar { width: 12px; height: 6px; border: 0; border-radius: 2px; background: var(--tlc-c, var(--text-3)); }
 .tlc-mark-section,
 .tlc-mark-google { background: var(--tlc-c, var(--text-3)); }
 
@@ -201,8 +203,10 @@
 }
 .tlc-tt { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tlc-time { flex: 0 0 auto; color: var(--text-2); font-family: var(--tl-mono); font-size: var(--fs-2xs); }
-.tlc-is-done .tlc-tt { color: var(--text-3); text-decoration: line-through; }
-.tlc-k-step .tlc-tt { color: var(--text-2); }
+/* 끝난 것: 취소선 없이 글자만 옅게 (2026-12-15 사용자 요청). --text-2 · --text-3 은 서로 너무 비슷해 따로 섞는다 */
+.tlc-page, .tlc-pop { --tlc-done: color-mix(in srgb, var(--text-1) 50%, transparent); }
+.tlc-is-done .tlc-tt,
+.tlc-is-done .tlc-time { color: var(--tlc-done); }
 
 /* ── FullCalendar 덮어쓰기 ─────────────────── */
 .tlc-body { position: relative; flex: 1 1 auto; min-height: 0; }
@@ -270,13 +274,12 @@
 .tlc-fc .fc-timegrid-event .tlc-ev { flex-wrap: wrap; align-items: center; align-content: flex-start; height: 100%; overflow: hidden; line-height: 15px; }
 /* 주 보기: 긴 제목이 표시(○ · □) 아래 줄로 밀려 잘리지 않게 (2026-12-15) */
 .tlc-fc .fc-timegrid-event .tlc-ev.tlc-ev-wk { flex-wrap: nowrap; align-items: flex-start; }
-.tlc-fc .fc-timegrid-event.tlc-item.tlc-is-done { opacity: .7; }
 .tlc-fc .fc-timegrid-event .tlc-tt { flex: 1 1 100%; white-space: normal; }
 .tlc-fc .fc-event.tlc-google,
 .tlc-fc .fc-event.tlc-bar { cursor: pointer; }
 /* Start~Due 막대로 그리는 Task (calBar). 끝난 것은 지우지 않고 흐리게 */
 .tlc-fc .fc-event.tlc-bar.tlc-is-done { opacity: .55; }
-.tlc-fc .fc-list-event.tlc-bar.tlc-is-done .tlc-tt { text-decoration: none; }
+.tlc-fc .fc-event.tlc-bar.tlc-k-step.tlc-is-done { opacity: 1; }   /* 막대로 켠 To Do 는 글자만 옅게 */
 .tlc-fc .fc-daygrid-event { font-size: var(--fs-xs); }
 .tlc-fc .fc-daygrid-dot-event .fc-event-title { font-weight: 400; color: var(--text-1); }
 .tlc-fc .fc-daygrid-dot-event .fc-event-time { color: var(--text-2); }
@@ -420,7 +423,8 @@
 .tlc-pop-desc { max-height: 120px; overflow-y: auto; color: var(--text-2); white-space: pre-wrap; }
 .tlc-pop-link { display: inline-block; margin-top: 10px; color: var(--text-2); font-size: var(--fs-xs); text-decoration: underline; }
 .tlc-pop-kind { margin-top: -4px; color: var(--text-3); font-size: var(--fs-2xs); font-family: var(--tl-mono); }
-.tlc-pop-done { color: var(--text-3); text-decoration: line-through; }
+.tlc-pop-done { color: var(--tlc-done); }
+.tlc-pop-title .tlc-mark-step { width: 14px; height: 14px; align-self: flex-start; margin-top: 4px; }
 .tlc-pop-actions { display: flex; gap: 6px; margin-top: 12px; }
 .tlc-pop-actions .tlc-btn { flex: 1 1 0; height: 30px; padding: 0 6px; }
 .tlc-pop-actions .tlc-pop-del { color: var(--danger); }
@@ -484,12 +488,14 @@
   .tlc-gantt-tools .wbs-title-tools { position: static !important; }
   .tlc-gantt-tools .bd-colpick-panel { left: 0; right: 0; min-width: 0; }
   .tlc-group-side .tlc-seg { margin-left: auto; }
-  /* 월·주 칸이 50px 뿐이라 원 표시가 글자 자리를 먹는다 → 얇은 색 띠로 바꾼다 */
+  /* 월·주 칸이 50px 뿐이라 계획 표시는 얇은 색 띠로 바꾼다. To Do 네모는 그대로(조금 작게) — 2026-12-15 */
   .tlc-fc .fc-dayGridMonth-view .tlc-ev,
   .tlc-fc .fc-timeGridWeek-view .tlc-ev { gap: 3px; padding: 0 1px; font-size: var(--fs-2xs); line-height: 16px; }
   .tlc-fc .fc-timeGridWeek-view .tlc-time { display: none; }   /* 칸 위치가 곧 시각이다 */
-  .tlc-fc .fc-dayGridMonth-view .tlc-mark,
-  .tlc-fc .fc-timeGridWeek-view .tlc-mark {
+  .tlc-fc .fc-dayGridMonth-view .tlc-mark-step,
+  .tlc-fc .fc-timeGridWeek-view .tlc-mark-step { width: 10px; height: 10px; }
+  .tlc-fc .fc-dayGridMonth-view .tlc-mark-plan,
+  .tlc-fc .fc-timeGridWeek-view .tlc-mark-plan {
     width: 3px;
     height: 12px;
     border: 0;
