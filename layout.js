@@ -829,8 +829,10 @@ function tlSideRender(curId) {
   }
   var nav = document.getElementById('tl-side-nav');
   tlCrumbRender(curId);
-  var vis = getMenuVis('desktop');
-  var all = orderedMenus('desktop').filter(function (m) { return vis[m.id] !== false; });
+  // 폰(More 서랍)에서는 폰 메뉴 설정(표시 · 순서)을 따른다 — 2026-12-15
+  var prof = (typeof appMenuProfile === 'function') ? appMenuProfile() : 'desktop';
+  var vis = getMenuVis(prof);
+  var all = orderedMenus(prof).filter(function (m) { return vis[m.id] !== false; });
   var cur = curId || ((typeof currentMenu !== 'undefined') ? currentMenu : '');
   function item(m) {
     var on = m.id === cur;

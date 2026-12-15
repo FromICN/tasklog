@@ -2281,7 +2281,7 @@ function updateDateText() {
   const el = document.getElementById('cat-date');
   if (!el) return;
   if (currentCategory === 'today') {
-    el.textContent = new Date().toLocaleDateString('ko-KR', { month:'long', day:'numeric', weekday:'long' });
+    el.textContent = new Date().toLocaleDateString('en-US', { month:'long', day:'numeric', weekday:'long' });
   }
 }
 
@@ -4230,6 +4230,8 @@ function navToMenu(id) {
   if (titleEl) {
     var _icon = _SVG[id] || '';
     var _title = MENU_TITLES[id] || '';
+    // 폰은 폭이 좁아 긴 이름(Mission Vision Values …)이 잘린다 — 하단 탭과 같은 짧은 이름 (2026-12-15)
+    if (window.innerWidth <= 768 && typeof TABBAR_LABEL !== 'undefined' && TABBAR_LABEL[id]) _title = TABBAR_LABEL[id];
     titleEl.innerHTML = _title;   // 아이콘 제거, 텍스트만
   }
   var dateEl = document.getElementById('topbar-date');

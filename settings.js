@@ -709,7 +709,7 @@ function settingsSetNotifDays(v) {
 function buildTabBackup() {
   var signedIn   = typeof isSignedIn === 'function' && isSignedIn();
   var lastBackup = localStorage.getItem('last-backup-time');
-  var lastText   = lastBackup ? 'Last backup: ' + new Date(lastBackup).toLocaleString('ko-KR') : 'No backups yet';
+  var lastText   = lastBackup ? 'Last backup: ' + new Date(lastBackup).toLocaleString('en-US',{hour12:false}) : 'No backups yet';
   var autoOn     = typeof autoBackupEnabled !== 'undefined' ? autoBackupEnabled : false;
 
   // 실제 데이터 개수 세기 (localStorage 기준)
@@ -827,7 +827,7 @@ function refreshSettingsBackupStatus() {
     var el = document.getElementById('settings-backup-status');
     if (!el) return;
     var lb = localStorage.getItem('last-backup-time');
-    el.textContent = lb ? 'Last backup: ' + new Date(lb).toLocaleString('ko-KR') : 'No backups';
+    el.textContent = lb ? 'Last backup: ' + new Date(lb).toLocaleString('en-US',{hour12:false}) : 'No backups';
   }, 200);
 }
 

@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  var SW_URL  = './sw.js?v=20261214z';   /* @@BUILD:SW_URL — build-sw.js가 자동 갱신 */
+  var SW_URL  = './sw.js?v=20261215h';   /* @@BUILD:SW_URL — build-sw.js가 자동 갱신 */
   // 지금 화면 파일 묶음의 빌드 번호 (설정 > 버전 이 보여 준다). SW_URL 은 빌드마다 바뀌므로 늘 맞다 — APK 에도 이 파일이 들어간다.
   window.TASKLOG_BUILD = 'v' + SW_URL.replace(/^.*[?&]v=/, '');
   var isHttps = location.protocol === 'https:';
@@ -57,7 +57,7 @@
     }
     var light = document.body && document.body.classList.contains('light-mode');
     // 2026-11-11 새 디자인의 화면 바탕색(theme.css 의 --main-bg)을 따른다. 6단계부터 PC 도 같은 색이다.
-    meta.setAttribute('content', light ? '#FFFFFF' : '#0E1117');
+    meta.setAttribute('content', light ? '#FFFFFF' : '#191919');
   }
   function watchTheme() {
     if (!document.body) return;

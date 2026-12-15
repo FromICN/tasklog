@@ -316,7 +316,7 @@ function buildMemoCard(note) {
     if (note.dueTime) dueStr += ' ' + note.dueTime;
   }
   var dueHtml = dueStr ? '<span class="nb-card-due">📅 ' + dueStr + '</span>' : '';
-  var timeStr = note.createdAt ? new Date(note.createdAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
+  var timeStr = note.createdAt ? new Date(note.createdAt).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}) : '';
   // 고치는 중인 카드는 끌 수 없다 — 끌기가 살아 있으면 편집창 안에서 글자를 고를 수 없다
   var editing = memoIsEditing(note.id);
   return '<div class="nb-card nb-card-memo' + (editing ? ' is-editing' : '') + '" draggable="' + (editing ? 'false' : 'true') + '" data-kind="memo" data-note-id="' + note.id + '"'

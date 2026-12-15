@@ -207,7 +207,7 @@ async function restoreFromDrive() {
     }
 
     const backupDate = backupData.backupDate
-      ? new Date(backupData.backupDate).toLocaleString('ko-KR')
+      ? new Date(backupData.backupDate).toLocaleString('en-US',{hour12:false})
       : 'Unknown';
     const taskN = backupTaskCount(backupData);
 

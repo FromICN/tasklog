@@ -254,7 +254,7 @@ function jnlUpdateSavedAt(iso) {
   if (!el) return;
   if (!iso) { el.textContent = ''; return; }
   var d = new Date(iso);
-  el.textContent = 'Last saved: ' + d.toLocaleString('ko-KR', {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  el.textContent = 'Last saved: ' + d.toLocaleString('en-US', {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
 }
 
 // ── 저장 ───────────────────────────────────
