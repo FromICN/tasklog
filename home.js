@@ -680,6 +680,11 @@ var HABIT_MIN_COL = 190;   // 이름 + 요일 칸 7개가 눌리지 않는 최�
 var MDA_MIN_COL   = 220;   // Section 이름 + 완료수 + 막대 + % 가 눌리지 않는 최소 폭
 var HABIT_CHECK_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 6.2l2 2 4-4.3"/></svg>';
 var _habitHeadCell = '';
+// Home · Recap 의 Habits 위젯을 몇 열로 나눌지 (설정 › Display › Habits layout, 이 기기 전용 — 2026-12-15)
+function homeHabitCols() {
+  var v = localStorage.getItem('hw-habit-cols');
+  return (v === '2' || v === '3' || v === 'auto') ? v : '1';
+}
 function habitSyncColumns() {
   hwSyncFlowColumns('habit-body', HABIT_MIN_COL);
   // 머리줄을 아래 격자와 같은 열 수 · 같은 열 폭으로 — 각 열 위에 요일 글자가 선다
@@ -697,11 +702,33 @@ function hwSyncFlowColumns(hostId, minCol) {
   var host = document.getElementById(hostId);
   var wrap = host ? host.querySelector('.hw-flow') : null;
   if (!wrap) return;
-  // Notion 흐름(PC)에서는 높이가 내용만큼이라 열을 나누지 않는다 — 한 칸 표 (2026-12-14)
+  // Notion 흐름(PC)에서는 기본이 한 칸 표 (2026-12-14).
+  //  Habits 만 설정 › Display › Habits layout 으로 가로로 나눌 수 있다 (2026-12-15 사용자 요청) — '2' · '3' · 'auto'(줄 높이에 다 들어가게)
   if (host.closest && host.closest('#nt-flow')) {
-    wrap.style.gridTemplateColumns = 'minmax(0, 1fr)';
-    wrap.style.gridTemplateRows = '';
-    wrap.style.gridAutoFlow = 'row';
+    var hv = hostId === 'habit-body' ? homeHabitCols() : '1';
+    var items = wrap.children;
+    if (hv === '1' || !items.length) {
+      wrap.style.gridTemplateColumns = 'minmax(0, 1fr)';
+      wrap.style.gridTemplateRows = '';
+      wrap.style.gridAutoFlow = 'row';
+      wrap.classList.remove('is-scroll');
+      return;
+    }
+    var fcs = getComputedStyle(host);
+    var fW = host.clientWidth - (parseFloat(fcs.paddingLeft) || 0) - (parseFloat(fcs.paddingRight) || 0);
+    var fGap = parseFloat(getComputedStyle(wrap).columnGap) || 0;
+    var fFit = Math.max(1, Math.floor((fW + fGap) / (minCol + fGap)));
+    var want;
+    if (hv === 'auto') {
+      var fH = host.clientHeight - (parseFloat(fcs.paddingTop) || 0) - (parseFloat(fcs.paddingBottom) || 0);
+      Array.prototype.forEach.call(host.children, function (c) { if (c !== wrap) fH -= c.getBoundingClientRect().height; });
+      var fRow = items[0].getBoundingClientRect().height || 1;
+      want = Math.ceil(items.length / Math.max(1, Math.floor(fH / fRow)));
+    } else want = +hv || 1;
+    var fCols = Math.max(1, Math.min(want, fFit, items.length));
+    wrap.style.gridTemplateColumns = 'repeat(' + fCols + ', minmax(0, 1fr))';
+    wrap.style.gridTemplateRows = 'repeat(' + Math.ceil(items.length / fCols) + ', auto)';
+    wrap.style.gridAutoFlow = 'column';
     wrap.classList.remove('is-scroll');
     return;
   }

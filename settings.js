@@ -345,16 +345,28 @@ function phoneHabitCols() {
   var v = localStorage.getItem('widget-habit-cols');
   return HABIT_COLS_OPTS.some(function (o) { return o[0] === v; }) ? v : '1';
 }
+// 2026-12-15 같은 날: 웹(Home · Recap 의 Habits 위젯)도 가로로 나누기 — 위 줄은 어디서나, 폰 위젯 줄은 안드로이드 앱에서만
 function buildPhoneWidgetSection() {
-  if (tasklogRunEnv() !== 'Android app') return '';
-  var cur = phoneHabitCols();
-  return '<div class="settings-section-head">Phone widgets</div>'
-    + '<div class="settings-row-label" style="margin:0 0 6px;">Habits layout</div>'
-    + '<div class="font-size-group" id="set-habit-cols">'
-    + HABIT_COLS_OPTS.map(function (o) {
-        return '<button class="font-size-btn' + (o[0] === cur ? ' active' : '') + '" data-v="' + o[0] + '" onclick="settingsSetHabitCols(\'' + o[0] + '\')">' + o[1] + '</button>';
-      }).join('')
-    + '</div>';
+  function group(id, cur, fn) {
+    return '<div class="font-size-group" id="' + id + '">'
+      + HABIT_COLS_OPTS.map(function (o) {
+          return '<button class="font-size-btn' + (o[0] === cur ? ' active' : '') + '" data-v="' + o[0] + '" onclick="' + fn + '(\'' + o[0] + '\')">' + o[1] + '</button>';
+        }).join('')
+      + '</div>';
+  }
+  var html = '<div class="settings-section-head">Habits layout</div>'
+    + '<div class="settings-row-label" style="margin:0 0 6px;">Home widget</div>'
+    + group('set-home-habit-cols', homeHabitCols(), 'settingsSetHomeHabitCols');
+  if (tasklogRunEnv() === 'Android app') {
+    html += '<div class="settings-row-label" style="margin:12px 0 6px;">Phone home screen widget</div>'
+      + group('set-habit-cols', phoneHabitCols(), 'settingsSetHabitCols');
+  }
+  return html;
+}
+function settingsSetHomeHabitCols(v) {
+  try { localStorage.setItem('hw-habit-cols', v); } catch (e) {}
+  document.querySelectorAll('#set-home-habit-cols .font-size-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.v === v); });
+  if (typeof habitSyncColumns === 'function') habitSyncColumns();
 }
 function settingsSetHabitCols(v) {
   try { localStorage.setItem('widget-habit-cols', v); } catch (e) {}
