@@ -780,9 +780,9 @@ function tlMenuRender() { tlTabsRender(); tlSideRender(); }
 // ── PC 왼쪽 페이지 트리 (2026-12-14 3단계 — 시안의 사이드바) ──
 //  Today · Recap 은 맨 위, 나머지는 Life Log · Task Log 폴더(접고 펴기, 이 기기에 기억). 폴더 안 순서 · 표시는 설정 › 메뉴 그대로.
 //  ☰ · 열린 탭 줄은 PC 에서 감춘다(theme.css). 폰은 하단 탭 · More 그대로.
-var TL_SIDE_TOP = ['home', 'recap'];
+var TL_SIDE_TOP = ['home'];   // Recap 은 Life Log 안으로 (2026-12-15 사용자 요청)
 var TL_SIDE_GROUPS = [
-  { id: 'life', name: 'Life Log', ids: ['mvv', 'wheel', 'mandalart', 'habit'] },
+  { id: 'life', name: 'Life Log', ids: ['recap', 'mvv', 'wheel', 'mandalart', 'habit'] },
   { id: 'task', name: 'Task Log', ids: ['cloud', 'week', 'calendar', 'gantt', 'wbs'] }
 ];
 var TL_SIDE_ICO = {

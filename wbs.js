@@ -1444,7 +1444,7 @@ function wbsTaskTextHtml(task) {
 function renderWbsTask(task) {
   var nodeId   = 'wbs-t-' + task.id;
   // 검색 중이면: Task 자체가 일치하지 않을 때 일치하는 To Do만 표시 + 자동 펼침
-  var visSteps = Array.isArray(task.steps) ? task.steps : [];
+  var visSteps = stepsByDue(task.steps);   // 마감일 · 시간 순 (script.js)
   if (_wbsSearch) {
     var q = _wbsSearch.toLowerCase();
     var taskHit = (task.text || '').toLowerCase().indexOf(q) !== -1;

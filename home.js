@@ -899,7 +899,7 @@ function renderHomeGanttMini() {
       + '</div>';
 
     // 안 끝난 To Do 만. 마감일이 있으면 그날 칸 한가운데에 점을 찍는다.
-    var open = (task.steps || []).filter(function (s) { return !s.completed; });
+    var open = stepsByDue(task.steps).filter(function (s) { return !s.completed; });
     var todoRows = open.slice(0, HGW_TODOS).map(function (step) {
       var nm = String(step.text || '').replace(/^\[\d{6}\]\s*/, '');
       var sd = step.dueDateTime ? new Date(step.dueDateTime) : null;

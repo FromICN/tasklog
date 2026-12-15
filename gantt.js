@@ -31,7 +31,7 @@ function gmLeftWidth(taskList) {
 
 // 하위 to-do(task.steps)를 GANTT 미니 그리드에 서브로우로 표시
 function buildGanttSubRows(task, mS, mE, daysInMonth, color, bgCellsHtml) {
-  var steps = task.steps || [];
+  var steps = stepsByDue(task.steps);   // 마감일 · 시간 순 (script.js)
   if (!steps.length) return '';
   if (typeof ganttIsOpen === 'function' ? !ganttIsOpen(task.id)
       : (typeof _ganttOpen !== 'undefined' && _ganttOpen[task.id] === false)) return '';   // 기본 펼침

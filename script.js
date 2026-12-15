@@ -846,7 +846,7 @@ function clockPickMinute(id, m) {
   // 분(mm)까지 선택하면 입력창(팝오버)을 닫음 — To Do 마감일 등 단계 폼 대상
   var wrap = document.getElementById('sdp-' + id);
   var form = wrap ? (wrap.closest('.step-date-form') || wrap.closest('.dp-sub-form')) : null;
-  if (form) setTimeout(function(){ form.style.display = 'none'; }, 120);
+  if (form) setTimeout(function(){ form.style.display = 'none'; if (id.indexOf('rp-step-') === 0) rpStepsResort(+id.slice(8)); }, 120);
 }
 function clockClearTime(id) {
   var s = pickerState[id]; if (!s) return;
@@ -2662,9 +2662,35 @@ function buildRpForm(task) {
     + '</div>';
 }
 
+// ── Task 안 To Do 의 순서 = 마감일 · 시간 순 (2026-12-15 사용자 요청) ──
+//  Task 창 · WBS · Timeline(페이지 · Home 위젯)이 함께 쓴다. **보이는 순서만** 정한다 — task.steps 배열은 그대로 둔다.
+//   · 이른 마감이 위. 같은 날이면 종일이 먼저, 그다음 시각 순(달력과 같다)
+//   · 마감 없이 끝낸 것은 끝낸 날 자리에, 마감 없는 안 끝난 것은 맨 아래
+//   · 같은 마감끼리는 배열 순서(Task 창에서 끌어 바꾼다)
+function stepDueKey(s) {
+  var d = s && s.dueDateTime ? new Date(s.dueDateTime) : null;
+  if (d && !isNaN(d.getTime())) return s.hasTime ? d.getTime() : new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  var done = s && s.completed ? mdtTaskDate(s) : '';
+  return done ? new Date(done + 'T00:00:00').getTime() : Infinity;
+}
+function stepsByDue(list) {
+  return (list || []).map(function(s, i) { return { s: s, i: i, k: stepDueKey(s) }; })
+    .sort(function(a, b) { return a.k < b.k ? -1 : (a.k > b.k ? 1 : a.i - b.i); })
+    .map(function(x) { return x.s; });
+}
+// 마감을 고친 뒤 줄 자리가 달라졌으면 다시 그리고, 옮겨 간 줄을 보여 준다
+function rpStepsResort(stepId) {
+  var list = document.getElementById('rp-steps-list');
+  if (!list) return;
+  var now = Array.prototype.map.call(list.querySelectorAll('.dp-step[data-step-id]'), function(el) { return el.getAttribute('data-step-id'); }).join();
+  if (now === stepsByDue(rpState.steps).map(function(s) { return String(s.id); }).join()) return;
+  rpRefreshSteps();
+  if (stepId != null) rpRevealStep(stepId, true);
+}
+
 // ── TO DO (rp-form draft) ──
 function rpBuildStepsHtml() {
-  return rpState.steps.map(function(s) {
+  return stepsByDue(rpState.steps).map(function(s) {
     var linkedTask = s.linkedTaskId ? tasks.find(function(t){ return t.id === s.linkedTaskId; }) : null;
     var linkBadge = linkedTask
       ? '<span class="due-badge" style="cursor:default;">🔗 ' + escapeHtml(linkedTask.text.replace(/^\[\d{6}\] /,'').substring(0,16)) + '</span>'
@@ -2685,7 +2711,7 @@ function rpBuildStepsHtml() {
     var stepTip  = s.completed ? (doneFullTip(s) || 'Edit name and done date') : 'Click to edit';
     return '<div class="dp-step rp-dnd-step" id="rp-step-'+s.id+'" data-step-id="'+s.id+'"'
       +   ' ondragover="rpStepDragOver(event,'+s.id+')" ondragleave="rpStepDragLeave(event)" ondrop="rpStepDrop(event,'+s.id+')">'
-      + '<span class="step-drag-handle" draggable="true" title="Drag to reorder"'
+      + '<span class="step-drag-handle" draggable="true" title="Sorted by due date — drag to reorder to-dos with the same due"'
       +   ' onmousedown="event.stopPropagation();" onclick="event.stopPropagation();"'
       +   ' ondragstart="rpStepDragStart(event,'+s.id+')" ondragend="rpStepDragEnd(event)">\u283F</span>'
       + '<div class="task-check step-check '+(s.completed?'is-done':'')+'" onclick="rpToggleStep('+s.id+')"></div>'
@@ -3040,7 +3066,10 @@ function rpToggleStepDateForm(stepId) {
   var form = document.getElementById('rp-step-date-form-'+stepId);
   if (!form) return;
   var isOpen = form.style.display !== 'none';
-  if (isOpen) { form.style.display = 'none'; return; }
+  if (isOpen) { rpStepDateClose(stepId); return; }
+  rpStepsResort();   // 다른 줄의 마감을 고치다 이 줄을 눌렀으면 먼저 자리를 맞춘다
+  form = document.getElementById('rp-step-date-form-'+stepId);
+  if (!form) return;
   // 타이핑이 아닌 캘린더 드롭다운: 달력을 채워서 연다(날짜를 클릭해 선택)
   var s = rpState.steps.find(function(x){ return x.id === stepId; });
   var pid = 'rp-step-' + stepId;
@@ -3150,6 +3179,7 @@ function rpStepDueMode(stepId, mode) {
 function rpStepDateClose(stepId) {
   var form = document.getElementById('rp-step-date-form-' + stepId);
   if (form) form.style.display = 'none';
+  rpStepsResort(stepId);
 }
 
 // To Do 달력이 행 아래로 펼쳐질 때 화면(패널·To Do 목록) 밖으로 잘리지 않게 스크롤해 보여 준다.
@@ -3214,7 +3244,8 @@ function rpSaveStepFromPicker(id) {
     if (st.dateStr) { s.dueDateTime = st.dateStr + 'T09:00:00'; s.hasTime = false; }
     else { s.dueDateTime = null; s.hasTime = false; }
     if (form) form.style.display = 'none';
-    rpRefreshSteps();   // 버튼 라벨 반영
+    rpPatchStepRow(s);   // 버튼 라벨 반영
+    rpStepsResort(stepId);
     return;
   }
   // 시간: 날짜를 누른 순간 그 날 09:00(또는 원래 시간)으로 쓰고 시계를 연다. 시 · 분을 누르면 그 값으로 고친다.
@@ -3307,7 +3338,7 @@ function rpTimeInput(el) {
 function rpScrollStepsToLastUndone() {
   var list = document.getElementById('rp-steps-list');
   if (!list) return;
-  var undone = (rpState.steps || []).filter(function(s){ return !s.completed; });
+  var undone = stepsByDue(rpState.steps).filter(function(s){ return !s.completed; });
   if (!undone.length) return;
   var last = undone[undone.length - 1];
   var el = document.getElementById('rp-step-' + last.id);
@@ -3336,6 +3367,9 @@ function rpStepDragEnd() {
 
 function rpStepDragOver(ev, stepId) {
   if (_rpDragStepId == null) return;            // 우리 핸들에서 시작한 드래그만 처리
+  // 마감 순이라, 마감이 같은 줄끼리만 자리를 바꾼다(다른 줄 위에는 놓을 수 없다)
+  var from = rpState.steps.find(function(s){ return s.id === _rpDragStepId; }), to = rpState.steps.find(function(s){ return s.id === stepId; });
+  if (!from || !to || stepDueKey(from) !== stepDueKey(to)) return;
   ev.preventDefault();
   ev.dataTransfer.dropEffect = 'move';
   var row = document.getElementById('rp-step-' + stepId);
@@ -3758,9 +3792,10 @@ var currentMenu = 'home';
 var _SVG = {
   // Board = 원형 순환 아이콘, Habit Tracker = 체크 아이콘 (두 메뉴의 아이콘을 서로 맞바꿈)
   todo:      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v280H520v-80h168q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q77 0 139-44t87-116h84q-28 106-114 173t-196 67Z"/></svg>',
-  // Today = 해 (2026-12-11 사용자 요청 — 하루를 시작하는 느낌, sun · brightness-high · wb-sunny): 속을 채운 원 + 햇살 여덟 줄
-  home:      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.6" fill="currentColor" stroke="none"/><path d="M12 1.8v2.7M12 19.5v2.7M1.8 12h2.7M19.5 12h2.7M4.79 4.79 6.7 6.7M17.3 17.3l1.91 1.91M4.79 19.21 6.7 17.3M17.3 6.7l1.91-1.91"/></svg>',
-  cloud:     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1.5V22.5M1.5 12H22.5M4.58 4.58 19.42 19.42M19.42 4.58 4.58 19.42"/><path d="M12 5 16.95 7.05 19 12 16.95 16.95 12 19 7.05 16.95 5 12 7.05 7.05Z"/><path d="M12 8.2 14.69 9.31 15.8 12 14.69 14.69 12 15.8 9.31 14.69 8.2 12 9.31 9.31Z"/></svg>',
+  // Home = 집 (2026-12-15 사용자 요청 — 해는 Day 로 갔다)
+  home:      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.2 12 3.6l9 7.6"/><path d="M5.4 9.4V20.2h13.2V9.4"/><path d="M9.7 20.2v-6h4.6v6"/></svg>',
+  // Day = 해 (2026-12-15 사용자 요청 — 12/11 에 Home(그때 Today)에 쓰던 그 그림): 속을 채운 원 + 햇살 여덟 줄
+  cloud:     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.6" fill="currentColor" stroke="none"/><path d="M12 1.8v2.7M12 19.5v2.7M1.8 12h2.7M19.5 12h2.7M4.79 4.79 6.7 6.7M17.3 17.3l1.91 1.91M4.79 19.21 6.7 17.3M17.3 6.7l1.91-1.91"/></svg>',
   mvv:       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.8"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><path d="M14 10 L21.5 2.5"/><path d="M21.5 2.5 L17.6 3 M21.5 2.5 L21 6.4"/><path d="M12 12 L15.1 11 L13 8.9 Z" fill="currentColor" stroke="none"/></svg>',
   wheel:     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="m233-80 54-122q-14-11-27-21.5T235-246q-8 3-15.5 4.5T203-240q-33 0-56.5-23.5T123-320q0-20 8.5-36.5T155-384q-8-23-11-46.5t-3-49.5q0-26 3-49.5t11-46.5q-15-11-23.5-27.5T123-640q0-33 23.5-56.5T203-720q9 0 16.5 1.5T235-714q33-36 75.5-60t90.5-36q5-30 27.5-50t52.5-20q30 0 52.5 20.5T561-810q48 12 90.5 35.5T727-716q8-3 15-4.5t15-1.5q33 0 56.5 23.5T837-642q0 20-8 35.5T807-580q8 24 11 49t3 51q0 26-3 50.5T807-382q14 11 22 26.5t8 35.5q0 33-23.5 56.5T757-240q-8 0-15-1.5t-15-4.5q-12 12-24.5 23.5T675-200l52 120h-74l-38-88q-14 6-27 10.5t-27 7.5q-5 29-27.5 49.5T481-80q-30 0-52.5-20T401-150q-15-3-28.5-7.5T345-168l-38 88h-74Zm76-174 62-140q-14-18-22-40t-8-46q0-57 41.5-98.5T481-620q57 0 98.5 41.5T621-480q0 24-8.5 47T589-392l62 138q9-8 17.5-14.5T685-284q-5-8-6.5-17.5T677-320q0-32 22-55t54-25q6-20 9-39.5t3-40.5q0-21-3-41.5t-9-40.5q-32-2-54-25t-22-55q0-9 2.5-17.5T685-676q-29-29-64-49t-74-31q-11 17-28 26.5t-38 9.5q-21 0-38-9.5T415-756q-41 11-76 31.5T275-674q3 8 5.5 16.5T283-640q0 32-21 54.5T209-560q-6 20-9 39.5t-3 40.5q0 21 3 40.5t9 39.5q32 2 53 25t21 55q0 9-1.5 17.5T275-286q8 9 16.5 16.5T309-254Zm60 34q11 5 22.5 9t23.5 7q11-17 28-26.5t38-9.5q21 0 38 9.5t28 26.5q12-3 22.5-7t21.5-9l-58-130q-12 5-25 7.5t-27 2.5q-15 0-28.5-3t-25.5-9l-58 132Zm112-200q24 0 42-17t18-43q0-24-18-42t-42-18q-26 0-43 18t-17 42q0 26 17 43t43 17Zm0-60Z"/></svg>',
   mandalart: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M183.5-183.5Q160-207 160-240t23.5-56.5Q207-320 240-320t56.5 23.5Q320-273 320-240t-23.5 56.5Q273-160 240-160t-56.5-23.5Zm240 0Q400-207 400-240t23.5-56.5Q447-320 480-320t56.5 23.5Q560-273 560-240t-23.5 56.5Q513-160 480-160t-56.5-23.5Zm240 0Q640-207 640-240t23.5-56.5Q687-320 720-320t56.5 23.5Q800-273 800-240t-23.5 56.5Q753-160 720-160t-56.5-23.5Zm-480-240Q160-447 160-480t23.5-56.5Q207-560 240-560t56.5 23.5Q320-513 320-480t-23.5 56.5Q273-400 240-400t-56.5-23.5Zm240 0Q400-447 400-480t23.5-56.5Q447-560 480-560t56.5 23.5Q560-513 560-480t-23.5 56.5Q513-400 480-400t-56.5-23.5Zm240 0Q640-447 640-480t23.5-56.5Q687-560 720-560t56.5 23.5Q800-513 800-480t-23.5 56.5Q753-400 720-400t-56.5-23.5Zm-480-240Q160-687 160-720t23.5-56.5Q207-800 240-800t56.5 23.5Q320-753 320-720t-23.5 56.5Q273-640 240-640t-56.5-23.5Zm240 0Q400-687 400-720t23.5-56.5Q447-800 480-800t56.5 23.5Q560-753 560-720t-23.5 56.5Q513-640 480-640t-56.5-23.5Zm240 0Q640-687 640-720t23.5-56.5Q687-800 720-800t56.5 23.5Q800-753 800-720t-23.5 56.5Q753-640 720-640t-56.5-23.5Z"/></svg>',
