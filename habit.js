@@ -129,14 +129,13 @@ function htListHtml(year, habits, cur) {
     var stat = htStat(a, year);
     var color = sg.color || 'var(--brand-primary)';
     var doneToday = !!mdtHabitLog(a)[todayKey];
-    var freq = Math.max(1, +a.habitWeeklyTarget || 1) + '× a week';
 
     return '<button class="ht-item' + (key === curKey ? ' active' : '') + '"'
       + ' onclick="htSelect(' + year + ',\'' + key + '\')">'
       + '<span class="ht-item-bar" style="background:' + htEsc(color) + ';"></span>'
       + '<span class="ht-item-main">'
       +   '<span class="ht-item-name">' + htEsc(a.text) + '</span>'
-      +   '<span class="ht-item-sub">' + htEsc(sg.text || '') + ' · ' + freq + '</span>'
+      +   '<span class="ht-item-sub">' + htEsc(sg.text || '') + ' · ' + stat.goal + '</span>'
       + '</span>'
       + '<span class="ht-item-right">'
       +   '<span class="ht-item-rate">' + stat.rate + '%</span>'
@@ -149,14 +148,11 @@ function htListHtml(year, habits, cur) {
     + '<div class="ht-list-body">' + rows + '</div>';
 }
 
-// '주 N회 이상' 을 채운 주 기준.
+// 주간 습관 = '주 N회 이상' 을 채운 주 기준, 일간 습관 = 365일 중 한 날 기준 (2026-12-15).
 // 판정 기준은 만다라트(실적관리)와 같아야 한다 — 같은 습관이 두 화면에서
 // 다른 달성률로 보이면 어느 쪽을 믿어야 할지 알 수 없다.
 function htStat(a, year) {
-  var st = (typeof mdtHabitYearWeeks === 'function') ? mdtHabitYearWeeks(a, year) : null;
-  if (!st) st = { done: 0, total: 0, rate: 0 };
-  st.unit = ' wk';
-  return st;
+  return mdtHabitStat(a, year);
 }
 
 // 오늘 기준 연속 달성일 (연도와 무관 — 지금 이어지고 있는 길이)
@@ -178,7 +174,6 @@ function htCalAreaHtml(year, h) {
   if (!h) return '';
   var a = h.a, sg = h.sg;
   var stat = htStat(a, year);
-  var thr = a.successThreshold || 80;
 
   var head = '<div class="ht-cal-head">'
     + '<div class="ht-cal-title">'
@@ -187,8 +182,11 @@ function htCalAreaHtml(year, h) {
     +   '<span class="ht-cal-sec">' + htEsc(sg.text || '') + '</span>'
     + '</div>'
     + '<div class="ht-cal-stats">'
-    +   htStatChip('Done', stat.done + ' / ' + stat.total + stat.unit)
-    +   htStatChip('Rate', stat.rate + '%', stat.rate >= thr ? 'ok' : '')
+    +   htStatChip('Done', stat.done + ' / ' + stat.total + ' ' + stat.unit)
+    // 누르면 주간/일간 · 성공기준을 고치는 창
+    +   '<button type="button" class="ht-chip ht-chip-btn" title="Weekly or daily, and the goal" onclick="mdtOpenPerfModal(' + year + ',' + sg.id + ',' + a.id + ')">'
+    +     '<span class="ht-chip-label">Goal</span><span class="ht-chip-value">' + stat.req + ' ' + stat.unit + '</span></button>'
+    +   htStatChip('Rate', stat.rate + '%', stat.achieved ? 'ok' : '')
     +   htStatChip('Streak', htStreak(a) + 'd')
     +   '<button type="button" class="mdt-hl-add ht-link-btn" onclick="mdtOpenPerfModal(' + year + ',' + sg.id + ',' + a.id + ')">Link tasks</button>'
     + '</div>'

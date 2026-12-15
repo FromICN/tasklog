@@ -605,7 +605,7 @@ function renderHomeMandalartWidget() {
 //  ⚠️ 폰 위젯의 거울(native-bridge.js buildHabits · WidgetCloud.buildHabits)도 같은 규칙이다.
 //
 //  최근 7일이 지난해에 걸치는 1월 초에는, 지난해 날짜를 지난해 만다라트의 같은 습관에서 읽고 쓴다.
-//  실적(mdtHabitYearWeeks)이 그 해 만다라트에서 그 해 날짜만 세기 때문이다.
+//  실적(mdtHabitStat)이 그 해 만다라트에서 그 해 날짜만 세기 때문이다.
 function homeHabitOfYear(all, h, year) {
   if (+h.m.year === year) return h;
   var name = String(h.a.text).trim();

@@ -251,9 +251,9 @@ function rcTrackFit(noHead) {
 function rcTrackStep(d) { _rcTrackYear = d ? _rcTrackYear + d : new Date().getFullYear(); renderRecapTrackerWidget(); }
 
 // ── Habit Tracker (연) 위젯 (2026-12-11) ───────────────
-//  습관 한 줄 = 이름 │ 그 해 1~12월의 주 칸(52~53개) │ 달성률. 칸의 진하기는 그 주에 체크한 날 수 ÷ 목표(주 N회):
+//  습관 한 줄 = 이름 │ 그 해 1~12월의 주 칸(52~53개) │ 달성률. 칸의 진하기는 그 주에 한 날 수 ÷ 목표(주간 = 주 N회 · 일간 = 그 주의 모든 날):
 //  없음 · 절반 미만 · 절반 이상 · 달성. 색은 그 습관의 Section 색이다.
-//  주 눈금(mdtYearWeeks) · 달성률(mdtHabitYearWeeks)은 만다라트 것을 그대로 쓴다 — Habit Tracker 페이지와 숫자가 같아야 한다.
+//  주 눈금(mdtYearWeeks) · 달성률(mdtHabitStat)은 만다라트 것을 그대로 쓴다 — Habit Tracker 페이지와 숫자가 같아야 한다.
 //  줄을 누르면 Habit Tracker 페이지에서 그 습관을 연다. 여기서 체크하지는 않는다(칸이 작아 잘못 누르기 쉽다).
 var _rcHabitYear = new Date().getFullYear();
 function renderRecapHabitWidget() {
@@ -265,6 +265,12 @@ function renderRecapHabitWidget() {
   var weeks = mdtYearWeeks(y), n = weeks.length, sum = 0;
   function md(d) { return (d.getMonth() + 1) + '/' + d.getDate(); }
   function endOf(d) { var e = new Date(d); e.setDate(e.getDate() + 6); return e; }
+  // 그 주에서 이 해에 든 날 수 — 첫 주 · 마지막 주는 7일이 안 된다(일간 습관의 '다 한 주')
+  function daysInYear(w) {
+    var k = 0;
+    for (var i = 0; i < 7; i++) if (new Date(w.getFullYear(), w.getMonth(), w.getDate() + i).getFullYear() === y) k++;
+    return k;
+  }
 
   var months = '';
   for (var m = 0; m < 12; m++) {
@@ -274,8 +280,8 @@ function renderRecapHabitWidget() {
     months += '<span style="grid-column:' + (i0 + 1) + ' / ' + (Math.max(i0 + 1, i1) + 1) + '">' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m] + '</span>';
   }
   var rows = habits.map(function (h) {
-    var a = h.a, log = mdtHabitLog(a), target = Math.max(1, +a.habitWeeklyTarget || 1);
-    var stat = mdtHabitYearWeeks(a, y), thr = a.successThreshold || 80;
+    var a = h.a, log = mdtHabitLog(a), perWeek = Math.max(1, +a.habitWeeklyTarget || 1);
+    var stat = mdtHabitStat(a, y);
     sum += stat.rate;
     var count = {};
     Object.keys(log).forEach(function (k) {
@@ -285,16 +291,17 @@ function renderRecapHabitWidget() {
     });
     var cells = weeks.map(function (w) {
       var c = count[mdtWeekKeyOf(w)] || 0, e = endOf(w);
+      var target = stat.daily ? daysInYear(w) : perWeek;
       var lv = c >= target ? 3 : c >= target / 2 ? 2 : c > 0 ? 1 : 0;
       var cls = 'rch-c' + (lv ? ' l' + lv : '') + (w > today ? ' is-future' : '') + (w <= today && today <= e ? ' is-now' : '');
       return '<i class="' + cls + '" title="' + md(w) + ' ~ ' + md(e) + ' · ' + c + ' / ' + target + '"></i>';
     }).join('');
-    var tip = String(a.text).trim() + ' — ' + (h.sg.text || '') + ' · ' + target + '× a week · ' + stat.done + ' / ' + stat.total + ' weeks';
+    var tip = String(a.text).trim() + ' — ' + (h.sg.text || '') + ' · ' + stat.goal + ' · ' + stat.done + ' / ' + stat.total + ' ' + stat.unit;
     return '<button type="button" class="rch-row" style="--c:' + rcEsc(h.sg.color || 'var(--brand-primary)') + '" data-key="' + rcEsc(htKeyOf(h)) + '"'
       + ' onclick="rcHabitOpen(' + y + ',this.dataset.key)" aria-label="' + rcEsc(tip) + '">'
       + '<span class="rch-name" title="' + rcEsc(tip) + '">' + rcEsc(String(a.text).trim()) + '</span>'
       + '<span class="rch-strip" style="--n:' + n + '">' + cells + '</span>'
-      + '<span class="rch-rate' + (stat.rate >= thr ? ' ok' : '') + '">' + stat.rate + '%</span>'
+      + '<span class="rch-rate' + (stat.achieved ? ' ok' : '') + '">' + stat.rate + '%</span>'
       + '</button>';
   }).join('');
   el.innerHTML = '<div class="rcw-head">'

@@ -3626,3 +3626,7 @@ body:not(.light-mode) #rctrk-body .rct-wk { border-color: #4A4A48 !important; }
   #nt-flow #focus-body { padding-bottom: 2px !important; }
   #nt-flow .fw-wrap.is-wide .fw-main { align-self: stretch; justify-content: flex-end; }
 }
+
+/* Habits 페이지의 Goal 칩은 누르는 칩 — 주간/일간 · 성공기준 창 (2026-12-15) */
+#page-content .ht-chip-btn { cursor: pointer; background: transparent; border: 1px solid var(--border); color: inherit; font: inherit; min-height: 0; line-height: inherit; }
+#page-content .ht-chip-btn:hover { background: var(--wash); }

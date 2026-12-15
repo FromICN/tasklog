@@ -117,7 +117,7 @@ function loadMandalarts() {
             // 달성형 세분 (누적형 cum / 실적형 result). 습관형은 한 가지뿐이다.
             if (!a.achieveType) a.achieveType = 'cum';
             if (!a.resultCompare) a.resultCompare = 'gte';   // 실적형 달성기준: 이상(gte)/이하(lte)
-            // 습관형은 '주 N회' 하나로 합쳤다 — 예전 일간/월간 값도 여기로 모은다.
+            // 예전 일간/월간 값(habitFreq)은 쓰지 않는다 — 주간/일간은 habitUnit 이 정한다(아래 '습관형 두 갈래').
             // 날짜 체크 기록(habitLog)은 Habit Tracker 가 계속 쓰므로 건드리지 않는다.
             a.habitFreq = 'weekly';
             if (a.goalText === undefined) a.goalText = '';
@@ -138,7 +138,8 @@ function loadMandalarts() {
             //   조건을 만족한 기록이 1건이라도 있으면 달성이고, 진행률은 횟수가
             //   아니라 '목표에 가장 근접한 실적 값'으로 잰다. 남아 있던 값은 지운다.
             if (a.targetCount != null) delete a.targetCount;
-            // 습관형의 하위 갈래(일간/주간)는 없앴다 — 주간이던 항목은 습관형으로 모인다.
+            // 예전 하위 갈래 habitMode(일간/주간 — 뜻이 지금과 달랐다)는 2026-08-24 에 없앴다.
+            //  ⚠️ 지금의 갈래는 habitUnit 이다. 옛 앱 · 옛 탭이 habitMode 를 지우고 habitFreq 를 'weekly' 로 되돌리므로 그 두 이름은 다시 쓰지 말 것.
             // 주별 실적(weekLog)은 지우지 않는다: 되돌릴 때 쓸 수 있고, 지우면 복구가 안 된다.
             if (a.habitMode) delete a.habitMode;
             // 실적(목표)의 일자별 값
@@ -510,15 +511,35 @@ function buildMdtPerfPanelHtml(year) {
 }
 
 // ── 유형별 달성 현황 계산 ─────────────────────
-// 해당 연도 습관 달성일 수 (habitLog 날짜 체크 수 — Habit Tracker 캘린더 표시용)
+// ── 습관형 두 갈래 — 주간 · 일간 (2026-12-15, 사용자 요청) ─────────────
+//   주간(기본) : 한 주에 N번(habitWeeklyTarget) 이상 한 주 = 성공한 주.  성공한 주 ≥ 52주 × 성공기준%  → 달성
+//   일간       : 한 날을 하루씩 센다.                                     한 날 수 ≥ 365일 × 성공기준% → 달성
+//  갈래는 a.habitUnit === 'day' 하나로 가른다. 칸이 없으면 주간이다(예전 습관은 모두 주간 그대로).
+//  기록(habitLog · habitLinks)은 두 갈래가 같이 쓴다 — 갈래를 바꿔도 기록은 그대로고 세는 법만 달라진다.
+//  ⚠️ 달성 여부 · 달성률을 보여 주는 화면은 모두 mdtHabitStat 하나를 읽을 것 (Mandalart · Habits · Recap).
+//  ⚠️ 폰 위젯의 MandalartPerf.java (habitDaily · habitDays · habitWeeks)도 같은 규칙이다.
+var MDT_HABIT_WEEKS = 52, MDT_HABIT_DAYS = 365;
+function mdtHabitIsDaily(a) { return !!a && a.habitUnit === 'day'; }
+// { done, total, rate(한 해 기준 %), req(성공에 필요한 수), pct(성공까지 %), achieved, unit, goal }
+function mdtHabitStat(a, year) {
+  var daily = mdtHabitIsDaily(a);
+  var st  = daily ? mdtHabitYearDays(a, year) : mdtHabitYearWeeks(a, year);
+  var req = mdtHabitReq(a);
+  return {
+    daily: daily, done: st.done, total: st.total, rate: st.rate, req: req,
+    pct: st.done >= req ? 100 : Math.min(99, Math.round(st.done / req * 100)), achieved: st.done >= req,   // 291/292일이 반올림으로 100% 가 되지 않게
+    unit: daily ? 'days' : 'weeks',
+    goal: daily ? 'Daily' : (Math.max(1, +a.habitWeeklyTarget || 1) + '× a week')
+  };
+}
+// 해당 연도에 한 날 수 — 일간 습관의 실적. 윤년도 365일 기준이다
 function mdtHabitYearDays(a, year) {
   var log = mdtHabitLog(a);
   var cnt = 0;
   Object.keys(log).forEach(function(k) {
     if (log[k] && k.indexOf(String(year) + '-') === 0) cnt++;
   });
-  var totalDays = ((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0) ? 366 : 365;
-  return { done: cnt, total: totalDays, rate: Math.round(cnt / totalDays * 100) };
+  return { done: cnt, total: MDT_HABIT_DAYS, rate: Math.min(100, Math.round(cnt / MDT_HABIT_DAYS * 100)) };
 }
 
 // 그 날이 속한 주의 시작(일요일) 키
@@ -808,21 +829,19 @@ function mdtGoalPct(a, best, hasVal) {
   var r = (mdtCompareOf(a) === 'lt') ? (best <= 0 ? 1 : t / best) : (best / t);
   return Math.max(0, Math.min(100, Math.round(r * 100)));
 }
-// 습관형 목표 달성에 필요한 '주 수' = 52주 × 성공기준% (이 수를 100%로 보고 바 표시)
-function mdtHabitReqWeeks(a) {
+// 습관형 목표 달성에 필요한 수 = 주간 52주 · 일간 365일 × 성공기준% (이 수를 100%로 보고 바 표시)
+function mdtHabitReq(a) {
   var thr = Math.max(0, Math.min(100, +a.successThreshold || 0));
-  return Math.max(1, Math.ceil(52 * thr / 100));
+  return Math.max(1, Math.ceil((mdtHabitIsDaily(a) ? MDT_HABIT_DAYS : MDT_HABIT_WEEKS) * thr / 100));
 }
 
 // action 하나의 달성 현황 { pct(0~100), label, achieved }
 //  · 공통: label 은 '실적/목표(단위)' 형식으로 달성현황 칸에 그대로 노출한다.
 function mdtActPerf(a, year) {
   if (mdtIsHabit(a)) {
-    // 습관: 달성 주 수 / (52주×성공기준%) — 후자를 100%로 본다.
-    var done = mdtHabitYearWeeks(a, year).done;
-    var req  = mdtHabitReqWeeks(a);
-    var pctH = Math.min(100, Math.round(done / req * 100));
-    return { pct: pctH, label: done + ' / ' + req + ' weeks', achieved: done >= req };
+    // 습관: 성공한 주(일간이면 한 날) 수 / 필요한 수 — 후자를 100%로 본다.
+    var hs = mdtHabitStat(a, year);
+    return { pct: hs.pct, label: hs.done + ' / ' + hs.req + ' ' + hs.unit, achieved: hs.achieved };
   }
   if (mdtResultIsGoal(a)) {
     // 목표: 이 유형이 보고 싶은 것은 '몇 번 달성했나'가 아니라
@@ -1377,10 +1396,10 @@ function buildSgDetailHtml(m, sg) {
 }
 
 // ============================================================
-//  유형 3종 — 실적(누적) · 실적(목표) · 습관
+//  유형 — 실적(누적 n · 누적 sum · 목표) · 습관(주간 · 일간)
 //  ------------------------------------------------------------
 //  trackingType 의 'task'(실적) / 'habit'(습관) 두 갈래를 그대로 쓰고,
-//  실적 아래에만 resultMode 로 갈래를 하나 더 둔다. 습관은 갈래가 없다.
+//  그 아래 갈래는 실적이 resultMode, 습관이 habitUnit 으로 정한다.
 //  ⚠️ habit.js · home.js 가 trackingType==='habit' 으로 습관을 고르므로
 //     이 축은 건드리지 않는다.
 //
@@ -1391,22 +1410,24 @@ function buildSgDetailHtml(m, sg) {
 //                                 (resultCompare: gte 이상 / lt 미만)
 //                                 조건을 만족한 기록이 1건 이상 → 달성
 //                                 진행률(%)은 건수가 아니라 목표에 가장 근접한 값
-//   습관               : 그 주 체크한 날 수 ≥ habitWeeklyTarget → 그 주 달성
-//                        달성 주 수 ≥ 52 × successThreshold% → 최종 달성
+//   습관(주간) habitUnit 없음·'week' : 그 주 한 날 수 ≥ habitWeeklyTarget → 그 주 달성
+//                                     달성 주 수 ≥ 52 × successThreshold%  → 최종 달성
+//   습관(일간) habitUnit='day'       : 한 날 수 ≥ 365 × successThreshold%   → 최종 달성 (2026-12-15)
 // ============================================================
 var MDT_TYPES = [
   { val:'result-cum',  group:'Result', label:'Count',   tracking:'task',  mode:'cum'  },
   { val:'result-sum',  group:'Result', label:'Sum', tracking:'task',  mode:'sum'  },
   { val:'result-goal', group:'Result', label:'Target',    tracking:'task',  mode:'goal' },
-  { val:'habit',       group:'',       label:'Habit', tracking:'habit', mode:''   }
+  { val:'habit-week',  group:'Habit',  label:'Weekly', opt:'Weekly habit', tracking:'habit', mode:'week' },
+  { val:'habit-day',   group:'Habit',  label:'Daily',  opt:'Daily habit',  tracking:'habit', mode:'day'  }
 ];
 function mdtTypeDef(val) {
   for (var i = 0; i < MDT_TYPES.length; i++) if (MDT_TYPES[i].val === val) return MDT_TYPES[i];
   return MDT_TYPES[0];
 }
-// action → 유형 값. 구버전 값(count/value, 습관 일간/주간)도 모두 여기로 모인다.
+// action → 유형 값. 구버전 값(count/value)도 모두 여기로 모인다.
 function mdtActTypeVal(a) {
-  if (a.trackingType === 'habit') return 'habit';
+  if (a.trackingType === 'habit') return mdtHabitIsDaily(a) ? 'habit-day' : 'habit-week';
   if (a.resultMode === 'sum') return 'result-sum';
   return (a.resultMode === 'goal' || a.resultMode === 'value') ? 'result-goal' : 'result-cum';
 }
@@ -1423,14 +1444,14 @@ function mdtValueMeets(a, v) {
   var t = +a.annualTarget || 0;
   return (mdtCompareOf(a) === 'lt') ? (+v || 0) < t : (+v || 0) >= t;
 }
-// 유형 이름표 ('실적 · 누적(n)' / '실적 · 누적(sum)' / '실적 · 목표' / 'Habit')
+// 유형 이름표 ('Result · Count' / 'Result · Sum' / 'Result · Target' / 'Habit · Weekly' / 'Habit · Daily')
 function mdtTypeLabel(a) {
   var t = mdtTypeDef(mdtActTypeVal(a));
   return t.group ? (t.group + ' · ' + t.label) : t.label;
 }
 
 // 유형 선택 드롭다운 (그리드 · 실적 패널 공용 — 한 곳에서만 고치면 되도록)
-//  실적형만 갈래가 둘이라 optgroup 으로 묶고, 습관형은 그대로 한 줄이다.
+//  Result · Habit 두 묶음(optgroup). 닫힌 칸에는 묶음 이름이 안 보이므로 습관은 'Weekly habit' 처럼 적는다(opt).
 function mdtTypeSelectHtml(year, sgId, actId, tv) {
   var opts = '';
   var grouped = MDT_TYPES.filter(function(t){ return t.group; });
@@ -1441,7 +1462,7 @@ function mdtTypeSelectHtml(year, sgId, actId, tv) {
     seen[t.group] = 1;
     opts += '<optgroup label="' + t.group + '">'
       + grouped.filter(function(x){ return x.group === t.group; }).map(function(x) {
-          return '<option value="' + x.val + '"' + (tv === x.val ? ' selected' : '') + '>' + x.label + '</option>';
+          return '<option value="' + x.val + '"' + (tv === x.val ? ' selected' : '') + '>' + (x.opt || x.label) + '</option>';
         }).join('')
       + '</optgroup>';
   });
@@ -1458,13 +1479,14 @@ function mdtSetActType(year, sgId, actId, val) {
   var sg = m.subGoals.find(function(s){ return s.id === sgId; }); if (!sg) return;
   var a = sg.actions.find(function(x){ return x.id === actId; }); if (!a) return;
   var t = mdtTypeDef(val);
-  if (t.tracking === 'habit') { a.trackingType = 'habit'; a.habitFreq = 'weekly'; }
+  if (t.tracking === 'habit') { a.trackingType = 'habit'; a.habitFreq = 'weekly'; a.habitUnit = t.mode; }
   else                        { a.trackingType = 'task';  a.achieveType = 'result'; a.resultMode = t.mode; }
   if (!Array.isArray(a.resultEntries)) a.resultEntries = [];
   if (!a.resultCompare) a.resultCompare = 'gte';
   saveMandalarts();
   if (document.querySelector('.mdt-grid-table')) openSgDetail(year, sgId);
   else _mdtRerenderActCard(year, sgId, actId);
+  if (document.getElementById('mdt-perf-modal-overlay')) mdtRenderPerfModalBody(year, sgId, actId);   // 실적 창의 Weekly/Daily 에서 바꿨을 때
   if (typeof renderHomeHabitWidget === 'function') renderHomeHabitWidget();
 }
 
@@ -1551,8 +1573,8 @@ function mdtPerfCellHtml(m, sg, a) {
 //  📥 실적 입력 모달 (달성현황 바 클릭 → 새 창)
 //   · 실적(횟수)   : 목표값·단위 + [일자·내용] 표 — 기록 '개수'가 실적
 //   · 실적(목표값) : 위에 [값] 칸이 하나 더 — 목표에 가장 근접한 값이 진행률
-//   · 습관(일간)   : 주 N회 + 1~12월 날짜 달력 — 그 주 체크한 '날 수'로 주 판정
-//   · 습관(주간)   : 주 목표값 + 주별 값 표 — 그 주에 적은 '값'으로 주 판정
+//   · 습관(주간)   : 주 N회 · 성공기준% + 1~12월 날짜 달력 — 그 주 한 '날 수'로 주 판정
+//   · 습관(일간)   : 성공기준% + 같은 달력 — 365일 중 한 날 수로 판정
 // ============================================================
 function mdtOpenPerfModal(year, sgId, actId) {
   var m = getMdt(year); if (!m) return;
@@ -1609,6 +1631,8 @@ function mdtRenderPerfModalBody(year, sgId, actId) {
   (a.resultEntries || []).forEach(function(e) { if (mdtEntryIsPlan(e) && e.id == null) { e.id = mdtNewPlanId(a); needId = true; } });
   if (a.trackingType === 'habit' && mdtHabitLinkSync(a)) needId = true;
   if (needId) saveMandalarts();
+  var tag = document.querySelector('#mdt-perf-modal-overlay .mdt-perf-modal-tag');
+  if (tag) tag.textContent = mdtTypeLabel(a);
   body.innerHTML = (a.trackingType === 'habit')
     ? mdtBuildHabitModalBody(m, sg, a)
     : mdtBuildResultModalBody(m, sg, a);
@@ -2409,18 +2433,23 @@ function mdtHabitLinksHtml(yr, sgId, a) {
     + '</div>';
 }
 
-// ── 습관형 모달: 주 N회 · 성공기준% + 1~12월 날짜 달력 ──
+// ── 습관형 모달: 주간/일간 · (주간이면) 주 N회 · 성공기준% + 1~12월 날짜 달력 ──
 function mdtBuildHabitModalBody(m, sg, a) {
   var yr = m.year, sgId = sg.id;
   var save = 'saveMandalarts();mdtRenderPerfModalBody(' + yr + ',' + sgId + ',' + a.id + ');';
+  var daily = mdtHabitIsDaily(a);
   var head = '<div class="mdt-perf-goalrow">'
     + '<label>Goal</label>'
-    + '<input type="text" inputmode="numeric" class="mdt-num-inp mdt-num-sm" value="' + (a.habitWeeklyTarget || 1) + '" title="Times a week"'
-    +   ' onchange="saveActF(' + yr + ',' + sgId + ',' + a.id + ',\'habitWeeklyTarget\',+this.value);' + save + '">'
-    + '<span class="mdt-perf-hint">× a week, in</span>'
+    + '<select class="mgt-type-sel" aria-label="Weekly or daily" onchange="mdtSetActType(' + yr + ',' + sgId + ',' + a.id + ',this.value)">'
+    +   '<option value="habit-week"' + (daily ? '' : ' selected') + '>Weekly</option>'
+    +   '<option value="habit-day"' + (daily ? ' selected' : '') + '>Daily</option></select>'
+    + (daily ? '' :
+        '<input type="text" inputmode="numeric" class="mdt-num-inp mdt-num-sm" value="' + (a.habitWeeklyTarget || 1) + '" title="Times a week"'
+      +   ' onchange="saveActF(' + yr + ',' + sgId + ',' + a.id + ',\'habitWeeklyTarget\',+this.value);' + save + '">'
+      + '<span class="mdt-perf-hint">× a week, in</span>')
     + '<input type="text" inputmode="numeric" class="mdt-num-inp mdt-num-sm" value="' + (a.successThreshold || 80) + '" title="Success (%)"'
     +   ' onchange="saveActF(' + yr + ',' + sgId + ',' + a.id + ',\'successThreshold\',+this.value);' + save + '">'
-    + '<span class="mdt-perf-hint">% of weeks</span>'
+    + '<span class="mdt-perf-hint">% of ' + (daily ? MDT_HABIT_DAYS + ' days' : MDT_HABIT_WEEKS + ' weeks') + '</span>'
     + '</div>';
   return mdtPerfModalHead(m, sg, a) + head + mdtHabitLinksHtml(yr, sgId, a) + mdt12MonthCalHtml(yr, sgId, a);
 }
@@ -2731,16 +2760,16 @@ function buildTaskCardBody(m, sg, a) {
 function buildHabitCardBody(m, sg, a) {
   var yr = m.year, sgId = sg.id;
   var threshold = a.successThreshold || 80;
-  var yearStat = mdtHabitYearWeeks(a, m.year);
+  var yearStat = mdtHabitStat(a, m.year);
 
   return '<div style="padding:4px 0;">'
     + '<div class="mdt-hb-settings">'
-    +   ''
-    +   '<input type="text" inputmode="numeric" class="mdt-hb-thr" value="' + (a.habitWeeklyTarget || 1) + '"'
-    +     ' onchange="saveActF(' + yr + ',' + sgId + ',' + a.id + ',\'habitWeeklyTarget\',+this.value)" title="Times a week">× a week ('
+    +   (yearStat.daily ? 'Daily (' :
+        '<input type="text" inputmode="numeric" class="mdt-hb-thr" value="' + (a.habitWeeklyTarget || 1) + '"'
+    +     ' onchange="saveActF(' + yr + ',' + sgId + ',' + a.id + ',\'habitWeeklyTarget\',+this.value)" title="Times a week">× a week (')
     +   '<input type="text" inputmode="numeric" class="mdt-hb-thr" value="' + threshold + '"'
-    +     ' onchange="saveActF(' + yr + ',' + sgId + ',' + a.id + ',\'successThreshold\',+this.value)" title="Success: share of weeks">% of weeks)'
-    +   '<span class="mdt-hb-chip">' + yearStat.done + ' / ' + yearStat.total + ' weeks (<b>' + yearStat.rate + '</b>%)</span>'
+    +     ' onchange="saveActF(' + yr + ',' + sgId + ',' + a.id + ',\'successThreshold\',+this.value)" title="Success: share of ' + yearStat.unit + '">% of ' + yearStat.unit + ')'
+    +   '<span class="mdt-hb-chip">' + yearStat.done + ' / ' + yearStat.total + ' ' + yearStat.unit + ' (<b>' + yearStat.rate + '</b>%)</span>'
     + '</div>'
     // 월간 캘린더(왼쪽) + 메모(오른쪽) — 주간 실적/주간 버튼 제거
     + '<div class="mdt-hb-main">'
