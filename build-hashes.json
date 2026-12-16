@@ -27,11 +27,11 @@
   "mvv.js": "87a9cd8db46d",
   "settings.js": "1534c75a3a3e",
   "drive.js": "0594f8fb1d32",
-  "firestore-sync.js": "1bebc5f92bcb",
+  "firestore-sync.js": "b7c1acf553f8",
   "todo.js": "361d1ac1acc6",
   "yearsync.js": "20e085b8cc42",
   "script.js": "03b8d391f3d8",
   "layout.js": "171a00796cc8",
-  "pwa.js": "f39e8aa2a45a",
+  "pwa.js": "a9e4d894a752",
   "mobile-ui.js": "6ea0ac5e26f9"
 }

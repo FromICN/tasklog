@@ -62,7 +62,9 @@ var FS_ITEM_MAPS = [
   { lsKey: 'my-tasklog-data',      coll: 'tasks',     kind: 'array',  idField: 'id',   deep: true },
   { lsKey: 'my-tasklog-notes',     coll: 'notes',     kind: 'array',  idField: 'id',   deep: true },
   { lsKey: 'my-tasklog-journal',   coll: 'logs',      kind: 'object',                  deep: true },
-  { lsKey: 'my-tasklog-mandalart', coll: 'mandalart', kind: 'array',  idField: 'year', deep: true },
+  // auto : 앱이 스스로 빈 기본값을 만드는 문서(그 해를 처음 열 때 ensureMdtData). 서버에서 받은 적이 없는 해인데
+  //        서버에 이미 있으면, 내 쪽은 기본값이므로 시각과 상관없이 서버 값이 이긴다 (2026-12-17)
+  { lsKey: 'my-tasklog-mandalart', coll: 'mandalart', kind: 'array',  idField: 'year', deep: true, auto: true },
 ];
 
 // 단일 문서 키 (users/{uid}/docs/{docId} 에 원문 문자열 그대로 저장 — 무손실)
@@ -148,6 +150,12 @@ var _prevRaw        = {};    // { lsKey: 원격 반영 직전 저장소 문자�
 var _pushFails      = 0;     // 연속 실패 횟수 (재시도 간격)
 var _fsGen          = 0;     // 로그아웃·재시작 뒤 도착한 쓰기 결과를 버리기 위한 세대 번호
 var _fsServerSeen   = {};    // { coll: true } 캐시가 아닌 서버 값을 받은 컬렉션
+// 이 기기에서 이 계정으로 처음 동기화하는가 (2026-12-17).
+//  앱은 로그인 전에 켜지면서 올해 만다라트 · Life Wheel · MVV 의 기본값을 스스로 만들어 저장한다. 병합 기준(미러)이 없으면
+//  그 기본값이 '방금 고친 것'으로 보여 서버의 진짜 내용을 덮었다 — 태블릿 첫 로그인에서 실제로 2026년 만다라트가 지워졌다.
+//  ⚠️ 처음인 동안에는 서버에 이미 있는 것은 무조건 서버 값을 그대로 받는다. 이 기기에만 있는 것은 평소처럼 올린다.
+var _fsFresh        = false;
+var FS_SEEN_KEY     = 'tasklog-sync-seen';   // 한 번이라도 동기화를 마친 uid (미러를 못 남긴 기기를 '처음'으로 보지 않게)
 var _fsFirstSynced  = false; // 이번 접속에서 모든 컬렉션의 서버 값을 받아 병합을 마쳤는가
 var _fsBackupWaiting = false;// 서버 값을 기다리느라 미룬 드라이브 백업이 있는가
 
@@ -520,6 +528,8 @@ function _saveMirrorSoon() {
   _mirrorSaveTimer = setTimeout(function () {
     _mirrorSaveTimer = null;
     if (!_fsUid) return;
+    // 첫 동기화를 마치기 전에는 남기지 않는다 — 도중에 앱이 꺼지면 다음에도 '처음 로그인'으로 시작해야 나머지 기본값이 서버를 덮지 않는다
+    if (_fsFresh) return;
     // ⚠️ FS_MIRROR_KEY 는 BACKUP_REGISTRY 에 없다 → setItem 훅이 푸시를 예약하지 않는다.
     var envelope = {
       uid: _fsUid, schema: FS_SCHEMA, mv: FS_MIRROR_VER, m: _fsMirror,
@@ -654,6 +664,11 @@ function _mergeMap(map) {
       delete mir[id]; delete mua[id]; delete mbase[id];
     }
 
+    if (_fsFresh && mh === null && l !== undefined && s !== undefined && lh !== sh) {   // 처음 로그인 — 서버에 있는 것은 서버 값 그대로
+      out[id] = s; _markPreRemote(lsKey, id, lh); _clearPending(lsKey, id);
+      return;
+    }
+
     if (lh === sh) {                       // 이미 같음
       if (l !== undefined) out[id] = l;
       _clearPending(lsKey, id);
@@ -697,7 +712,7 @@ function _mergeMap(map) {
     //  기준값(mBaseVal)이 있으면 "저쪽이 추가"와 "이쪽이 삭제"를 구분해 정확히 합친다.
     //  기준이 없으면(미러가 갓 만들어졌거나 용량 때문에 비웠으면) 양쪽을 다 살리는 쪽으로 합치고,
     //  같은 칸이 다를 때만 시각이 늦은 쪽을 고른다.
-    var m = _deepMerge3(mBaseVal, l, s, sua > lua);
+    var m = _deepMerge3(mBaseVal, l, s, sua > lua || _autoLoses(map, mh));
     out[id] = m;
     merged3++;
     if (!_eqVal(m, s)) { push[id] = m; pushCount++; _touchPending(lsKey, id, _hashItem(m)); }
@@ -709,6 +724,9 @@ function _mergeMap(map) {
   return { out: out, order: repr.order, push: push, pushCount: pushCount,
            restored: restored, conflicts: conflicts, merged3: merged3, exists: repr.exists };
 }
+
+// 앱이 만든 기본값일 수밖에 없는 쪽인가 — 서버에서 받은 적이 없는(기준이 없는) auto 문서
+function _autoLoses(map, mirrorHash) { return !!map.auto && (mirrorHash === null || mirrorHash === undefined); }
 
 // 병합 결과를 localStorage 에 반영 (바뀐 게 있으면 true)
 function _applyMerged(map, r) {
@@ -819,7 +837,7 @@ function _pushItems(map, jobs, gen) {
   jobs.forEach(function (j) {
     busy[j.id] = true;
     bases[j.id] = mbase[j.id];
-    luas[j.id] = _toServerTime((_pendingUa[lsKey] && _pendingUa[lsKey][j.id]) || _lastLocalWrite[lsKey] || 0);
+    luas[j.id] = _autoLoses(map, _mirrorItems(lsKey)[j.id]) ? -1 : _toServerTime((_pendingUa[lsKey] && _pendingUa[lsKey][j.id]) || _lastLocalWrite[lsKey] || 0);
   });
   var results = {};
   var work = db.runTransaction(function (tx) {
@@ -1010,6 +1028,11 @@ function _syncDocKeys(docJobs) {
 
     if (lh === sh) { delete _pendingDocUa[key]; return; }
 
+    if (_fsFresh && mh === null && localRaw !== null && sRaw !== null) {   // 처음 로그인 — 서버에 있는 것은 서버 값 그대로
+      _applyDocValue(key, sRaw); touched.push(key); delete _pendingDocUa[key];
+      return;
+    }
+
     var localChanged  = (lh !== mh);
     var serverChanged = (sh !== mh);
 
@@ -1089,7 +1112,9 @@ function _checkFirstSynced() {
     if (!_fsServerSeen[FS_ITEM_MAPS[i].coll]) return;
   }
   _fsFirstSynced = true;
-  _logSync('서버 값 수신 완료');
+  _logSync('서버 값 수신 완료' + (_fsFresh ? ' (처음 로그인한 기기)' : ''));
+  _fsFresh = false;                 // 이제 기준이 생겼다 — 다음 수정부터는 평소 규칙
+  try { localStorage.setItem(FS_SEEN_KEY, _fsUid); } catch (e) {}
   // 끝낸 To Do 는 모두 수행 시간이 있어야 한다 (2026-12-11 사용자 요청, script.js stepsEnsureWork) — 서버 값을 다 받은 뒤에만 채운다
   setTimeout(function () {
     if (!_fsStarted || typeof stepsEnsureWork !== 'function') return;
@@ -1242,11 +1267,15 @@ function _noteServerSeen(name, snap) {
   if (snap && snap.metadata && !snap.metadata.fromCache) _fsServerSeen[name] = true;
 }
 
+// 처음 로그인한 기기의 빈 캐시 스냅샷은 '서버가 비었다'가 아니다 — 서버 값이 올 때까지 판단하지 않는다
+function _skipFreshCache(snap) { return _fsFresh && !!(snap && snap.metadata && snap.metadata.fromCache); }
+
 function _attachListeners() {
   FS_ITEM_MAPS.forEach(function (map) {
     // ⚠️ includeMetadataChanges 가 있어야 내 쓰기가 확정된 뒤 스냅샷이 한 번 더 온다.
     //    v1 은 이게 없어서, 미확정 구간에 도착한 남의 변경이 영영 반영되지 않았다.
     var unsub = _collRef(map.coll).onSnapshot({ includeMetadataChanges: true }, function (snap) {
+      if (_skipFreshCache(snap)) return;
       var server = {}, pend = {}, tombs = [], seen = {};
       var cutoff = _serverNow() - FS_TOMB_TTL_MS;   // _ua 가 서버 기준이라 여기도 맞춘다
       var echo = _echo[map.lsKey] || {}, prev = _lastServer[map.lsKey] || {};
@@ -1279,6 +1308,7 @@ function _attachListeners() {
   });
 
   var unsubDocs = _collRef('docs').onSnapshot({ includeMetadataChanges: true }, function (snap) {
+    if (_skipFreshCache(snap)) return;
     var server = {}, pend = {}, seen = {};
     var prev = _lastServerDocs || {};
     snap.forEach(function (doc) {
@@ -1405,6 +1435,8 @@ async function startFirestoreSync(uid) {
     });
   }
   var reused = _loadMirror(uid);
+  // 미러가 아예 없고 동기화를 마친 적도 없는 기기만 '처음'이다. 형식이 바뀌어 버린 미러는 쓰던 기기이므로 예전 규칙(합집합)
+  _fsFresh = !reused && localStorage.getItem(FS_MIRROR_KEY) === null && localStorage.getItem(FS_SEEN_KEY) !== uid;
   _loadClockOffset();     // 저장해 둔 시계 보정값을 먼저 쓴다 (측정은 아래에서 비동기로)
   console.log('🔄 Firestore 동기화 시작:', uid, reused ? '(이전 기준 상태 이어받음)' : '(기준 상태 새로 만듦)');
 
@@ -1437,7 +1469,7 @@ function stopFirestoreSync() {
   _pushFails = 0;
   // ⚠️ _fsBackupWaiting 은 여기서 지우지 않는다. onSignInSync 가 startFirestoreSync 보다 먼저 돌 수 있고,
   //    시작할 때 이 함수를 한 번 부르므로 지우면 미뤄 둔 백업이 영영 안 올라간다.
-  _fsServerSeen = {}; _fsFirstSynced = false;
+  _fsServerSeen = {}; _fsFirstSynced = false; _fsFresh = false;
   _rerenderWanted = false;
   _fsGen++;
   _fsUid = null;
