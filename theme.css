@@ -3630,3 +3630,42 @@ body:not(.light-mode) #rctrk-body .rct-wk { border-color: #4A4A48 !important; }
 /* Habits 페이지의 Goal 칩은 누르는 칩 — 주간/일간 · 성공기준 창 (2026-12-15) */
 #page-content .ht-chip-btn { cursor: pointer; background: transparent; border: 1px solid var(--border); color: inherit; font: inherit; min-height: 0; line-height: inherit; }
 #page-content .ht-chip-btn:hover { background: var(--wash); }
+
+/* ── Mandalart — 낮은 화면(태블릿 가로 · 낮은 창)에서도 9칸이 다 보이게 (2026-12-17, 사용자 요청) ──
+   예전엔 안쪽 칸의 최소 높이 68px 때문에 셋째 줄이, 오른쪽 판의 최소 폭 380px 때문에 오른쪽 끝이 잘렸다.
+   창이 아니라 본문 칸(.mdt-page)의 크기로 가른다 — Task 창이 열려 좁아져도 같은 규칙이 걸린다. */
+@media (min-width: 769px) {
+  .mdt-page { container: mdtpage / size; }
+  .mdt-page .mdt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+  .mdt-page .mdt-inner-grid { min-height: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+  .mdt-page .mdt-inner-cell, .mdt-page .mdt-inner-center { min-height: 0; min-width: 0; }
+  .mdt-page .mdt-perf-panel { flex: 1 1 280px; min-width: 280px; }
+  .mdt-page .mdt-main-grid-wrap { flex: 0 1 auto; min-width: 0; }   /* 폭이 모자라면 판이 아니라 표가 준다 */
+  /* 가운데 카드의 Section 이름 — 'Playfulness' 같은 긴 낱말이 안 쪼개지게 좌우를 넓게 쓴다 */
+  .mdt-page .mdt-core-sg-ref { padding: 4px 2px; }
+  .mdt-page .mdt-core-sg-ref .mdt-ic-name { padding-left: 0; padding-right: 0; }
+}
+/* 가운데 카드 아이콘 — rem 으로 적는다. px 로 적으면 설정 › 글자 크기(settings.js applyFontSize)가 값을 다시 쓰면서 !important 를 떼어 버린다 */
+.mdt-page .mdt-core-sg-ref .mdt-ic-emoji { font-size: 1.25rem; }
+.mdt-page .mdt-core-center .mdt-ic-emoji { font-size: 1.375rem; }
+/* 0.2px 넘친 낱말을 말줄임(BaseCa…)으로 바꾸지 않는다 */
+.mdt-page .mdt-inner-text.mdt-fit-text { text-overflow: clip; }
+/* 낮은 화면 — 정사각형을 풀고 남는 폭을 표가 쓴다 */
+@container mdtpage (max-height: 640px) and (min-width: 861px) {
+  .mdt-body { min-height: 480px; }
+  .mdt-body > .mdt-main-grid-wrap { flex: 1 1 0; min-width: 0; }
+  .mdt-grid { width: 100%; aspect-ratio: auto; }
+  .mdt-body > .mdt-perf-panel { flex: 0 0 clamp(280px, 30cqw, 420px); }
+  .mdt-inner-grid { padding: 2px; gap: 3px; }
+  .mdt-proj-cell, .mdt-inner-center { padding: 2px 3px; }
+  .mdt-page .mdt-core-sg-ref .mdt-ic-emoji, .mdt-page .mdt-core-center .mdt-ic-emoji { font-size: .875rem; line-height: 1.2; }
+  .mdt-ic-name { padding: 0; line-height: 1.15; }
+  .mdt-inner-center { gap: 1px; }
+}
+/* 좁은 화면(Task 창이 열림 · 좁은 창) — 표 아래로 판을 내리고 페이지가 스크롤한다 */
+@container mdtpage (max-width: 860px) {
+  .mdt-body { flex: 0 0 auto; flex-direction: column; overflow: visible; }
+  .mdt-body > .mdt-main-grid-wrap, .mdt-grid { width: 100%; box-sizing: border-box; }
+  .mdt-grid { height: auto; }
+  .mdt-page .mdt-perf-panel, .mdt-body > .mdt-perf-panel { flex: 0 0 auto; min-width: 0; overflow: visible; }
+}

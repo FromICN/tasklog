@@ -71,11 +71,24 @@ function mdtAutoFitText(scope) {
       if (parent && parent.scrollHeight > parent.clientHeight + 0.5) return true;
       return false;
     }
+    // 먼저 낱말이 안 쪼개지는 크기를 8px 까지 찾는다('Growt/h' · '감사관/리' 방지, 2026-12-17). 없으면 예전처럼 아무 데서나 줄을 바꾼다
+    el.style.overflowWrap = 'normal';
+    while (size > min && overflows()) { size -= 0.5; el.style.fontSize = size + 'px'; }
+    if (!overflows()) return;
+    el.style.overflowWrap = ''; size = base; el.style.fontSize = size + 'px';
     while (size > min && guard < 28 && overflows()) {
       size -= 0.5; el.style.fontSize = size + 'px'; guard++;
     }
   });
 }
+// 창 크기 · 태블릿 회전 · Task 창이 열려 칸이 바뀌면 글자를 다시 맞춘다
+var _mdtFitTimer = null;
+function _mdtFitLater() {
+  if (_mdtFitTimer) clearTimeout(_mdtFitTimer);
+  _mdtFitTimer = setTimeout(function() { _mdtFitTimer = null; if (document.querySelector('.mdt-grid')) mdtAutoFitText(); }, 120);
+}
+window.addEventListener('resize', _mdtFitLater);
+var _mdtFitRO = (typeof ResizeObserver === 'function') ? new ResizeObserver(_mdtFitLater) : null;   // 칸 크기만 본다 — 글자 크기는 칸 크기를 안 바꾼다
 
 // ── 액션카드 저장 상태 추적 (#4: 저장 버튼 클릭 시에만 영구 저장) ──
 var mdtDirtyCards = {};
@@ -320,6 +333,7 @@ function renderMdtView() {
     + renderMdtGrid(getMdt(currentMdtYear))
     + '</div>';
   setTimeout(function(){ mdtAutoFitText(); }, 0);
+  if (_mdtFitRO) { _mdtFitRO.disconnect(); var _pg = content.querySelector('.mdt-page'); if (_pg) _mdtFitRO.observe(_pg); }
 }
 
 function renderMdtEmpty() {
@@ -449,7 +463,7 @@ function renderCoreCard(m) {
   var cells = MDT_MAP.map(function(slot) {
     if (slot === null) {
       return '<div class="mdt-inner-center mdt-core-center">'
-        + '<div class="mdt-ic-emoji" style="font-size:22px;">'+(m.coreGoal.emoji||'🎯')+'</div>'
+        + '<div class="mdt-ic-emoji">'+(m.coreGoal.emoji||'🎯')+'</div>'
         + '<div class="mdt-core-text mdt-fit-text" data-fit-base="13" data-year="'+m.year+'">'
         + escMdt(m.coreGoal.text)+'</div>'
         + '</div>';
@@ -458,7 +472,7 @@ function renderCoreCard(m) {
     if (!sg) return '<div class="mdt-inner-cell"></div>';
     return '<div class="mdt-inner-cell mdt-core-sg-ref"'
       + ' onclick="event.stopPropagation();openSgDetail('+m.year+','+sg.id+')" title="'+escMdt(sg.text)+'">'
-      + '<div class="mdt-ic-emoji" style="font-size:20px;">'+sg.emoji+'</div>'
+      + '<div class="mdt-ic-emoji">'+sg.emoji+'</div>'
       + '<div class="mdt-ic-name mdt-fit-text" data-fit-base="11" style="color:'+sg.color+';">'+escMdt(sg.text)+'</div>'
       + '</div>';
   }).join('');
