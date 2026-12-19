@@ -460,7 +460,7 @@ function calMovePlan(ev) {
   calRefresh();
   return true;
 }
-function calPlanPop(p, anchor) {
+function calPlanPop(p, anchor, hover) {
   var f = _calPlanFind(p);
   if (!f) return;
   var e = f.e, a = f.a;
@@ -479,7 +479,7 @@ function calPlanPop(p, anchor) {
     +   '<button type="button" class="tlc-btn" onclick="calPlanDone(' + ids + ')" title="Mark done today">Done</button>'
     +   '<button type="button" class="tlc-btn" onclick="calPlanOpen(' + ids + ')">Results</button>'
     + '</div>';
-  _calPopShow(html, anchor.getBoundingClientRect());
+  _calPopShow(html, hover ? hover.rect : anchor.getBoundingClientRect(), hover ? 'tlc-hover' : '');
 }
 function calPlanDone(year, sgId, actId, pid) {
   calPopClose(true);
@@ -760,7 +760,10 @@ document.addEventListener('mousedown', function (e) {
   }));
 }, true);
 // 끄는 동안: 원래 자리를 남겨 보이고(복사) 미리보기에 '+ 복사' · '+ 수행 시간' 을 단다. Ctrl 을 누르고 떼면 바로 바뀐다
-function _calCopyPaint(on) { document.body.classList.toggle('tlc-drag-copy', !!on); }
+function _calCopyPaint(on) {
+  document.body.classList.toggle('tlc-drag-copy', !!on);
+  if (_cal.dragEv) calDragTipSet(_cal.dragEv);
+}
 function _calCopyKeyEv(e) { if (e.key === 'Control' || e.key === 'Meta') _calCopyPaint(e.type === 'keydown'); }
 function _calCopyMoveEv(e) { _calCopyPaint(_calCopyKey(e)); }
 function calCopyDragStart(info) {
@@ -787,7 +790,7 @@ function calCopyDragEnd() {
   _cal.copyDrag = null;
 }
 function _calHm(d) { return _calPad(d.getHours()) + ':' + _calPad(d.getMinutes()); }
-function calWorkPop(ev, anchor) {
+function calWorkPop(ev, anchor, hover) {
   var p = ev.extendedProps, s = _calWorkStep(p);
   if (!s) return;
   var a = ev.start, b = ev.end || a;
@@ -807,7 +810,7 @@ function calWorkPop(ev, anchor) {
     +   '<button type="button" class="tlc-btn" onclick="calWorkEdit(' + ids + ')">Edit</button>'
     +   (p.slotId != null ? '<button type="button" class="tlc-btn tlc-pop-del" onclick="calWorkDelete(' + ids + ',\'' + _calEsc(String(p.slotId)) + '\')">Delete this time</button>' : '')
     + '</div>';
-  _calPopShow(html, anchor.getBoundingClientRect());
+  _calPopShow(html, hover ? hover.rect : anchor.getBoundingClientRect(), hover ? 'tlc-hover' : '');
 }
 function _calWorkFind(taskId, sid) {
   var t = mdtAllTasks().find(function (x) { return x.id === taskId; });
@@ -895,7 +898,12 @@ function calEnsureFc() {
     eventOrder: 'done,start,-duration,allDay,title',
     fixedWeekCount: false,
     navLinks: true,
-    navLinkDayClick: function (date) { calGoDate(_calKey(date), 'week'); },
+    // Week 의 날짜 머리글을 누르면 그 날의 새 Task 창이 오른쪽에 열린다 (2026-12-19 사용자 요청 — 빈 칸 누르기 대신)
+    navLinkDayClick: function (date) {
+      if (_cal.view === 'week') { calCreateOn(_calKey(date)); return; }
+      calGoDate(_calKey(date), 'week');
+    },
+    navLinkHint: function (text, date) { return _cal.view === 'week' ? ('New task on ' + _calFmtWhen(date.toISOString(), false)) : ('Open the week of ' + text); },
     editable: true,
     eventDurationEditable: false,        // 길이는 일정·시간 칸 Task 만 항목별로 켠다
     selectable: true,
@@ -904,7 +912,9 @@ function calEnsureFc() {
     unselectCancel: '.tlc-pop',
     select: function (info) { _cal.selectAt = Date.now(); calQuickFromRange(info.start, info.end, info.allDay, info.jsEvent); },
     // 터치에서는 탭이 select 가 되지 않는다(길게 눌러야 한다). 마우스는 select 가 먼저 와서 여기서 거른다
+    //  Week 는 빈 칸을 눌러도 아무것도 열지 않는다(2026-12-19 사용자 요청) — 날짜 머리글이 새 Task 창을 연다
     dateClick: function (info) {
+      if (info.view.type === 'timeGridWeek') return;
       if (Date.now() - (_cal.selectAt || 0) < 400) return;
       var end = new Date(info.date.getTime() + (info.allDay ? 86400000 : 1800000));
       calQuickFromRange(info.date, end, info.allDay, info.jsEvent);
@@ -913,7 +923,8 @@ function calEnsureFc() {
     moreLinkContent: function (arg) { return '+' + arg.num; },
     views: {
       // 종일 칸은 3줄까지만. 위쪽을 다 먹으면 시간 칸이 안 보인다
-      timeGrid: { dayMaxEvents: false, dayMaxEventRows: 3 },
+      //  끌어서 범위를 골라 빠른 입력을 여는 것도 Week 에서는 하지 않는다 (2026-12-19)
+      timeGrid: { dayMaxEvents: false, dayMaxEventRows: 3, selectable: false },
       timeGridDay: { titleFormat: { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' } },
       // 끝 시각까지 적으면 시간 칸이 폰 폭의 1/3 을 먹는다. 끝 시각은 눌렀을 때 요약에서 본다
       // 범위는 표시 기간을 따른다. 기간을 바꾸면 인스턴스를 다시 만든다(calSyncBody)
@@ -942,6 +953,56 @@ function calEnsureFc() {
       ok(calFcEvents(info.start, info.end));
     },
     eventContent: function (arg) {
+      // Week 에서 끌거나 늘리는 동안: 바뀌는 날짜 · 시각을 커서 옆 표에 적는다 (2026-12-19)
+      if (arg.isMirror && arg.view.type === 'timeGridWeek') calDragTipSet(arg.event);
+      return _calEventContent(arg);
+    },
+    eventDidMount: function (info) {
+      var p = info.event.extendedProps;
+      if (p.color) info.el.style.setProperty('--tlc-c', p.color);
+      // Week 는 마우스를 올리면 요약창이 뜨므로 브라우저 글자 풍선은 달지 않는다
+      if (info.view.type === 'timeGridWeek') return;
+      if (p.kind === 'plan') {
+        info.el.title = 'Plan' + (p.late ? ' (overdue)' : '') + ' · ' + (p.section ? p.section + ' › ' : '') + (p.parent || '') + ' › ' + info.event.title + '';
+        return;
+      }
+      info.el.title = (p.parent ? p.parent + ' › ' : '') + info.event.title;
+    },
+    // Week: 마우스를 올리면 요약창(세부 정보), 누르면 바로 수정 창 (2026-12-19 사용자 요청)
+    eventMouseEnter: function (info) { calHoverEnter(info); },
+    eventMouseLeave: function () { calHoverLeave(); },
+    eventDragStart: function (info) { calDragTipStart(info); calCopyDragStart(info); },
+    eventDragStop: function () { calCopyDragEnd(); calDragTipEnd(); },
+    eventResizeStart: function (info) { calDragTipStart(info); },
+    eventResizeStop: function () { calDragTipEnd(); },
+    eventClick: function (info) {
+      info.jsEvent.preventDefault();
+      var p = info.event.extendedProps;
+      if (info.view.type === 'timeGridWeek') { calHoverClose(); _cal.hoverMute = true; calOpenEdit(p); return; }
+      if (p.kind === 'work') { calWorkPop(info.event, info.el); return; }
+      if (p.kind === 'plan') { calPlanPop(p, info.el); return; }
+      calItemPop(p, info.el);
+    },
+    eventDrop: function (info) { if (info.event.extendedProps.kind === 'work') calMoveWork(info); else calDropItem(info); },
+    datesSet: function () {
+      // 목록은 표시 기간에 맞춰 날짜를 끌어당긴다. 받아 적으면 달력 칸으로 돌아왔을 때 엉뚱한 해로 간다
+      if (_cal.view !== 'list') _cal.date = _cal.fc.getDate();
+      calSyncTools();
+      calHoverClose();
+      calFitSlotsLater();
+    },
+    eventsSet: function () {
+      if (_cal.scrollTo) setTimeout(calScrollList, 0);
+      calFitSlotsLater();   // 종일 줄 높이가 바뀌면 시간 칸이 쓸 높이도 바뀐다
+    },
+  });
+  _cal.fc.render();
+  calFitSlotsLater();
+  return _cal.fc;
+}
+// 항목 글 — 예전 eventContent 그대로 (끌기 표는 위에서 따로 단다)
+function _calEventContent(arg) {
+  {
       var p = arg.event.extendedProps, isList = arg.view.type.indexOf('list') === 0;
       if (p.anchor === 'bar' && !isList) return true;   // Task 막대는 기본 막대 그대로
       // 주 보기는 시간을 적지 않고 제목만 — 칸 위치가 곧 시각이다. To Do 는 아래 줄에 상위 Task (예전 Work Diary 처럼, 2026-11-27 사용자 요청)
@@ -967,41 +1028,169 @@ function calEnsureFc() {
       }
       var time = (!isList && arg.timeText) ? '<span class="tlc-time">' + _calEsc(arg.timeText) + '</span>' : '';   // 목록은 시간 칸이 따로 있다
       return { html: '<span class="tlc-ev">' + _calMarkHtml(p.kind, p.color, p.checked) + time + '<span class="tlc-tt">' + _calEsc(arg.event.title) + '</span></span>' };
-    },
-    eventDidMount: function (info) {
-      var p = info.event.extendedProps;
-      if (p.color) info.el.style.setProperty('--tlc-c', p.color);
-      if (p.kind === 'plan') {
-        info.el.title = 'Plan' + (p.late ? ' (overdue)' : '') + ' · ' + (p.section ? p.section + ' › ' : '') + (p.parent || '') + ' › ' + info.event.title + '';
-        return;
-      }
-      info.el.title = (p.parent ? p.parent + ' › ' : '') + info.event.title
-        + (p.kind === 'work' ? ''
-          : (p.kind === 'step' && p.anchor !== 'done' && info.view.type === 'timeGridWeek') ? '' : '');
-    },
-    eventDragStart: function (info) { calCopyDragStart(info); },
-    eventDragStop: function () { calCopyDragEnd(); },
-    eventClick: function (info) {
-      info.jsEvent.preventDefault();
-      if (info.event.extendedProps.kind === 'work') { calWorkPop(info.event, info.el); return; }
-      if (info.event.extendedProps.kind === 'plan') { calPlanPop(info.event.extendedProps, info.el); return; }
-      calItemPop(info.event.extendedProps, info.el);
-    },
-    eventDrop: function (info) { if (info.event.extendedProps.kind === 'work') calMoveWork(info); else calDropItem(info); },
-    datesSet: function () {
-      // 목록은 표시 기간에 맞춰 날짜를 끌어당긴다. 받아 적으면 달력 칸으로 돌아왔을 때 엉뚱한 해로 간다
-      if (_cal.view !== 'list') _cal.date = _cal.fc.getDate();
-      calSyncTools();
-    },
-    eventsSet: function () {
-      if (_cal.scrollTo) setTimeout(calScrollList, 0);
-    },
-  });
-  _cal.fc.render();
-  return _cal.fc;
+  }
+}
+
+// ── Week: 누르면 수정 창 · 마우스를 올리면 요약 · 끄는 동안 시각 표 · 시간 칸 높이 (2026-12-19 사용자 요청) ──
+
+// 날짜 머리글 → 그 날의 새 Task 창(오른쪽). 막대를 켜 둔다 — Week 는 막대를 켠 Task 만 보인다
+function calCreateOn(key) {
+  calCloseMenus();
+  calPopClose(true);
+  if (typeof tlCanLeavePanel === 'function' && !tlCanLeavePanel()) return;
+  if (typeof openNewTaskPanel === 'function') openNewTaskPanel(null, { date: key, due: key, calBar: true });
+}
+// 누르면 바로 수정: Task → Task 창, To Do · 수행 시간 → 그 Task 창 + To Do 세부, 만다라트 계획 → 실적 창
+function calOpenEdit(p) {
+  // '+n' 목록(FullCalendar popover)에서 눌렀으면 그 목록을 닫는다 — 열린 채면 실적 창 위에 떠 있다
+  document.querySelectorAll('#tlc-fc .fc-popover .fc-popover-close').forEach(function (b) { b.click(); });
+  if (p.kind === 'plan') { calPlanOpen(p.year, p.sgId, p.actId); return; }
+  if (p.kind === 'work') { calWorkEdit(p.taskId, p.stepId); return; }
+  calPopEdit(p.taskId, p.kind === 'step' ? p.stepId : null);
+}
+
+// 요약창(세부 정보)은 마우스를 올려 두면 뜬다 — 0.35초 뒤, 항목 옆에. 요약창 안으로 옮겨도 닫히지 않는다.
+//  마우스만: 터치 탭 뒤에 오는 가짜 mouseenter 로 뜨지 않게 마지막 포인터 종류를 본다.
+var _calPtr = 'mouse';
+document.addEventListener('pointerdown', function (e) { _calPtr = e.pointerType || 'mouse'; }, true);
+document.addEventListener('pointermove', function (e) { _calPtr = e.pointerType || 'mouse'; }, true);
+// 시간 칸을 굴리면 요약창이 항목에서 떨어져 떠 있게 되므로 닫는다
+document.addEventListener('scroll', function () { if (document.querySelector('.tlc-pop.tlc-hover')) calHoverClose(); }, true);
+function calHoverEnter(info) {
+  // 방금 눌러 수정 창을 열었으면, 커서가 그 항목을 떠날 때까지 요약창을 다시 띄우지 않는다
+  if (info.view.type !== 'timeGridWeek' || _calPtr !== 'mouse' || _cal.dragTip || _cal.hoverMute) return;
+  if (info.el.classList.contains('fc-event-mirror')) return;
+  var open = document.querySelector('.tlc-pop');
+  if (open && !open.classList.contains('tlc-hover')) return;   // 단축키 도움말 같은 다른 창이 떠 있다
+  clearTimeout(_cal.hoverT); clearTimeout(_cal.hoverOffT);
+  var ev = info.event, el = info.el, mx = info.jsEvent ? info.jsEvent.clientX : null;
+  _cal.hoverT = setTimeout(function () {
+    if (!el.isConnected || _cal.dragTip) return;
+    calShowSummary(ev, el, mx);
+  }, open ? 90 : 350);
+}
+function calHoverLeave() {
+  _cal.hoverMute = false;
+  clearTimeout(_cal.hoverT);
+  clearTimeout(_cal.hoverOffT);
+  _cal.hoverOffT = setTimeout(calHoverClose, 220);
+}
+function calHoverClose() {
+  clearTimeout(_cal.hoverT); clearTimeout(_cal.hoverOffT);
+  document.querySelectorAll('.tlc-pop.tlc-hover').forEach(function (el) { el.remove(); });
+}
+function calShowSummary(ev, el, mx) {
+  var p = ev.extendedProps, r = el.getBoundingClientRect();
+  var box = (_calEl('tlc-fc') || document.body).getBoundingClientRect();   // 달력 밖(오른쪽 Task 창)을 덮지 않게
+  // 종일 줄의 긴 막대는 커서 밑에, 시간 칸 블록은 옆에
+  var hover = { rect: ev.allDay
+    ? { left: mx != null ? mx - 24 : r.left, right: mx != null ? mx : r.right, top: r.top, bottom: r.bottom, place: 'below' }
+    : { left: r.left, right: r.right, top: r.top, bottom: r.bottom, place: 'side', maxRight: box.right } };
+  if (p.kind === 'work') calWorkPop(ev, el, hover);
+  else if (p.kind === 'plan') calPlanPop(p, el, hover);
+  else calItemPop(p, el, hover);
+  var pop = document.querySelector('.tlc-pop.tlc-hover');
+  if (pop) {
+    pop.addEventListener('mouseenter', function () { clearTimeout(_cal.hoverOffT); });
+    pop.addEventListener('mouseleave', calHoverLeave);
+  }
+}
+
+// 끄는 동안 커서 옆에 '놓으면 바뀔 날짜 · 시각' 을 적는다. 글은 미리보기(mirror)를 그릴 때마다 eventContent 가 고친다.
+//  미리보기 블록 안에 적지 않는 까닭: 10분 블록은 몇 px 이라 글이 안 보이고, 맨 위 칸에서는 위가 잘린다.
+function calDragTipStart(info) {
+  calHoverClose();
+  if (info.view.type !== 'timeGridWeek') return;
+  var tip = document.getElementById('tlc-dtip');
+  if (!tip) { tip = document.createElement('div'); tip.id = 'tlc-dtip'; tip.className = 'tlc-dtip'; document.body.appendChild(tip); }
+  tip.textContent = ''; tip.hidden = true;
+  _cal.dragTip = tip; _cal.dragEv = null;
+  if (info.jsEvent) _calDragTipMove(info.jsEvent);
+  document.addEventListener('pointermove', _calDragTipMove, true);
+  document.addEventListener('mousemove', _calDragTipMove, true);
+  document.addEventListener('touchmove', _calDragTipMove, { capture: true, passive: true });
+}
+function _calDragTipMove(e) {
+  var t = (e.touches && e.touches[0]) ? e.touches[0] : e;
+  if (!_cal.dragTip || t.clientX == null) return;
+  _cal.dragXY = [t.clientX, t.clientY];
+  _calDragTipPlace();
+}
+function _calDragTipPlace() {
+  var tip = _cal.dragTip, xy = _cal.dragXY;
+  if (!tip || !xy || tip.hidden) return;
+  var w = tip.offsetWidth, h = tip.offsetHeight, x = xy[0] + 16, y = xy[1] + 18;
+  if (x + w > window.innerWidth - 6) x = xy[0] - w - 12;
+  if (y + h > window.innerHeight - 6) y = xy[1] - h - 12;
+  tip.style.left = Math.max(6, x) + 'px';
+  tip.style.top = Math.max(6, y) + 'px';
+}
+function calDragTipSet(ev) {
+  var tip = _cal.dragTip;
+  if (!tip || !ev || !ev.start) return;
+  _cal.dragEv = ev;
+  tip.textContent = _calDragTipText(ev);
+  tip.hidden = false;
+  _calDragTipPlace();
+}
+function _calDragTipText(ev) {
+  var p = ev.extendedProps, a = ev.start, b = ev.end;
+  var day = function (d) { return CAL_DOW[d.getDay()] + ' ' + (d.getMonth() + 1) + '/' + d.getDate(); };
+  var span = function (s, e) {
+    var min = Math.round((e - s) / 60000);
+    return day(s) + ' ' + _calHm(s) + ' – ' + _calHm(e) + ' · ' + (typeof fmtWorkMin === 'function' ? fmtWorkMin(min) : min + 'm');
+  };
+  if (ev.allDay) {
+    var last = b ? new Date(b.getTime() - 86400000) : a;
+    return (_calKey(last) !== _calKey(a) ? day(a) + ' – ' + day(last) : day(a)) + ' · All day';
+  }
+  // To Do 줄은 마감 시각이다. Ctrl(⌘)을 누르고 놓으면 그 자리에 수행 시간 1시간이 생긴다(calAddWorkFromDrop)
+  if (p.kind === 'step') {
+    return document.body.classList.contains('tlc-drag-copy')
+      ? '+ ' + span(a, new Date(a.getTime() + 3600000))
+      : 'Due ' + day(a) + ' ' + _calHm(a);
+  }
+  if (!b) return day(a) + ' ' + _calHm(a);
+  return (p.kind === 'work' && document.body.classList.contains('tlc-drag-copy') ? '+ ' : '') + span(a, b);
+}
+function calDragTipEnd() {
+  document.removeEventListener('pointermove', _calDragTipMove, true);
+  document.removeEventListener('mousemove', _calDragTipMove, true);
+  document.removeEventListener('touchmove', _calDragTipMove, { capture: true, passive: true });
+  if (_cal.dragTip) _cal.dragTip.remove();
+  _cal.dragTip = null; _cal.dragXY = null; _cal.dragEv = null;
+}
+
+// 시간 칸 높이 — 07:00 ~ 23:00(16시간)이 한 화면에 들어오게 (22시 칸까지 보이게). 그 뒤 ~ 다음 날 07:00 은 굴려서 본다.
+//  창이 아주 낮으면 30분 칸이 10px 밑으로는 줄지 않는다. 칸 높이는 CSS 변수 --tlc-slot-h (calpage.css 끝).
+var CAL_FIT_HOURS = 16, CAL_SLOT_MIN_PX = 10;
+var _calFitT = null;
+function calFitSlotsLater() { clearTimeout(_calFitT); _calFitT = setTimeout(calFitSlots, 0); }
+window.addEventListener('resize', calFitSlotsLater);
+function calFitSlots() {
+  var el = _calEl('tlc-fc');
+  if (!_cal.fc || !el || el.hidden) return;
+  var tb = el.querySelector('.fc-timeGridWeek-view .fc-timegrid-body');
+  var sc = tb && tb.closest('.fc-scroller');
+  if (!sc || !sc.clientHeight) return;   // 월 보기 · 숨은 화면
+  var h = Math.max(CAL_SLOT_MIN_PX, Math.floor(sc.clientHeight / (CAL_FIT_HOURS * 2) * 100) / 100);   // 30분 칸
+  var cur = parseFloat(el.style.getPropertyValue('--tlc-slot-h')) || 0;
+  if (Math.abs(cur - h) >= 0.05) {
+    el.style.setProperty('--tlc-slot-h', h + 'px');
+    _cal.fc.updateSize();
+  }
+  // 종일 줄 높이 · 창 크기가 바뀌면 다시 맞춘다
+  if (typeof ResizeObserver === 'function' && _cal.fitSc !== sc) {
+    if (_cal.fitRO) _cal.fitRO.disconnect();
+    _cal.fitSc = sc;
+    _cal.fitRO = new ResizeObserver(calFitSlotsLater);
+    _cal.fitRO.observe(sc);
+  }
 }
 function calDestroyFc() {
   if (_cal.ro) { try { _cal.ro.disconnect(); } catch (e) {} _cal.ro = null; }
+  if (_cal.fitRO) { try { _cal.fitRO.disconnect(); } catch (e) {} _cal.fitRO = null; _cal.fitSc = null; }
+  calHoverClose(); calDragTipEnd();
   if (_cal.fc) { try { _cal.fc.destroy(); } catch (e) {} _cal.fc = null; }
 }
 function _calIso(d) { return _calKey(d) + 'T' + _calPad(d.getHours()) + ':' + _calPad(d.getMinutes()) + ':00'; }
@@ -1255,7 +1444,7 @@ function _calProjectLine(t) {
   } catch (e) {}
   return sec + a.text;
 }
-function calItemPop(p, anchor) {
+function calItemPop(p, anchor, hover) {
   var found = _calFindItem(p);
   if (!found) return;
   var t = found.task, o = found.obj, isStep = p.kind === 'step';
@@ -1284,7 +1473,7 @@ function calItemPop(p, anchor) {
     +   '<button type="button" class="tlc-btn" onclick="calPopEdit(' + ids + ')">Edit</button>'
     +   '<button type="button" class="tlc-btn tlc-pop-del" onclick="calPopDelete(' + ids + ')">Delete</button>'
     + '</div>';
-  _calPopShow(html, anchor.getBoundingClientRect());
+  _calPopShow(html, hover ? hover.rect : anchor.getBoundingClientRect(), hover ? 'tlc-hover' : '');
 }
 function calPopDone(taskId, stepId) {
   calPopClose(true);
@@ -1295,6 +1484,7 @@ function calPopEdit(taskId, stepId) {
   calPopClose(true);
   // To Do 는 상위 Task 창을 열고 그 To Do 의 세부를 펼친다 (layout.js tlOpenStep)
   if (stepId != null && typeof tlOpenStep === 'function') { tlOpenStep(taskId, stepId); return; }
+  if (typeof tlOpenTask === 'function') { tlOpenTask(taskId); return; }
   calOpenEvent(taskId);
 }
 function calPopDelete(taskId, stepId) {
@@ -1729,7 +1919,13 @@ function _calPopShow(html, rect, cls) {
   document.body.appendChild(el);
   _cal.popAt = Date.now();
   var w = el.offsetWidth, h = el.offsetHeight, x, y;
-  if (window.innerWidth <= 768) {
+  if (rect.place === 'side') {
+    // Week 의 마우스 요약창 — 블록 옆(오른쪽, 모자라면 왼쪽). 커서가 요약창으로 옮겨 갈 수 있게 붙여 둔다
+    x = rect.right + 6;
+    if (x + w > Math.min(window.innerWidth - 8, rect.maxRight || Infinity)) x = rect.left - w - 6;
+    if (x < 8) x = Math.max(8, Math.min(window.innerWidth - w - 8, rect.left));
+    y = Math.max(8, Math.min(window.innerHeight - h - 8, rect.top));
+  } else if (window.innerWidth <= 768 && !rect.place) {
     // 폰: 누른 자리 옆에 띄우면 자판에 가려진다 → 화면 위쪽 가운데
     x = (window.innerWidth - w) / 2;
     y = Math.max(8, Math.min(window.innerHeight - h - 8, Math.round(window.innerHeight * 0.08)));
@@ -1828,7 +2024,7 @@ function calWatchSize() {
     if (t) clearTimeout(t);
     t = setTimeout(function () {
       var el = _calEl('tlc-fc');              // 그사이 다른 메뉴로 옮겼으면 없다
-      if (_cal.fc && el && !el.hidden) _cal.fc.updateSize();
+      if (_cal.fc && el && !el.hidden) { _cal.fc.updateSize(); calFitSlots(); }
     }, 60);
   });
   _cal.ro.observe(body);

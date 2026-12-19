@@ -525,3 +525,35 @@
   .tlc-fc .fc-dayGridMonth-view .tlc-mark-plan,
   .tlc-fc .fc-timeGridWeek-view .tlc-mark-plan { transform: none; margin: 0; }
 }
+
+/* ── Week 손질 (2026-12-19 사용자 요청) — calpage.js '── Week: 누르면 수정 창 …' 절 ── */
+/* 시간 칸: 07:00 ~ 23:00 이 한 화면에 들어오는 높이 — calFitSlots 가 --tlc-slot-h 를 정한다.
+   ⚠️ FullCalendar 는 빈 칸에 공백 글자(:empty::before)를 넣는다 — 그 줄 높이(약 14.5px)가 칸을 붙잡아 맞춘 높이가 안 먹었다.
+   칸의 글자 크기 · 줄 높이를 0 으로 두고, 시각 글(cushion)만 제 크기로 */
+.tlc-fc .fc-timeGridWeek-view .fc-timegrid-slot { height: var(--tlc-slot-h, 1.5em); font-size: 0; line-height: 0; }
+.tlc-fc .fc-timeGridWeek-view .fc-timegrid-slot-label-frame { line-height: 0; }
+.tlc-fc .fc-timeGridWeek-view .fc-timegrid-slot-label-cushion { line-height: 1; }
+/* 날짜 머리글을 누르면 그 날의 새 Task 창 — 누를 수 있게 보이도록 */
+.tlc-fc .fc-timeGridWeek-view .fc-col-header-cell a.fc-col-header-cell-cushion { cursor: pointer; border-radius: 6px; }
+.tlc-fc .fc-timeGridWeek-view .fc-col-header-cell a.fc-col-header-cell-cushion:hover { background: var(--tl-soft, rgba(127,127,127,.12)); }
+/* 빈 칸을 눌러도 아무것도 안 열리므로 손가락 모양을 달지 않는다 */
+.tlc-fc .fc-timeGridWeek-view .fc-timegrid-slot-lane,
+.tlc-fc .fc-timeGridWeek-view .fc-daygrid-day { cursor: default; }
+/* 종일 줄: 예전의 절반 — 한 줄 글 · 작은 줄 높이 · 아래 여백 2px. To Do 의 상위 Task 는 마우스를 올리면 요약창에 나온다 */
+.tlc-fc .fc-timeGridWeek-view .fc-daygrid-body .fc-daygrid-day-top { display: none; }   /* 날짜 숫자 자리 — Week 는 머리글이 날짜다 */
+.tlc-fc .fc-timeGridWeek-view .fc-daygrid-body .fc-daygrid-day-events { min-height: 14px; margin-top: 0; margin-bottom: 4px; }
+.tlc-fc .fc-timeGridWeek-view .fc-daygrid-body .tlc-par { display: none !important; }
+/*  막대의 테두리는 바탕과 같은 색이라 빼도 모양이 같다 — 한 줄 14px */
+.tlc-fc .fc-timeGridWeek-view .fc-daygrid-body .fc-daygrid-event { margin-top: 0; padding-top: 0; padding-bottom: 0; border-top-width: 0; border-bottom-width: 0; font-size: 11px; line-height: 14px; }
+.tlc-fc .fc-timeGridWeek-view .fc-daygrid-body .fc-daygrid-event .fc-event-main { height: 14px; overflow: hidden; padding-top: 0; padding-bottom: 0; }
+.tlc-fc .fc-timeGridWeek-view .fc-daygrid-body .fc-daygrid-event .tlc-ev,
+.tlc-fc .fc-timeGridWeek-view .fc-daygrid-body .fc-daygrid-event .fc-event-main-frame { height: 14px; line-height: 14px; min-height: 0; padding-top: 0; padding-bottom: 0; align-items: center; }
+.tlc-fc .fc-timeGridWeek-view .fc-daygrid-body .fc-daygrid-more-link { font-size: 11px; line-height: 14px; }
+/* 끄는 동안 커서 옆 — 놓으면 바뀔 날짜 · 시각 (calDragTip*) */
+.tlc-dtip {
+  position: fixed; z-index: 3000; pointer-events: none;
+  padding: 3px 8px; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.22);
+  background: var(--text-1); color: var(--main-bg, #fff);
+  font: 600 11.5px/1.4 var(--tl-sans); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.tlc-dtip[hidden] { display: none; }
