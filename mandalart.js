@@ -1647,9 +1647,16 @@ function mdtRenderPerfModalBody(year, sgId, actId) {
   if (needId) saveMandalarts();
   var tag = document.querySelector('#mdt-perf-modal-overlay .mdt-perf-modal-tag');
   if (tag) tag.textContent = mdtTypeLabel(a);
+  // 실적 표는 안에서 스크롤한다(2026-12-19) — 칸을 고칠 때마다 표를 새로 그리므로 보던 자리를 지킨다.
+  //  맨 아래(새 줄 '+')에 있었으면 다시 맨 아래로 — 방금 넣은 줄과 다음 '+' 줄이 보이게.
+  var oldTbl = body.querySelector('.mdt-perf-tbl');
+  var keepTop = oldTbl ? oldTbl.scrollTop : 0;
+  var atEnd = !!oldTbl && oldTbl.scrollTop + oldTbl.clientHeight >= oldTbl.scrollHeight - 4;
   body.innerHTML = (a.trackingType === 'habit')
     ? mdtBuildHabitModalBody(m, sg, a)
     : mdtBuildResultModalBody(m, sg, a);
+  var newTbl = oldTbl && body.querySelector('.mdt-perf-tbl');
+  if (newTbl) newTbl.scrollTop = atEnd ? newTbl.scrollHeight : keepTop;
 }
 
 // 달성현황 요약 + 바 (모달 상단 공용)

@@ -3669,3 +3669,23 @@ body:not(.light-mode) #rctrk-body .rct-wk { border-color: #4A4A48 !important; }
   .mdt-grid { height: auto; }
   .mdt-page .mdt-perf-panel, .mdt-body > .mdt-perf-panel { flex: 0 0 auto; min-width: 0; overflow: visible; }
 }
+
+/* ── 만다라트 실적 입력 창 — 기록이 많으면 표 안에서 스크롤 (2026-12-19, 사용자 요청) ──
+   창 본문은 세로 flex 다. 표(.mdt-perf-tbl)가 overflow:hidden 이라 최소 높이가 0 으로 잡혀 창 높이에 맞춰 눌리기만 했고,
+   넘친 줄은 잘린 채 스크롤이 어디에도 생기지 않았다(기록 10여 줄부터 맨 아래 '+' 줄까지 안 보였다).
+   이제 표만 스크롤하고(머리줄 고정) 위의 요약 · 목표 줄은 그대로 보인다. 보던 자리는 mdtRenderPerfModalBody 가 지킨다.
+   창이 아주 낮으면(560px 밑) 표가 너무 작아지므로 예전처럼 본문 전체가 스크롤한다. */
+.mdt-perf-modal .mdt-proj-modal-body > * { flex-shrink: 0; }
+.mdt-perf-modal .mdt-proj-modal-body > .mdt-perf-tbl {
+  flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  scroll-padding-top: 26px;   /* 고정 머리줄 밑으로 숨지 않게 — 검색 창 열기 · Tab 으로 위 칸 가기 */
+}
+.mdt-perf-modal .mdt-perf-tbl > .mdt-perf-tbl-hd {
+  position: sticky; top: 0; z-index: 2;
+  background: linear-gradient(rgba(127,127,127,0.12), rgba(127,127,127,0.12)), var(--panel-bg);
+}
+/* 표 안에 열리는 Task · To Do 검색 창 — 목록을 줄여 창 전체(아래 'Add n' 단추까지)가 표 높이 안에 들어오게 */
+.mdt-perf-modal .mdt-perf-tbl .mdt-pk-list { max-height: min(280px, 25vh); }
+@media (max-height: 560px) {
+  .mdt-perf-modal .mdt-proj-modal-body > .mdt-perf-tbl { flex-shrink: 0; overflow: hidden; }
+}
