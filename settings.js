@@ -230,7 +230,7 @@ var TASKLOG_VERSION = {
   // 2026-12-14 사용자 요청 '버전 정보 업데이트' — 공식 번호는 그대로 1, 그 위의 최신 개편을 적는다
   update: '1.1', updateDate: '2026-12-14', updateName: 'Notion redesign'
 };
-// 지금 메뉴 구성 (2026-12-14) — 메뉴를 바꾸면 여기도
+// 지금 메뉴 구성 (2026-12-14, 12-19 새 Day · Web) — 메뉴를 바꾸면 여기도
 var TASKLOG_V1_MENUS = [
   ['Home', 'Widgets in rows — move, resize, up to 3 per row'],
   ['Recap', 'Year calendar, Mandalart, habits and weekly reviews'],
@@ -238,10 +238,11 @@ var TASKLOG_V1_MENUS = [
   ['Life Wheel', '8 areas, goals and core values'],
   ['Mandalart', 'Projects, results and plans by section'],
   ['Habits', 'Yearly habit calendar'],
-  ['Day', 'Archiving, Task and To-do columns'],
+  ['Day', 'The day\'s list and four priority boxes — click a to-do to focus'],
   ['Week', 'Week timetable and weekly report'],
   ['Month', 'Month calendar'],
   ['Timeline', 'Gantt timeline of open tasks'],
+  ['Web', 'Archiving, Task and To-do columns'],
   ['WBS', 'Section › Project › Task › To-do tree']
 ];
 var TASKLOG_V1_ORIG = 'Version 1.0 (2026-11-26): Home, Calendar, MVV, Life Wheel, Mandalart, Web, Habits, Work Diary, WBS';

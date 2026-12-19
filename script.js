@@ -3796,7 +3796,9 @@ var _SVG = {
   // Home = 집 (2026-12-15 사용자 요청 — 해는 Day 로 갔다)
   home:      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.2 12 3.6l9 7.6"/><path d="M5.4 9.4V20.2h13.2V9.4"/><path d="M9.7 20.2v-6h4.6v6"/></svg>',
   // Day = 해 (2026-12-15 사용자 요청 — 12/11 에 Home(그때 Today)에 쓰던 그 그림): 속을 채운 원 + 햇살 여덟 줄
-  cloud:     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.6" fill="currentColor" stroke="none"/><path d="M12 1.8v2.7M12 19.5v2.7M1.8 12h2.7M19.5 12h2.7M4.79 4.79 6.7 6.7M17.3 17.3l1.91 1.91M4.79 19.21 6.7 17.3M17.3 6.7l1.91-1.91"/></svg>',
+  // 2026-12-19 사용자 요청: Web(id cloud) 은 다시 거미줄, 새 Day 페이지가 해
+  cloud:     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1.5V22.5M1.5 12H22.5M4.58 4.58 19.42 19.42M19.42 4.58 4.58 19.42"/><path d="M12 5 16.95 7.05 19 12 16.95 16.95 12 19 7.05 16.95 5 12 7.05 7.05Z"/><path d="M12 8.2 14.69 9.31 15.8 12 14.69 14.69 12 15.8 9.31 14.69 8.2 12 9.31 9.31Z"/></svg>',
+  day:       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.6" fill="currentColor" stroke="none"/><path d="M12 1.8v2.7M12 19.5v2.7M1.8 12h2.7M19.5 12h2.7M4.79 4.79 6.7 6.7M17.3 17.3l1.91 1.91M4.79 19.21 6.7 17.3M17.3 6.7l1.91-1.91"/></svg>',
   mvv:       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.8"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><path d="M14 10 L21.5 2.5"/><path d="M21.5 2.5 L17.6 3 M21.5 2.5 L21 6.4"/><path d="M12 12 L15.1 11 L13 8.9 Z" fill="currentColor" stroke="none"/></svg>',
   wheel:     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="m233-80 54-122q-14-11-27-21.5T235-246q-8 3-15.5 4.5T203-240q-33 0-56.5-23.5T123-320q0-20 8.5-36.5T155-384q-8-23-11-46.5t-3-49.5q0-26 3-49.5t11-46.5q-15-11-23.5-27.5T123-640q0-33 23.5-56.5T203-720q9 0 16.5 1.5T235-714q33-36 75.5-60t90.5-36q5-30 27.5-50t52.5-20q30 0 52.5 20.5T561-810q48 12 90.5 35.5T727-716q8-3 15-4.5t15-1.5q33 0 56.5 23.5T837-642q0 20-8 35.5T807-580q8 24 11 49t3 51q0 26-3 50.5T807-382q14 11 22 26.5t8 35.5q0 33-23.5 56.5T757-240q-8 0-15-1.5t-15-4.5q-12 12-24.5 23.5T675-200l52 120h-74l-38-88q-14 6-27 10.5t-27 7.5q-5 29-27.5 49.5T481-80q-30 0-52.5-20T401-150q-15-3-28.5-7.5T345-168l-38 88h-74Zm76-174 62-140q-14-18-22-40t-8-46q0-57 41.5-98.5T481-620q57 0 98.5 41.5T621-480q0 24-8.5 47T589-392l62 138q9-8 17.5-14.5T685-284q-5-8-6.5-17.5T677-320q0-32 22-55t54-25q6-20 9-39.5t3-40.5q0-21-3-41.5t-9-40.5q-32-2-54-25t-22-55q0-9 2.5-17.5T685-676q-29-29-64-49t-74-31q-11 17-28 26.5t-38 9.5q-21 0-38-9.5T415-756q-41 11-76 31.5T275-674q3 8 5.5 16.5T283-640q0 32-21 54.5T209-560q-6 20-9 39.5t-3 40.5q0 21 3 40.5t9 39.5q32 2 53 25t21 55q0 9-1.5 17.5T275-286q8 9 16.5 16.5T309-254Zm60 34q11 5 22.5 9t23.5 7q11-17 28-26.5t38-9.5q21 0 38 9.5t28 26.5q12-3 22.5-7t21.5-9l-58-130q-12 5-25 7.5t-27 2.5q-15 0-28.5-3t-25.5-9l-58 132Zm112-200q24 0 42-17t18-43q0-24-18-42t-42-18q-26 0-43 18t-17 42q0 26 17 43t43 17Zm0-60Z"/></svg>',
   mandalart: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M183.5-183.5Q160-207 160-240t23.5-56.5Q207-320 240-320t56.5 23.5Q320-273 320-240t-23.5 56.5Q273-160 240-160t-56.5-23.5Zm240 0Q400-207 400-240t23.5-56.5Q447-320 480-320t56.5 23.5Q560-273 560-240t-23.5 56.5Q513-160 480-160t-56.5-23.5Zm240 0Q640-207 640-240t23.5-56.5Q687-320 720-320t56.5 23.5Q800-273 800-240t-23.5 56.5Q753-160 720-160t-56.5-23.5Zm-480-240Q160-447 160-480t23.5-56.5Q207-560 240-560t56.5 23.5Q320-513 320-480t-23.5 56.5Q273-400 240-400t-56.5-23.5Zm240 0Q400-447 400-480t23.5-56.5Q447-560 480-560t56.5 23.5Q560-513 560-480t-23.5 56.5Q513-400 480-400t-56.5-23.5Zm240 0Q640-447 640-480t23.5-56.5Q687-560 720-560t56.5 23.5Q800-513 800-480t-23.5 56.5Q753-400 720-400t-56.5-23.5Zm-480-240Q160-687 160-720t23.5-56.5Q207-800 240-800t56.5 23.5Q320-753 320-720t-23.5 56.5Q273-640 240-640t-56.5-23.5Zm240 0Q400-687 400-720t23.5-56.5Q447-800 480-800t56.5 23.5Q560-753 560-720t-23.5 56.5Q513-640 480-640t-56.5-23.5Zm240 0Q640-687 640-720t23.5-56.5Q687-800 720-800t56.5 23.5Q800-753 800-720t-23.5 56.5Q753-640 720-640t-56.5-23.5Z"/></svg>',
@@ -3831,11 +3833,13 @@ var MENUS = [
   { id:'mvv',       icon:_SVG.mvv,       label:'MVV',          short:'MVV'  },
   { id:'wheel',     icon:_SVG.wheel,     label:'Life Wheel',   short:'Wheel' },
   { id:'mandalart', icon:_SVG.mandalart, label:'Mandalart',    short:'Mandalart' },
-  { id:'cloud',     icon:_SVG.cloud,     label:'Day',          short:'Day'  },
+  { id:'cloud',     icon:_SVG.cloud,     label:'Web',          short:'Web'  },
   { id:'habit',     icon:_SVG.habit,     label:'Habits',       short:'Habits' },
   { id:'wbs',       icon:_SVG.wbs,       label:'WBS',          short:'WBS'  },
   { id:'week',      icon:_SVG.week,      label:'Week',         short:'Week' },
   { id:'gantt',     icon:_SVG.project,   label:'Timeline',     short:'Timeline'},
+  // 2026-12-19 사용자 요청: 새 Day 페이지(daypage.js — 그 날 목록 + 네 칸). 폰은 맨 뒤라 More 에서 연다
+  { id:'day',       icon:_SVG.day,       label:'Day',          short:'Day'  },
 ];
 
 // 사이드바 구분선 위치 — 구분선 위 묶음(MENUS 의 divider 앞: Home · Calendar) 중
@@ -3850,7 +3854,8 @@ var MENU_HEAD_IDS = MENUS.slice(0, MENU_DIVIDER_AT).map(function(m) { return m.i
 //  PC 기본 순서는 예전 묶음 순서 그대로(+ Recap 은 Home 다음).
 var MENU_GROUPS = [
   // 2026-12-14 사용자 요청: Day(Web) · Week · Month(Calendar) · Timeline(Gantt) · WBS
-  { id: 'all', label: '', ids: ['home', 'recap', 'mvv', 'wheel', 'mandalart', 'habit', 'cloud', 'week', 'calendar', 'gantt', 'wbs'] },
+  // 2026-12-19 사용자 요청: Day(새) · Week · Month · Timeline · Web · WBS
+  { id: 'all', label: '', ids: ['home', 'recap', 'mvv', 'wheel', 'mandalart', 'habit', 'day', 'week', 'calendar', 'gantt', 'cloud', 'wbs'] },
 ];
 function menuGroupOf(id) {
   for (var i = 0; i < MENU_GROUPS.length; i++) if (MENU_GROUPS[i].ids.indexOf(id) >= 0) return i;
@@ -3859,14 +3864,15 @@ function menuGroupOf(id) {
 
 var MENU_TITLES = {
   // 2026-12-14 사용자 요청: Today → Home, Web → Day, Calendar → Month, Gantt → Timeline (id 는 그대로)
-  home:'Home', cloud:'Day', mvv:'Mission Vision Value',
+  // 2026-12-19: Web 이름을 되돌리고 새 Day 페이지
+  home:'Home', cloud:'Web', day:'Day', mvv:'Mission Vision Value',
   wheel:'Life Wheel', mandalart:'Mandalart', week:'Week', calendar:'Month', gantt:'Timeline',
   wbs:'Work Breakdown Structure', journal:'Work Diary',
   habit:'Habits', recap:'Recap', search:'Search results',
 };
 
 var MENU_EMOJI = {
-  home:'☀️', cloud:'☁️', mvv:'🎯', week:'🗓', calendar:'📅', gantt:'📊',
+  home:'☀️', cloud:'☁️', day:'📋', mvv:'🎯', week:'🗓', calendar:'📅', gantt:'📊',
   wheel:'🎡', mandalart:'🔮',
   wbs:'🌳', journal:'📓', habit:'🌱', recap:'🟩',
 };
@@ -3884,8 +3890,8 @@ var MENU_VIS_KEY = { desktop: 'app-menu-visible-desktop', mobile: 'app-menu-visi
 //  · 데스크탑: 전부 표시
 //  · 모바일  : Web · Calendar · Habit Tracker · Mandalart · WBS 만 표시
 var MENU_VIS_DEFAULTS = {
-  desktop: { home:true,  recap:true,  cloud:true, week:true, calendar:true, gantt:true, mvv:true,  wheel:true,  mandalart:true, habit:true, wbs:true },
-  mobile:  { home:false, recap:false, cloud:true, week:true, calendar:true, gantt:true, mvv:false, wheel:false, mandalart:true, habit:true, wbs:true },
+  desktop: { home:true,  recap:true,  cloud:true, day:true, week:true, calendar:true, gantt:true, mvv:true,  wheel:true,  mandalart:true, habit:true, wbs:true },
+  mobile:  { home:false, recap:false, cloud:true, day:true, week:true, calendar:true, gantt:true, mvv:false, wheel:false, mandalart:true, habit:true, wbs:true },
 };
 
 // mobile-ui.js 와 같은 기준(768px)을 쓴다 — 두 곳이 어긋나면 폰에서
@@ -3997,6 +4003,19 @@ function getMenuOrderRaw(profile) {
       }
     } catch (e) {}
   }
+  // 2026-12-19 사용자 요청 — 새 Day 를 Week 앞에, Web 을 WBS 바로 위로. 위 1214 와 같은 방식으로 한 번만
+  if (profile === 'desktop') {
+    try {
+      if (!localStorage.getItem('app-menu-order-1219')) {
+        var want2 = ['day', 'week', 'calendar', 'gantt', 'cloud', 'wbs'];
+        var slots2 = [], have2 = want2.filter(function(id) { return out.indexOf(id) >= 0; });
+        out.forEach(function(id, i) { if (want2.indexOf(id) >= 0) slots2.push(i); });
+        slots2.forEach(function(s, k) { out[s] = have2[k]; });
+        localStorage.setItem('app-menu-order-1219', '1');
+        if (localStorage.getItem(MENU_ORDER_KEY.desktop)) localStorage.setItem(MENU_ORDER_KEY.desktop, JSON.stringify(out));
+      }
+    } catch (e) {}
+  }
   return out;
 }
 
@@ -4055,7 +4074,7 @@ function initSidebarCollapse() {
 //  (2026-11-27 왼쪽 레일을 없애고 메뉴를 위쪽 막대로 옮겼다 — layout.js tlMenuRender. 아래 레일 그리기는 숨은 사이드바용으로 남아 있다)
 var RAIL_LABEL = {
   home:'Home', mvv:'MVV', wheel:'Life Wheel', mandalart:'Mandalart', habit:'Habits',
-  week:'Week', calendar:'Month', gantt:'Timeline', cloud:'Day', journal:'Work Diary', wbs:'WBS', recap:'Recap', search:'Search results',
+  week:'Week', calendar:'Month', gantt:'Timeline', cloud:'Web', day:'Day', journal:'Work Diary', wbs:'WBS', recap:'Recap', search:'Search results',
 };
 function railMenuBtn(m) {
   var full = MENU_TITLES[m.id] || m.label;
@@ -4126,7 +4145,7 @@ function initSidebar() {
 var TABBAR_MAX = 4;
 var TABBAR_LABEL = {
   home:'Home', week:'Week', calendar:'Month', gantt:'Timeline', mvv:'MVV', wheel:'Life Wheel',
-  mandalart:'Mandalart', cloud:'Day', habit:'Habits', journal:'Diary', wbs:'WBS', recap:'Recap',
+  mandalart:'Mandalart', cloud:'Web', day:'Day', habit:'Habits', journal:'Diary', wbs:'WBS', recap:'Recap',
 };
 var TABBAR_ALL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 
@@ -4209,6 +4228,7 @@ var MENU_RENDERERS = {
   calendar:  'renderCalendarView',
   gantt:     'renderGanttPage',
   cloud:     'renderNotesView',
+  day:       'renderDayView',      // daypage.js (2026-12-19)
   mvv:       'renderMVVPage',
   wheel:     'renderLifeWheelView',
   mandalart: 'renderMdtView',

@@ -783,7 +783,7 @@ function tlMenuRender() { tlTabsRender(); tlSideRender(); }
 var TL_SIDE_TOP = ['home'];   // Recap 은 Life Log 안으로 (2026-12-15 사용자 요청)
 var TL_SIDE_GROUPS = [
   { id: 'life', name: 'Life Log', ids: ['recap', 'mvv', 'wheel', 'mandalart', 'habit'] },
-  { id: 'task', name: 'Task Log', ids: ['cloud', 'week', 'calendar', 'gantt', 'wbs'] }
+  { id: 'task', name: 'Task Log', ids: ['day', 'week', 'calendar', 'gantt', 'cloud', 'wbs'] }   // 2026-12-19: 새 Day, Web 은 WBS 위
 ];
 var TL_SIDE_ICO = {
   search: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>',

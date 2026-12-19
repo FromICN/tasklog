@@ -898,23 +898,21 @@ function calEnsureFc() {
     eventOrder: 'done,start,-duration,allDay,title',
     fixedWeekCount: false,
     navLinks: true,
-    // Week 의 날짜 머리글을 누르면 그 날의 새 Task 창이 오른쪽에 열린다 (2026-12-19 사용자 요청 — 빈 칸 누르기 대신)
-    navLinkDayClick: function (date) {
-      if (_cal.view === 'week') { calCreateOn(_calKey(date)); return; }
-      calGoDate(_calKey(date), 'week');
-    },
-    navLinkHint: function (text, date) { return _cal.view === 'week' ? ('New task on ' + _calFmtWhen(date.toISOString(), false)) : ('Open the week of ' + text); },
+    // 날짜(Week 머리글 · Month 의 날짜 숫자)를 누르면 그 날의 새 Task 창이 오른쪽에 열린다 (2026-12-19 사용자 요청 — 빈 칸 누르기 대신).
+    //  Month 의 날짜 숫자는 예전엔 그 주의 Week 로 갔다.
+    navLinkDayClick: function (date) { calCreateOn(_calKey(date)); },
+    navLinkHint: function (text, date) { return 'New task on ' + _calFmtWhen(date.toISOString(), false); },
     editable: true,
     eventDurationEditable: false,        // 길이는 일정·시간 칸 Task 만 항목별로 켠다
-    selectable: true,
+    selectable: false,   // 빈 칸을 끌어 고르는 빠른 입력은 Week · Month 모두 없앴다 (2026-12-19)
     selectMirror: true,
     selectLongPressDelay: 400,
     unselectCancel: '.tlc-pop',
     select: function (info) { _cal.selectAt = Date.now(); calQuickFromRange(info.start, info.end, info.allDay, info.jsEvent); },
     // 터치에서는 탭이 select 가 되지 않는다(길게 눌러야 한다). 마우스는 select 가 먼저 와서 여기서 거른다
-    //  Week 는 빈 칸을 눌러도 아무것도 열지 않는다(2026-12-19 사용자 요청) — 날짜 머리글이 새 Task 창을 연다
+    //  Week · Month 는 빈 칸을 눌러도 아무것도 열지 않는다(2026-12-19 사용자 요청) — 날짜가 새 Task 창을 연다
     dateClick: function (info) {
-      if (info.view.type === 'timeGridWeek') return;
+      if (_calEditView(info.view.type)) return;
       if (Date.now() - (_cal.selectAt || 0) < 400) return;
       var end = new Date(info.date.getTime() + (info.allDay ? 86400000 : 1800000));
       calQuickFromRange(info.date, end, info.allDay, info.jsEvent);
@@ -954,14 +952,14 @@ function calEnsureFc() {
     },
     eventContent: function (arg) {
       // Week 에서 끌거나 늘리는 동안: 바뀌는 날짜 · 시각을 커서 옆 표에 적는다 (2026-12-19)
-      if (arg.isMirror && arg.view.type === 'timeGridWeek') calDragTipSet(arg.event);
+      if (arg.isMirror && _calEditView(arg.view.type)) calDragTipSet(arg.event);
       return _calEventContent(arg);
     },
     eventDidMount: function (info) {
       var p = info.event.extendedProps;
       if (p.color) info.el.style.setProperty('--tlc-c', p.color);
-      // Week 는 마우스를 올리면 요약창이 뜨므로 브라우저 글자 풍선은 달지 않는다
-      if (info.view.type === 'timeGridWeek') return;
+      // Week · Month 는 마우스를 올리면 요약창이 뜨므로 브라우저 글자 풍선은 달지 않는다
+      if (_calEditView(info.view.type)) return;
       if (p.kind === 'plan') {
         info.el.title = 'Plan' + (p.late ? ' (overdue)' : '') + ' · ' + (p.section ? p.section + ' › ' : '') + (p.parent || '') + ' › ' + info.event.title + '';
         return;
@@ -974,11 +972,16 @@ function calEnsureFc() {
     eventDragStart: function (info) { calDragTipStart(info); calCopyDragStart(info); },
     eventDragStop: function () { calCopyDragEnd(); calDragTipEnd(); },
     eventResizeStart: function (info) { calDragTipStart(info); },
+    // Month 는 끄는 동안 미리보기(mirror)를 그리지 않아 eventContent 로는 시각을 못 받는다 — 놓을 자리를 묻는 이 콜백이 두 보기 모두에서 온다
+    eventAllow: function (drop, ev) {
+      if (_cal.dragTip && ev) calDragTipSet({ start: drop.start, end: drop.end, allDay: drop.allDay, extendedProps: ev.extendedProps });
+      return true;
+    },
     eventResizeStop: function () { calDragTipEnd(); },
     eventClick: function (info) {
       info.jsEvent.preventDefault();
       var p = info.event.extendedProps;
-      if (info.view.type === 'timeGridWeek') { calHoverClose(); _cal.hoverMute = true; calOpenEdit(p); return; }
+      if (_calEditView(info.view.type)) { calHoverClose(); _cal.hoverMute = true; calOpenEdit(p); return; }
       if (p.kind === 'work') { calWorkPop(info.event, info.el); return; }
       if (p.kind === 'plan') { calPlanPop(p, info.el); return; }
       calItemPop(p, info.el);
@@ -1032,6 +1035,8 @@ function _calEventContent(arg) {
 }
 
 // ── Week: 누르면 수정 창 · 마우스를 올리면 요약 · 끄는 동안 시각 표 · 시간 칸 높이 (2026-12-19 사용자 요청) ──
+//  같은 날 Month 도 같게(빈 칸 · 날짜 · 누르기 · 올리기 · 끄기 표). 종일 줄 · 시간 칸은 Week 만.
+function _calEditView(type) { return type === 'timeGridWeek' || type === 'dayGridMonth'; }
 
 // 날짜 머리글 → 그 날의 새 Task 창(오른쪽). 막대를 켜 둔다 — Week 는 막대를 켠 Task 만 보인다
 function calCreateOn(key) {
@@ -1058,7 +1063,7 @@ document.addEventListener('pointermove', function (e) { _calPtr = e.pointerType 
 document.addEventListener('scroll', function () { if (document.querySelector('.tlc-pop.tlc-hover')) calHoverClose(); }, true);
 function calHoverEnter(info) {
   // 방금 눌러 수정 창을 열었으면, 커서가 그 항목을 떠날 때까지 요약창을 다시 띄우지 않는다
-  if (info.view.type !== 'timeGridWeek' || _calPtr !== 'mouse' || _cal.dragTip || _cal.hoverMute) return;
+  if (!_calEditView(info.view.type) || _calPtr !== 'mouse' || _cal.dragTip || _cal.hoverMute) return;
   if (info.el.classList.contains('fc-event-mirror')) return;
   var open = document.querySelector('.tlc-pop');
   if (open && !open.classList.contains('tlc-hover')) return;   // 단축키 도움말 같은 다른 창이 떠 있다
@@ -1083,7 +1088,7 @@ function calShowSummary(ev, el, mx) {
   var p = ev.extendedProps, r = el.getBoundingClientRect();
   var box = (_calEl('tlc-fc') || document.body).getBoundingClientRect();   // 달력 밖(오른쪽 Task 창)을 덮지 않게
   // 종일 줄의 긴 막대는 커서 밑에, 시간 칸 블록은 옆에
-  var hover = { rect: ev.allDay
+  var hover = { rect: (ev.allDay || el.closest('.fc-daygrid'))
     ? { left: mx != null ? mx - 24 : r.left, right: mx != null ? mx : r.right, top: r.top, bottom: r.bottom, place: 'below' }
     : { left: r.left, right: r.right, top: r.top, bottom: r.bottom, place: 'side', maxRight: box.right } };
   if (p.kind === 'work') calWorkPop(ev, el, hover);
@@ -1100,7 +1105,7 @@ function calShowSummary(ev, el, mx) {
 //  미리보기 블록 안에 적지 않는 까닭: 10분 블록은 몇 px 이라 글이 안 보이고, 맨 위 칸에서는 위가 잘린다.
 function calDragTipStart(info) {
   calHoverClose();
-  if (info.view.type !== 'timeGridWeek') return;
+  if (!_calEditView(info.view.type)) return;
   var tip = document.getElementById('tlc-dtip');
   if (!tip) { tip = document.createElement('div'); tip.id = 'tlc-dtip'; tip.className = 'tlc-dtip'; document.body.appendChild(tip); }
   tip.textContent = ''; tip.hidden = true;
