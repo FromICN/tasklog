@@ -1117,9 +1117,18 @@ function _checkFirstSynced() {
   try { localStorage.setItem(FS_SEEN_KEY, _fsUid); } catch (e) {}
   // 끝낸 To Do 는 모두 수행 시간이 있어야 한다 (2026-12-11 사용자 요청, script.js stepsEnsureWork) — 서버 값을 다 받은 뒤에만 채운다
   setTimeout(function () {
-    if (!_fsStarted || typeof stepsEnsureWork !== 'function') return;
-    var r = stepsEnsureWork();
-    if (r.docs) { _logSync('수행 시간 채움 ' + r.filled + '건 · 종료일자 맞춤 ' + r.moved + '건'); _rerenderCurrentView(['my-tasklog-data']); }
+    if (!_fsStarted) return;
+    if (typeof stepsEnsureWork === 'function') {
+      var r = stepsEnsureWork();
+      if (r.docs) { _logSync('수행 시간 채움 ' + r.filled + '건 · 종료일자 맞춤 ' + r.moved + '건'); _rerenderCurrentView(['my-tasklog-data']); }
+    }
+    // 만다라트 Plan 칸을 없앴다 — 적혀 있던 글을 Memo 로 옮긴다 (2026-12-20 사용자 요청, mandalart.js mdtMovePlanToMemo). 이것도 서버 값을 다 받은 뒤에만
+    if (typeof mdtMovePlanToMemo === 'function') {
+      try {
+        var p = mdtMovePlanToMemo();
+        if (p.moved || p.kept) { _logSync('만다라트 Plan → Memo ' + p.moved + '건 · 비우기만 ' + p.kept + '건'); _rerenderCurrentView(['my-tasklog-mandalart']); }
+      } catch (e) { console.error('☁️ 만다라트 Plan → Memo 오류:', e); }
+    }
   }, 1500);
   if (_fsBackupWaiting) {
     _fsBackupWaiting = false;

@@ -1383,7 +1383,7 @@ function buildSgDetailHtml(m, sg) {
     + '<th class="mgt-th-drag"></th>'
     + '<th class="mgt-th-proj" data-cr-key="proj">Project</th>'
     + '<th class="mgt-th-type" data-cr-key="type">Type</th>'
-    + '<th class="mgt-th-goal" data-cr-key="goal">Plan</th>'
+    // Plan(goalText) 칸은 2026-12-20 사용자 요청으로 없앴다 — 적힌 글은 Memo 로 옮긴다(mdtMovePlanToMemo)
     + '<th class="mgt-th-perf" data-cr-key="perf">Progress</th>'
     + '<th class="mgt-th-memo" data-cr-key="memo">Memo</th>'
     + '</tr></thead><tbody>';
@@ -1562,13 +1562,31 @@ function mdtResultMonthsHtml(yr, sgId, a) {
   return '<div class="mgt-month-grid">' + cells + '</div>';
 }
 
-// 그리드 셀: 목표
-//  네 유형 모두 '목표'는 글로 적는다 — 무엇을 이루려는지는 숫자가 아니라 문장이다.
-//  숫자(목표값 · 성공기준)는 전부 오른쪽 '달성현황' 칸에서 직접 입력한다.
-function mdtGoalCellHtml(m, sg, a) {
-  var yr = m.year, sgId = sg.id;
-  return '<input type="text" class="mgt-text-inp" value="' + escMdt(a.goalText || '') + '" aria-label="Plan"'
-    + ' onchange="saveActF(' + yr + ',' + sgId + ',' + a.id + ',\'goalText\',this.value);saveMandalarts();">';
+// ── Plan(goalText) 칸 없앰 (2026-12-20, 사용자 요청: "plan 칸 제거, 들어 있는 내역은 memo 로 옮겨서 유지") ──
+//  예전 Section 표의 Plan 칸(목표 글) 은 그리지 않는다. 적혀 있던 글은 Memo 맨 위로 옮기고 goalText 는 '' 로 비운다.
+//   · Memo 가 비어 있으면 Plan 글이 그대로 Memo 가 된다. Memo 에 이미 같은 글이 들어 있으면 덧붙이지 않고 비우기만 한다.
+//   · goalText 칸 자체는 '' 로 남긴다 — 옛 앱 loadMandalarts 가 없으면 '' 로 다시 만들어 서버에 올리므로.
+//   · 서버 값을 다 받은 뒤에만 돈다(firestore-sync.js _checkFirstSynced). 낡은 로컬 값으로 옮기면
+//     다른 기기가 그사이 고친 Memo 를 덮을 수 있다(같은 칸을 양쪽이 고친 것이 되어 나중 것이 이긴다).
+//   · 이미 옮겼으면 아무것도 쓰지 않는다. 옛 앱(새 APK 전의 폰 · 태블릿)에서 Plan 칸에 새로 적으면 다음 접속 때 옮겨진다.
+function mdtMovePlanToMemo() {
+  // 메모리 사본을 쓴다 — 원격 반영 때 동기화가 저장 전 수정까지 합쳐 다시 읽어 둔 값이다(_reloadModule). 비어 있을 때만 읽는다.
+  if (!mandalarts || !mandalarts.length) loadMandalarts();
+  var r = { moved: 0, kept: 0 };   // moved = Memo 에 붙임 · kept = Memo 에 이미 있었거나 빈칸뿐이라 비우기만
+  (mandalarts || []).forEach(function(m) {
+    (m.subGoals || []).forEach(function(sg) {
+      (sg.actions || []).forEach(function(a) {
+        if (!a || typeof a.goalText !== 'string' || a.goalText === '') return;
+        var plan = a.goalText.trim();
+        var memo = typeof a.memo === 'string' ? a.memo : '';
+        if (plan && memo.indexOf(plan) < 0) { a.memo = memo.trim() ? plan + '\n' + memo : plan; r.moved++; }
+        else r.kept++;
+        a.goalText = '';
+      });
+    });
+  });
+  if (r.moved || r.kept) saveMandalarts();
+  return r;
 }
 
 // 그리드 셀: 달성현황 — 실적/목표(단위) 요약 + 진행바. 바(칸)를 누르면 실적 입력 창이 뜬다.
@@ -2528,7 +2546,6 @@ function buildMdtGridRow(m, sg, a) {
     + (a.text ? escMdt(a.text) : '<span style="opacity:0.35;">Project ' + a.id + '</span>') + '</span>'
     + '</td>'
     + '<td class="mgt-td-type">' + typeSel + '</td>'
-    + '<td class="mgt-td-goal">' + mdtGoalCellHtml(m, sg, a) + '</td>'
     + '<td class="mgt-td-perf">' + mdtPerfCellHtml(m, sg, a) + '</td>'
     + '<td class="mgt-td-memo">' + memoCell + '</td>'
     + '</tr>';

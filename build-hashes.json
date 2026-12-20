@@ -13,7 +13,7 @@
   "backup-core.js": "6c32a450f68b",
   "backup-xlsx.js": "8df4e409a1bd",
   "auth.js": "8c52702b5b87",
-  "mandalart.js": "73a5f0332660",
+  "mandalart.js": "55e7f5879b49",
   "lifewheel.js": "0c7789412467",
   "home.js": "3aa8df3032d3",
   "habit.js": "54e5a6809f50",
@@ -28,11 +28,11 @@
   "mvv.js": "87a9cd8db46d",
   "settings.js": "a17a1ab946a9",
   "drive.js": "0594f8fb1d32",
-  "firestore-sync.js": "b7c1acf553f8",
+  "firestore-sync.js": "3793e7393667",
   "todo.js": "361d1ac1acc6",
   "yearsync.js": "20e085b8cc42",
   "script.js": "e9bb450517cd",
   "layout.js": "5925d5332277",
-  "pwa.js": "06c36cc95d21",
+  "pwa.js": "6090766a4ef2",
   "mobile-ui.js": "6ea0ac5e26f9"
 }
