@@ -14,6 +14,26 @@
 function tlEsc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+// 창 안에서 끌다 배경에서 손을 떼도 창이 닫히지 않게 (2026-12-22, 사용자 요청)
+//  누른 곳과 뗀 곳이 다르면 브라우저는 click 을 둘의 공통 조상 = 배경(…overlay)에 보낸다.
+//  그러면 'e.target === 배경' 으로 닫는 창(Life Wheel 세부 창 · 설정 · 만다라트 창 등)이 모두 닫혔다.
+//  배경 위 click 인데 누른 곳이 배경이 아니라 그 안쪽이었으면, 창의 닫기 처리에 가기 전에 막는다.
+(function tlGuardOverlayDragClose() {
+  var downTarget = null;
+  function isOverlay(el) {
+    if (!el || el.nodeType !== 1) return false;
+    var id = el.id || '', cls = (typeof el.className === 'string') ? el.className : '';
+    return /overlay/i.test(id) || /overlay/i.test(cls);
+  }
+  window.addEventListener('pointerdown', function(e) { downTarget = e.target; }, true);
+  window.addEventListener('click', function(e) {
+    var t = e.target, d = downTarget;
+    downTarget = null;
+    if (!isOverlay(t) || !d || d === t) return;
+    if (t.contains(d)) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+})();
+
 function tlCleanTitle(t) { return String(t || '').replace(/^\[\d{6}\]\s?/, ''); }
 function tlTasks() { try { return Array.isArray(tasks) ? tasks : []; } catch (e) { return []; } }
 function tlPanelOpen(id) {
