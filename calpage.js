@@ -904,6 +904,8 @@ function calEnsureFc() {
     navLinkHint: function (text, date) { return 'New task on ' + _calFmtWhen(date.toISOString(), false); },
     editable: true,
     eventDurationEditable: false,        // 길이는 일정·시간 칸 Task 만 항목별로 켠다
+    // 위쪽 끝을 끌어 시작 시각도 바꾼다 (2026-12-21 사용자 요청). 달력 전체에 걸리는 옵션이라 수행 시간 블록이 아닌 것의 위 손잡이는 calpage.css 가 감춘다
+    eventResizableFromStart: true,
     selectable: false,   // 빈 칸을 끌어 고르는 빠른 입력은 Week · Month 모두 없앴다 (2026-12-19)
     selectMirror: true,
     selectLongPressDelay: 400,

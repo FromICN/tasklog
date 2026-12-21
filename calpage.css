@@ -642,3 +642,9 @@ body:not(.light-mode) .dp-card { box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
   .dp-title-short { display: inline; }
   .dp-body { overflow: visible; }
 }
+
+/* ── 수행 시간 블록의 위쪽 손잡이 — 시작 시각을 앞으로 · 뒤로 (2026-12-21 사용자 요청) ──
+   eventResizableFromStart 는 달력 전체에 걸린다 → Task · 막대의 시작 쪽 손잡이는 예전처럼 없다 */
+#tlc-fc .fc-event:not(.tlc-work) .fc-event-resizer-start { display: none; }
+/* 낮은 블록(10분 등)은 위 · 아래 손잡이가 몸통을 다 덮지 않게 위 손잡이를 바깥으로 뺀다 — 가운데를 잡아 옮길 자리 */
+#tlc-fc .tlc-work.fc-timegrid-event-short:not(.fc-event-selected) .fc-event-resizer-start { top: -5px; height: 6px; }
