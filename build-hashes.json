@@ -1,5 +1,5 @@
 {
-  "manifest.json": "6cf41be9117e",
+  "manifest.json": "130436e44906",
   "style.css": "85268cfbcbec",
   "profile-modal.css": "6199d432a913",
   "login.css": "e4d2a0107b36",
@@ -33,6 +33,6 @@
   "yearsync.js": "20e085b8cc42",
   "script.js": "e9bb450517cd",
   "layout.js": "5925d5332277",
-  "pwa.js": "a94b8e7b4e9c",
+  "pwa.js": "2df8c6e011a7",
   "mobile-ui.js": "6ea0ac5e26f9"
 }

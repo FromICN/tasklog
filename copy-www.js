@@ -20,7 +20,7 @@ const OUT  = path.join(ROOT, 'www');
 const ALWAYS = [
   'manifest.json',
   'mobile-ui.js',
-  'icon-192.png', 'icon-512.png', 'icon-1024.png',
+  'icon-192.png', 'icon-512.png', 'icon-1024.png', 'icon-maskable-512.png',
   'apple-touch-icon.png', 'favicon-32.png', 'tasklog-icon.svg',
 ];
 
