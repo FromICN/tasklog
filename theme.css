@@ -3689,3 +3689,7 @@ body:not(.light-mode) #rctrk-body .rct-wk { border-color: #4A4A48 !important; }
 @media (max-height: 560px) {
   .mdt-perf-modal .mdt-proj-modal-body > .mdt-perf-tbl { flex-shrink: 0; overflow: hidden; }
 }
+
+/* Section 표 Progress 칸 — 손으로 켠 완료 (2026-12-22, 누르면 푼다 · mandalart.js mdtClearManualDone) */
+.mgt-perf-badge-sq.mgt-manual-done { cursor: pointer; white-space: nowrap; }
+.mgt-perf-badge-sq.mgt-manual-done:hover { filter: brightness(0.92); text-decoration: underline; }

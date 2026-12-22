@@ -12,7 +12,7 @@
       (수동 편집 시 index.html의 ?v= 와 어긋나 캐시가 영원히 낡은 채로 남는다.)
    ============================================================ */
 
-const CACHE_VERSION = 'v20261222a'; /* @@BUILD:VERSION */
+const CACHE_VERSION = 'v20261222b'; /* @@BUILD:VERSION */
 const STATIC_CACHE  = `tasklog-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `tasklog-runtime-${CACHE_VERSION}`;
 
@@ -28,7 +28,7 @@ const PRECACHE_URLS = [
   './login.css?v=20260720b',
   './mobile.css?v=20261125a',
   './fonts/pretendard.css?v=20260809a',
-  './theme.css?v=20261219a',
+  './theme.css?v=20261222b',
   './calpage.css?v=20261221a',
   './config.js?v=20261111i',
   './firebase-init.js?v=20260808a',
@@ -36,7 +36,7 @@ const PRECACHE_URLS = [
   './backup-core.js?v=20261214h',
   './backup-xlsx.js?v=20261215x',
   './auth.js?v=20261214h',
-  './mandalart.js?v=20261220a',
+  './mandalart.js?v=20261222b',
   './lifewheel.js?v=20261214h',
   './home.js?v=20261215x',
   './habit.js?v=20261215x',
@@ -56,7 +56,7 @@ const PRECACHE_URLS = [
   './yearsync.js?v=20260722',
   './script.js?v=20261219c',
   './layout.js?v=20261222a',
-  './pwa.js?v=20261222a',
+  './pwa.js?v=20261222b',
   './mobile-ui.js?v=20261214h',
   './tasklog-icon.svg',
   './favicon-32.png',

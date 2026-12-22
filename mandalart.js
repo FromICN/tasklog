@@ -885,9 +885,12 @@ function mdtActPerf(a, year) {
 //     만다라트 칸 배경·'달성 n/m' 이 따라오지 않았다(2026-11-03).
 function mdtActDone(a, year) {
   if (!a) return false;
+  // 이름이 빈 칸은 완료로 세지 않는다 (2026-12-22) — 지난해를 복사해 온 해(엑셀)는 이름을 지워도
+  //  completed 가 남아, 빈 칸이 'Done n/m' 에 세어졌다(2027 Side Project 빈 칸 3개).
+  if (!(a.text && a.text.trim())) return false;
   if (a.completed) return true;
   var y = year || (typeof currentMdtYear !== 'undefined' && currentMdtYear) || new Date().getFullYear();
-  return !!(a.text && a.text.trim() && mdtActPerf(a, y).achieved);
+  return !!mdtActPerf(a, y).achieved;
 }
 
 
@@ -1532,6 +1535,21 @@ function mdtToggleResultDone(year, sgId, actId) {
   refreshMdtGridForAction(year, sgId, actId);
 }
 
+// Section 표 Progress 칸의 'Marked done ✕' — 손으로 켠 완료만 푼다 (2026-12-22, 사용자 요청)
+//  실적으로 달성한 것은 그대로 Done 이다. 예전 12월 달성 표시(resultMonths[12]=1)도 함께 내려야
+//  카드 화면의 12월 칸이 '달성' 으로 남지 않는다.
+function mdtClearManualDone(year, sgId, actId) {
+  var m = getMdt(year); if (!m) return;
+  var sg = m.subGoals.find(function(s){ return s.id === sgId; }); if (!sg) return;
+  var a = sg.actions.find(function(x){ return x.id === actId; }); if (!a || !a.completed) return;
+  a.completed = false;
+  if (a.resultMonths && a.resultMonths[12] === 1) delete a.resultMonths[12];
+  saveMandalarts();
+  if (document.querySelector('.mdt-grid-table')) openSgDetail(year, sgId);
+  else _mdtRerenderActCard(year, sgId, actId);
+  refreshMdtGridForAction(year, sgId, actId);
+}
+
 // 실적형: 월별 달성 여부 토글 (12월 = 그 해 성공 판단)
 function mdtToggleResultMonth(year, sgId, actId, month) {
   var m = getMdt(year); if (!m) return;
@@ -1595,7 +1613,13 @@ function mdtPerfCellHtml(m, sg, a) {
   var perf = mdtActPerf(a, yr);
   var ps = mdtIsHabit(a) ? null : mdtPlanStats(a);   // 계획은 실적형에만 있다
   return '<div class="mgt-perf-wrap" onclick="mdtOpenPerfModal(' + yr + ',' + sgId + ',' + a.id + ')" title="Results and plans">'
-    + '<div class="mgt-perf-summary">' + escMdt(perf.label) + (perf.achieved ? ' <span class="mgt-perf-badge-sq on">Done</span>' : '') + '</div>'
+    + '<div class="mgt-perf-summary">' + escMdt(perf.label)
+    +   (a.completed && a.text && a.text.trim()
+          // 손으로 켠 완료 — 표에서 보이지 않아 칸이 왜 칠해졌는지 알 수 없었다(2026-12-22). 누르면 푼다.
+          ? ' <span class="mgt-perf-badge-sq on mgt-manual-done" role="button" title="Marked done by hand (not by results) — click to clear"'
+            + ' onclick="event.stopPropagation();mdtClearManualDone(' + yr + ',' + sgId + ',' + a.id + ')">Marked done ✕</span>'
+          : (perf.achieved ? ' <span class="mgt-perf-badge-sq on">Done</span>' : ''))
+    + '</div>'
     + '<div class="mdt-perf-dash-bar mgt-perf-clickbar"><div class="mdt-perf-dash-fill" style="width:' + perf.pct + '%;background:' + sg.color + ';"></div></div>'
     + (ps && ps.open ? '<div class="mgt-plan-sum' + (ps.overdue ? ' is-late' : '') + '">' + escMdt(mdtPlanStatsText(ps)) + '</div>' : '')
     + '</div>';
