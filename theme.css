@@ -3693,3 +3693,24 @@ body:not(.light-mode) #rctrk-body .rct-wk { border-color: #4A4A48 !important; }
 /* Section 표 Progress 칸 — 손으로 켠 완료 (2026-12-22, 누르면 푼다 · mandalart.js mdtClearManualDone) */
 .mgt-perf-badge-sq.mgt-manual-done { cursor: pointer; white-space: nowrap; }
 .mgt-perf-badge-sq.mgt-manual-done:hover { filter: brightness(0.92); text-decoration: underline; }
+
+/* ── Web: 칼럼 이름 오른쪽 '+' 와 그 입력칸 (2026-12-24 사용자 요청, notes.js nbColAdd) ── */
+#page-content .nb-col-header { justify-content: flex-start; gap: 6px; }
+#page-content .nb-col-header .nb-col-count { margin-left: auto; }
+#page-content .nb-col-plus {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 4px;
+  background: transparent; color: var(--text-2); font-size: 18px; font-weight: 400; line-height: 1; cursor: pointer;
+}
+#page-content .nb-col-plus:hover { background: var(--surface-hover); color: var(--text-1); }
+#page-content .nb-col-plus.tlm-tab-plus { width: 40px; height: 40px; font-size: 22px; }
+.nb-col-add:empty { display: none; }
+.nb-col-add { display: flex; align-items: flex-start; gap: 6px; padding: 2px 2px 8px; flex-shrink: 0; }
+#page-content .nb-col-add .nb-textarea {
+  flex: 1 1 auto; min-width: 0; height: auto; min-height: 0; white-space: pre-wrap; overflow-x: hidden;
+}
+#page-content .nb-col-add .nb-textarea:focus-visible { outline: none; box-shadow: 0 0 0 1px var(--brand-primary); }
+#page-content .nb-col-add-btn {
+  flex: none; height: 32px; min-height: 0; padding: 0 10px; border: 0; border-radius: 4px;
+  background: var(--tl-soft); color: var(--brand-primary); font-size: 13px; font-weight: 600; cursor: pointer;
+}

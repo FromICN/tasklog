@@ -90,6 +90,17 @@
         b.addEventListener('click', function () { mutate(function () { nbSelect(board, c.id); }); });
         tabs.appendChild(b);
       });
+      // 폰은 칼럼 머리글을 감추므로 '+' 를 탭 줄 오른쪽 끝에 둔다 — 지금 고른 칼럼에 더한다 (2026-12-24)
+      var plus = document.createElement('button');
+      plus.type = 'button';
+      plus.className = 'nb-col-plus tlm-tab-plus';
+      plus.textContent = '+';
+      plus.setAttribute('aria-label', 'Add to this column');
+      plus.addEventListener('click', function () {
+        var on = document.querySelector('.nb-board .nb-col.tlm-active');
+        if (on && typeof nbColAdd === 'function') nbColAdd(on.id.replace('nbcol-', ''));
+      });
+      tabs.appendChild(plus);
       board.parentNode.insertBefore(tabs, board);
     }
 

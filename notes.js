@@ -267,7 +267,10 @@ function renderNotesView() {
 function buildNbColumn(type, title, hint) {
   return '<div class="nb-col" id="nbcol-'+type+'"'
     + ' ondragover="nbDragOver(event)" ondragleave="nbDragLeave(event)" ondrop="nbDrop(event, this)">'
-    + '<div class="nb-col-header"><span class="nb-col-title">'+title+'</span><span class="nb-col-count" id="nbcount-'+type+'">0</span></div>'
+    + '<div class="nb-col-header"><span class="nb-col-title">'+title+'</span>'
+    + '<button type="button" class="nb-col-plus" title="' + NB_ADD_LABEL[type] + '" aria-label="' + NB_ADD_LABEL[type] + '" onclick="nbColAdd(\''+type+'\')">+</button>'
+    + '<span class="nb-col-count" id="nbcount-'+type+'">0</span></div>'
+    + '<div class="nb-col-add" id="nbadd-'+type+'"></div>'
     + '<div class="nb-col-hint" id="nbhint-'+type+'">'+hint+'</div>'
     + '<div class="nb-col-cards" id="nbcards-'+type+'"></div>'
     + '</div>';
@@ -519,6 +522,58 @@ document.addEventListener('click', function(e) {
   if (!document.getElementById('memo-edit-ta')) { _memoEdit = null; return; }   // 편집창이 화면에 없다 (다른 메뉴로 갔다)
   memoEditSave();
 }, true);
+
+// ── 칼럼 이름 오른쪽 '+' (2026-12-24 사용자 요청) ──
+//  Archiving · To Do = 칼럼 맨 위에 입력칸을 연다. Task = 새 Task 창(오른쪽 패널).
+//  To Do 는 상위 Task 가 있어야 하므로, 적고 Enter 하면 끌어 옮길 때와 같은 'Choose a task' 창에서 고른다.
+//  입력칸은 카드 목록(#nbcards-*) 밖에 둔다 — 동기화가 보드를 다시 그려도 적던 글이 남는다.
+var NB_ADD_LABEL = { memo: 'New memo', task: 'New task', step: 'New to-do' };
+function nbColAdd(type) {
+  if (type === 'task') {
+    if (typeof tlCanLeavePanel === 'function' && !tlCanLeavePanel()) return;   // 저장 안 한 Task 창이 열려 있으면 먼저 묻는다
+    if (typeof openNewTaskPanel === 'function') openNewTaskPanel(null);
+    return;
+  }
+  var slot = document.getElementById('nbadd-' + type);
+  if (!slot) return;
+  var ta = slot.querySelector('textarea');
+  if (ta && !ta.value.trim()) { nbColAddClose(type); return; }   // 빈 칸이 열려 있으면 '+' 가 닫는다
+  if (!ta) {
+    slot.innerHTML = '<textarea class="nb-textarea" rows="1" aria-label="' + NB_ADD_LABEL[type] + '"'
+      + ' oninput="nbFitInput(this)" onkeydown="nbColAddKey(event,\'' + type + '\')"></textarea>'
+      + '<button type="button" class="nb-col-add-btn" onclick="nbColAddSubmit(\'' + type + '\')">Add</button>';
+    ta = slot.querySelector('textarea');
+    nbFitInput(ta);
+  }
+  ta.focus();
+}
+function nbColAddClose(type) {
+  if (type === 'step' && _nbPending && _nbPending.mode === 'new') nbCancelStepLink();
+  var slot = document.getElementById('nbadd-' + type);
+  if (slot) slot.innerHTML = '';
+}
+function nbColAddKey(e, type) {
+  if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); nbColAddClose(type); return; }
+  if (tlEnterSubmits(e)) { e.preventDefault(); nbColAddSubmit(type); }
+}
+function nbColAddSubmit(type) {
+  var ta = document.querySelector('#nbadd-' + type + ' textarea');
+  if (!ta) return;
+  var text = ta.value.trim();
+  if (!text) { ta.focus(); return; }
+  if (type === 'step') { nbStartStepLink({ mode: 'new', text: text.replace(/\s*\n\s*/g, ' ') }); return; }   // 추가는 nbAssignStep
+  if (!createNote(text)) return;
+  nbColAddClear(type);
+  renderNoteBoard();
+}
+// 넣은 뒤 — 칸을 비우고 이어서 적을 수 있게 열어 둔다
+function nbColAddClear(type) {
+  var ta = document.querySelector('#nbadd-' + type + ' textarea');
+  if (!ta) return;
+  ta.value = '';
+  nbFitInput(ta);
+  ta.focus();
+}
 
 // ── 메모 추가 ──────────────────────────────
 function nbAddNote() {
@@ -800,7 +855,9 @@ function showStepPicker(excludeId) {
     + '<button class="nb-picker-cancel" onclick="nbCancelStepLink()">Cancel</button>'
     + '</div>';
   var col = document.getElementById('nbcol-step');
-  if (col) col.appendChild(picker);
+  var addSlot = (_nbPending && _nbPending.mode === 'new') ? document.getElementById('nbadd-step') : null;
+  if (addSlot) addSlot.insertAdjacentElement('afterend', picker);   // '+' 로 적었으면 입력칸 바로 아래
+  else if (col) col.appendChild(picker);
   else {
     // Home · Recap 의 Web 위젯 — 칼럼이 좁아 놓은 자리 옆에 떠 있는 창으로 (바깥을 누르면 닫힌다)
     picker.classList.add('is-float');
@@ -822,6 +879,7 @@ function nbAssignStep(taskId) {
   if (p.mode === 'memo') nbRemoveNote(p.sourceId);
   else if (p.mode === 'task' && typeof deleteTask === 'function') deleteTask(p.sourceId); // 전체 재렌더
   nbRefresh(scroll);
+  if (p.mode === 'new') nbColAddClear('step');
   showNbToast('Added as a to-do');
 }
 
